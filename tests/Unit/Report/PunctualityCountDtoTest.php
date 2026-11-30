@@ -57,6 +57,7 @@ final class PunctualityCountDtoTest extends TestCase
             new PunctualityCountDto(5, 6),
             new PunctualityCountDto(7, 8),
             new DelayBandsDto(1, 2, 3, 4),
+            new DelayBandsDto(5, 6, 7, 8),
         );
 
         self::assertEquals(
@@ -66,6 +67,7 @@ final class PunctualityCountDtoTest extends TestCase
                 new PunctualityCountDto(10, 12),
                 new PunctualityCountDto(14, 16),
                 new DelayBandsDto(2, 4, 6, 8),
+                new DelayBandsDto(10, 12, 14, 16),
             ),
             $figures->add($figures),
         );
@@ -76,6 +78,7 @@ final class PunctualityCountDtoTest extends TestCase
         $figures = PunctualityFiguresDto::empty();
 
         self::assertEquals(new DelayBandsDto(0, 0, 0, 0), $figures->bands);
+        self::assertEquals(new DelayBandsDto(0, 0, 0, 0), $figures->citizenBands);
         foreach ([$figures->pickupPerCitizen, $figures->dropOffPerCitizen, $figures->pickupPerRun, $figures->dropOffPerRun] as $count) {
             self::assertEquals(new PunctualityCountDto(0, 0), $count);
             self::assertNull($count->percent());

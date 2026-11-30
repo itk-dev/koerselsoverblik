@@ -151,14 +151,16 @@ expected:
   empty_km: 10.0
   # The four measures as [on time, measured], with a tolerance of 5 minutes. P-003 is picked up
   # exactly 5 minutes late, which is on time. P-005 is picked up with no registration, and P-006
-  # is cancelled, so they are not measured. The bands of the last drop-offs are on time, more than
-  # 5 to 15, more than 15 to 30 and more than 30 minutes.
+  # is cancelled, so they are not measured. The bands are on time, more than 5 to 10, more than
+  # 10 to 30 and more than 30 minutes. "bands" has the last drop-offs, and "citizen_bands" has all
+  # measured drop-offs. P-003 is dropped off 11 minutes late, at the last drop-off of R-01 run 2.
   punctuality:
     pickup_per_citizen: [5, 5]
     drop_off_per_citizen: [5, 6]
     pickup_per_run: [4, 4]
     drop_off_per_run: [3, 4]
-    bands: [3, 1, 0, 0]
+    bands: [3, 0, 1, 0]
+    citizen_bands: [5, 0, 1, 0]
   # The measured stops of each location as [on time, measured], worst first, with no minimum
   # number of stops. P-003 is dropped off 11 minutes late at "Skole A". The cancelled stops of
   # P-006 are not measured. "Skole C" has fewer stops than "Skole B", so it is last.
