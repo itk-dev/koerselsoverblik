@@ -1300,8 +1300,8 @@ sub-agreements.
     trips for each run. The order is as in the supplier table of the overview. This table always
     shows all suppliers.
 - The page does not show where and when the cancellations come, who cancels, and the no-shows of
-  the prototype. See the open decisions "Cancellation notice", "Cancellation cause" and
-  "No-shows".
+  the prototype. See the open decisions "Cancellation places", "Cancellation notice" and
+  "No-shows", and #186.
 
 **Cost:** a request runs the query of the 12 months, one `sum()` for each period that is not a
 month of the history, the sum of each route, the routes with their suppliers, and the counted
@@ -1685,8 +1685,11 @@ coverage gate and mutation testing on the production code.
   (#177). The category `NoShow` comes from the driver app, the office portal and the institution
   portal. The type `Passenger did not show up` comes from the driver app, and it also has the
   category `Afbud ved dør`. Is a no-show the category `NoShow`, the type
-  `Passenger did not show up`, or both? The product owner in the transport office answers before
-  the pages can show the no-shows.
+  `Passenger did not show up`, or both? A driver registers a no-show at the door, near or after
+  the planned time. Is a cancellation after the planned time a no-show, "too late", or a group of
+  its own (see "Cancellation notice")? The panel of #186 shows the category `NoShow` as one
+  category of many, but it does not call it a no-show. The product owner in the transport office
+  answers before the pages can show the no-shows.
 - **Cancellation notice.** The extract has the notice of a cancellation (`aflysningsvarsel`) and
   a code that tells if the notice was in time (`RettidigAflysningsvarsel`). The report script of
   the transport office calculates them:
@@ -1703,16 +1706,29 @@ coverage gate and mutation testing on the production code.
     report. The plan "Calculate the late cancellations with a notice limit from the
     configuration" moves the calculation to the application.
   - Open: is a limit of 60 minutes the rule of the contract? Is a cancellation after the planned
-    time "too late", or a group of its own? Which bands must the chart of the notice show? The
-    product owner in the transport office answers before the activity page can show the notice
-    bands.
+    time "too late", a no-show, or a group of its own? Which bands must the chart of the notice
+    show? The product owner in the transport office answers before the activity page can show
+    the notice bands.
+- **Cancellation places.** The prototype shows the cancelled trips by the location, by the
+  direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
+  type of the stop. The questions:
+  - The direction. `Placename` is the institution end of a trip. Is a pickup at a location "from
+    the institution", and a drop-off at a location "to the institution"?
+  - The counted stop. Does a cancelled trip count at its pickup, at its drop-off, or at both?
+  - The time bands. Which bands of the time of day must the panel show?
+  - The minimum of a location. How many cancelled trips must a location have before the panel
+    shows it, so that a location with few cancellations does not identify a citizen? The
+    punctuality page has `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
+
+  The product owner in the transport office answers before the activity page can show where the
+  cancellations come.
 - **Cancellation cause.** The prototype shows who cancelled a trip (for example the citizen, the
   institution, the transport office or the supplier), and why. The copy of a row keeps the
   channel, the type and the category of a cancellation (#177). The channels are `Passenger app`,
-  `Driver app`, `Office portal`, `Institution portal` and `System`. How do the channels map to
-  the groups of the prototype? Is the driver app the supplier? The category gives the reason, but
-  the institution portal often gives no category. The product owner in the transport office
-  answers before the activity page can show who cancels and why.
+  `Driver app`, `Office portal`, `Institution portal` and `System`. The map from the channels to
+  the groups of the prototype is not known. Decided in #186: the page shows the original
+  channels and categories, not the groups. #186 changes this entry into a description of the
+  rule.
 - **Number of vehicles.** "Biler" on the management page shows the number of vehicles that drive
   each day, for each supplier. The sources are `vogn`, `vogntype`, `chauffør`, `chaufførtype` and
   `operatør` (#177, #181):
