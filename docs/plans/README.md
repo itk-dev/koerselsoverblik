@@ -70,9 +70,10 @@ feature that has an issue or an issue text.
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Calculate the late cancellations with a notice limit from the configuration | Draft | – | – | [cancellation-notice-limit.md](cancellation-notice-limit.md) |
-| Show where and when the cancellations come | Blocked | – | "Calculate the late cancellations with a notice limit from the configuration", and the bands of the notice | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-| Show who cancels and why | Blocked | – | The groups of the channels of a cancellation ("Cancellation cause" in [Open decisions](../architecture.md#open-decisions)) | – |
+| Calculate the late cancellations with a notice limit from the configuration | Ready | [#185](https://github.com/itk-dev/koerselsoverblik/issues/185) | – | [cancellation-notice-limit.md](cancellation-notice-limit.md) |
+| Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
+| Show the notice of the cancellations in bands | Blocked | – | #185, and the bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
+| Show who cancels and why | Ready | [#186](https://github.com/itk-dev/koerselsoverblik/issues/186) | – | [activity-cancellation-cause.md](activity-cancellation-cause.md) |
 | Show the no-shows | Blocked | – | The rule for a no-show ("No-shows" in [Open decisions](../architecture.md#open-decisions)) | – |
 
 ### Management page
