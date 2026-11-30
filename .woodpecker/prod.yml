@@ -24,4 +24,6 @@ steps:
       playbook: "release"
       pre_up:
         - itkdev-docker-compose-server run --rm phpfpm bin/console doctrine:migrations:migrate --no-interaction
+        # The totals are derived data. Build them again, so that they follow the code of the release.
+        - itkdev-docker-compose-server run --rm phpfpm bin/console app:driving-data:rebuild-totals --no-debug
         - itkdev-docker-compose-server run --rm phpfpm bin/console cache:clear

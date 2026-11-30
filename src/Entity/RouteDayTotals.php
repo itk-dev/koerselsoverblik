@@ -50,7 +50,7 @@ class RouteDayTotals
     private int $lastDropMeasured;
 
     #[ORM\Column]
-    private int $lastDropUpTo15;
+    private int $lastDropUpTo10;
 
     #[ORM\Column]
     private int $lastDropUpTo30;
@@ -85,6 +85,15 @@ class RouteDayTotals
     #[ORM\Column]
     private int $cancelledLateTrips;
 
+    #[ORM\Column]
+    private int $dropOffUpTo10;
+
+    #[ORM\Column]
+    private int $dropOffUpTo30;
+
+    #[ORM\Column]
+    private int $dropOffOver30;
+
     /**
      * @param int $toleranceMinutes the value of APP_PUNCTUALITY_TOLERANCE_MINUTES when the counters were built
      */
@@ -106,7 +115,7 @@ class RouteDayTotals
         $this->firstPickupMeasured = $totals->firstPickupMeasured;
         $this->lastDropOnTime = $totals->lastDropOnTime;
         $this->lastDropMeasured = $totals->lastDropMeasured;
-        $this->lastDropUpTo15 = $totals->lastDropUpTo15;
+        $this->lastDropUpTo10 = $totals->lastDropUpTo10;
         $this->lastDropUpTo30 = $totals->lastDropUpTo30;
         $this->lastDropOver30 = $totals->lastDropOver30;
         $this->trips = $totals->trips;
@@ -118,6 +127,9 @@ class RouteDayTotals
         $this->notCancelledRuns = $totals->notCancelledRuns;
         $this->cancelledInTimeTrips = $totals->cancelledInTimeTrips;
         $this->cancelledLateTrips = $totals->cancelledLateTrips;
+        $this->dropOffUpTo10 = $totals->dropOffUpTo10;
+        $this->dropOffUpTo30 = $totals->dropOffUpTo30;
+        $this->dropOffOver30 = $totals->dropOffOver30;
     }
 
     public function getId(): ?int
@@ -151,7 +163,7 @@ class RouteDayTotals
             $this->firstPickupMeasured,
             $this->lastDropOnTime,
             $this->lastDropMeasured,
-            $this->lastDropUpTo15,
+            $this->lastDropUpTo10,
             $this->lastDropUpTo30,
             $this->lastDropOver30,
             $this->trips,
@@ -163,6 +175,9 @@ class RouteDayTotals
             $this->notCancelledRuns,
             $this->cancelledInTimeTrips,
             $this->cancelledLateTrips,
+            $this->dropOffUpTo10,
+            $this->dropOffUpTo30,
+            $this->dropOffOver30,
         );
     }
 }

@@ -37,6 +37,9 @@ class StopRowRepository extends ServiceEntityRepository
         'pendingTrips',
         'cancelledInTimeTrips',
         'cancelledLateTrips',
+        'dropOffUpTo10',
+        'dropOffUpTo30',
+        'dropOffOver30',
     ];
 
     public function __construct(
@@ -271,15 +274,20 @@ class StopRowRepository extends ServiceEntityRepository
      * - A cancelled trip was cancelled in time or too late, from the code of the extract. The
      *   extract gives the code also for a stop that is not cancelled, so only the cancelled
      *   pickups count. A cancelled pickup with no code counts for neither.
+     * - A late measured drop-off is in one delay band. A delay on the edge of a band is in the
+     *   lower band.
      *
      * @param int $onTimeSeconds the highest delay that is on time
+     * @param int $upTo10Seconds the highest delay of the second band
+     * @param int $upTo30Seconds the highest delay of the third band
      *
      * @return list<array{route: int, serviceDate: \DateTimeImmutable, totals: DayTotalsDto}>
      */
-    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds): array
+    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo10Seconds, int $upTo30Seconds): array
     {
         $measured = 'row.stopType = :%s AND row.stopStatus = :completed AND row.delaySeconds IS NOT NULL';
         $onTime = $measured.' AND row.delaySeconds <= :onTime';
+        $measuredDropOff = \sprintf($measured, 'dropOff');
         $builder = $this->createQueryBuilder('row')
             ->select(
                 'IDENTITY(row.route) AS route',
@@ -294,6 +302,9 @@ class StopRowRepository extends ServiceEntityRepository
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :pending THEN 1 ELSE 0 END) AS pendingTrips',
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancelledInTime = true THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancelledInTime = false THEN 1 ELSE 0 END) AS cancelledLateTrips',
+                \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :onTime AND row.delaySeconds <= :upTo10 THEN 1 ELSE 0 END) AS dropOffUpTo10', $measuredDropOff),
+                \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :upTo10 AND row.delaySeconds <= :upTo30 THEN 1 ELSE 0 END) AS dropOffUpTo30', $measuredDropOff),
+                \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :upTo30 THEN 1 ELSE 0 END) AS dropOffOver30', $measuredDropOff),
             )
             ->groupBy('row.route, row.serviceDate')
             ->setParameter('pickup', StopType::Pickup)
@@ -301,7 +312,9 @@ class StopRowRepository extends ServiceEntityRepository
             ->setParameter('completed', StopStatus::Completed)
             ->setParameter('cancelled', StopStatus::Cancelled)
             ->setParameter('pending', StopStatus::Pending)
-            ->setParameter('onTime', $onTimeSeconds);
+            ->setParameter('onTime', $onTimeSeconds)
+            ->setParameter('upTo10', $upTo10Seconds)
+            ->setParameter('upTo30', $upTo30Seconds);
 
         /** @var list<array<string, mixed>&array{route: int|string, serviceDate: \DateTimeImmutable}> $rows */
         $rows = $this->inRange($builder, $range)->getQuery()->getArrayResult();
