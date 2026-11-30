@@ -77,7 +77,7 @@ final class PunctualityCalculatorTest extends KernelTestCase
 
         $report = $this->calculate('2026-01-05', '2026-01-05');
 
-        /** @var array{pickup_per_citizen: array{int, int}, drop_off_per_citizen: array{int, int}, pickup_per_run: array{int, int}, drop_off_per_run: array{int, int}, bands: array{int, int, int, int}} $expected */
+        /** @var array{pickup_per_citizen: array{int, int}, drop_off_per_citizen: array{int, int}, pickup_per_run: array{int, int}, drop_off_per_run: array{int, int}, bands: array{int, int, int, int}, citizen_bands: array{int, int, int, int}} $expected */
         $expected = $scenario->expected['punctuality'];
         $figures = new PunctualityFiguresDto(
             new PunctualityCountDto(...$expected['pickup_per_citizen']),
@@ -85,6 +85,7 @@ final class PunctualityCalculatorTest extends KernelTestCase
             new PunctualityCountDto(...$expected['pickup_per_run']),
             new PunctualityCountDto(...$expected['drop_off_per_run']),
             new DelayBandsDto(...$expected['bands']),
+            new DelayBandsDto(...$expected['citizen_bands']),
         );
         self::assertEquals($figures, $report->total);
         self::assertEquals([new SupplierPunctualityDto(null, $figures)], $report->suppliers);
@@ -103,7 +104,7 @@ final class PunctualityCalculatorTest extends KernelTestCase
     public function testDelayOnTheEdgeOfABandIsInTheLowerBand(): void
     {
         $route = $this->route('E-01', $this->subAgreement('E'));
-        foreach ([300, 301, 900, 901, 1800, 1801] as $index => $delay) {
+        foreach ([300, 301, 600, 601, 1800, 1801] as $index => $delay) {
             $this->stop($route, '2026-01-05', $index + 1, StopType::Pickup, StopStatus::Completed, 0);
             $this->stop($route, '2026-01-05', $index + 1, StopType::DropOff, StopStatus::Completed, $delay, 1800);
         }
@@ -111,6 +112,7 @@ final class PunctualityCalculatorTest extends KernelTestCase
         $report = $this->calculate('2026-01-05', '2026-01-05');
 
         self::assertEquals(new DelayBandsDto(1, 2, 2, 1), $report->total->bands);
+        self::assertEquals(new DelayBandsDto(1, 2, 2, 1), $report->total->citizenBands);
         self::assertEquals(new PunctualityCountDto(1, 6), $report->total->dropOffPerRun);
         self::assertEquals(new PunctualityCountDto(1, 6), $report->total->dropOffPerCitizen);
         self::assertEquals(new PunctualityCountDto(6, 6), $report->total->pickupPerCitizen);
@@ -137,6 +139,25 @@ final class PunctualityCalculatorTest extends KernelTestCase
         self::assertEquals(new PunctualityCountDto(1, 1), $report->total->pickupPerRun);
         self::assertEquals(new PunctualityCountDto(0, 0), $report->total->dropOffPerRun);
         self::assertEquals(new DelayBandsDto(0, 0, 0, 0), $report->total->bands);
+        self::assertEquals(new DelayBandsDto(1, 0, 0, 0), $report->total->citizenBands);
+    }
+
+    /**
+     * The bands per borger count each measured drop-off. The bands per vognløb count only the last
+     * drop-off of the run.
+     */
+    public function testCitizenBandsCountEachDropOff(): void
+    {
+        $route = $this->route('C-01', $this->subAgreement('C'));
+        $this->stop($route, '2026-01-05', 1, StopType::Pickup, StopStatus::Completed, 0);
+        $this->stop($route, '2026-01-05', 1, StopType::DropOff, StopStatus::Completed, 700, 1200);
+        $this->stop($route, '2026-01-05', 1, StopType::DropOff, StopStatus::Completed, 2000, 1500);
+        $this->stop($route, '2026-01-05', 1, StopType::DropOff, StopStatus::Completed, 0, 1800);
+
+        $report = $this->calculate('2026-01-05', '2026-01-05');
+
+        self::assertEquals(new DelayBandsDto(1, 0, 0, 0), $report->total->bands);
+        self::assertEquals(new DelayBandsDto(1, 0, 1, 1), $report->total->citizenBands);
     }
 
     /**
@@ -166,6 +187,7 @@ final class PunctualityCalculatorTest extends KernelTestCase
             new PunctualityCountDto(1, 1),
             new PunctualityCountDto(0, 1),
             new DelayBandsDto(0, 0, 1, 0),
+            new DelayBandsDto(0, 0, 1, 0),
         );
         $latePickup = new PunctualityFiguresDto(
             new PunctualityCountDto(0, 1),
@@ -173,12 +195,14 @@ final class PunctualityCalculatorTest extends KernelTestCase
             new PunctualityCountDto(0, 1),
             new PunctualityCountDto(1, 1),
             new DelayBandsDto(1, 0, 0, 0),
+            new DelayBandsDto(1, 0, 0, 0),
         );
         $onTime = new PunctualityFiguresDto(
             new PunctualityCountDto(1, 1),
             new PunctualityCountDto(1, 1),
             new PunctualityCountDto(1, 1),
             new PunctualityCountDto(1, 1),
+            new DelayBandsDto(1, 0, 0, 0),
             new DelayBandsDto(1, 0, 0, 0),
         );
         self::assertEquals([
@@ -271,12 +295,14 @@ final class PunctualityCalculatorTest extends KernelTestCase
             new PunctualityCountDto(1, 1),
             new PunctualityCountDto(1, 1),
             new DelayBandsDto(1, 0, 0, 0),
+            new DelayBandsDto(1, 0, 0, 0),
         );
         $late = new PunctualityFiguresDto(
             new PunctualityCountDto(0, 1),
             new PunctualityCountDto(0, 1),
             new PunctualityCountDto(0, 1),
             new PunctualityCountDto(0, 1),
+            new DelayBandsDto(0, 1, 0, 0),
             new DelayBandsDto(0, 1, 0, 0),
         );
 

@@ -23,12 +23,12 @@ final readonly class RouteDayTotalsBuilder
     private const int SECONDS_IN_A_MINUTE = 60;
 
     /**
-     * The highest delay of the band "more than the tolerance to 15 minutes".
+     * The highest delay of the band "more than the tolerance to 10 minutes".
      */
-    private const int UP_TO_15_SECONDS = 15 * self::SECONDS_IN_A_MINUTE;
+    private const int UP_TO_10_SECONDS = 10 * self::SECONDS_IN_A_MINUTE;
 
     /**
-     * The highest delay of the band "more than 15 to 30 minutes".
+     * The highest delay of the band "more than 10 to 30 minutes".
      */
     private const int UP_TO_30_SECONDS = 30 * self::SECONDS_IN_A_MINUTE;
 
@@ -65,8 +65,8 @@ final readonly class RouteDayTotalsBuilder
         /** @var array<string, array{route: int, serviceDate: \DateTimeImmutable, totals: DayTotalsDto}> $days keyed by the route id and the date */
         $days = [];
         $parts = array_merge(
-            $this->stopRows->countDayTotals($range, $onTimeSeconds),
-            $this->routeRuns->countDayTotals($range, $onTimeSeconds, self::UP_TO_15_SECONDS, self::UP_TO_30_SECONDS),
+            $this->stopRows->countDayTotals($range, $onTimeSeconds, self::UP_TO_10_SECONDS, self::UP_TO_30_SECONDS),
+            $this->routeRuns->countDayTotals($range, $onTimeSeconds, self::UP_TO_10_SECONDS, self::UP_TO_30_SECONDS),
         );
         foreach ($parts as $part) {
             // implode() and not a concatenation: a change to the order or the separator of a

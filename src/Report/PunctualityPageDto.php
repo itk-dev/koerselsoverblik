@@ -81,7 +81,7 @@ final readonly class PunctualityPageDto
      */
     public function lateRuns(): LateTrendDto
     {
-        return $this->lateTrend(static fn (DelayBandsDto $bands): int => $bands->upTo15 + $bands->upTo30 + $bands->over30);
+        return $this->lateTrend(static fn (DelayBandsDto $bands): int => $bands->upTo10 + $bands->upTo30 + $bands->over30);
     }
 
     /**
@@ -94,16 +94,16 @@ final readonly class PunctualityPageDto
 
     /**
      * Gives the share of the three late bands in each month, in percent of the measured runs of
-     * the month: more than the tolerance to 15, more than 15 to 30, and more than 30 minutes. A
+     * the month: more than the tolerance to 10, more than 10 to 30, and more than 30 minutes. A
      * month with no measured runs has no share.
      *
      * @return array{list<float|null>, list<float|null>, list<float|null>}
      */
     public function lateBandShares(): array
     {
-        [$upTo15, $upTo30, $over30] = self::lateBands();
+        [$upTo10, $upTo30, $over30] = self::lateBands();
 
-        return [$this->bandShares($upTo15), $this->bandShares($upTo30), $this->bandShares($over30)];
+        return [$this->bandShares($upTo10), $this->bandShares($upTo30), $this->bandShares($over30)];
     }
 
     /**
@@ -114,13 +114,13 @@ final readonly class PunctualityPageDto
      */
     public function lateBandCounts(): array
     {
-        [$upTo15, $upTo30, $over30] = self::lateBands();
+        [$upTo10, $upTo30, $over30] = self::lateBands();
 
-        return [$this->bandCounts($upTo15), $this->bandCounts($upTo30), $this->bandCounts($over30)];
+        return [$this->bandCounts($upTo10), $this->bandCounts($upTo30), $this->bandCounts($over30)];
     }
 
     /**
-     * Gives the three late bands: more than the tolerance to 15, more than 15 to 30, and more than
+     * Gives the three late bands: more than the tolerance to 10, more than 10 to 30, and more than
      * 30 minutes.
      *
      * @return array{\Closure(DelayBandsDto): int, \Closure(DelayBandsDto): int, \Closure(DelayBandsDto): int}
@@ -128,7 +128,7 @@ final readonly class PunctualityPageDto
     private static function lateBands(): array
     {
         return [
-            static fn (DelayBandsDto $bands): int => $bands->upTo15,
+            static fn (DelayBandsDto $bands): int => $bands->upTo10,
             static fn (DelayBandsDto $bands): int => $bands->upTo30,
             static fn (DelayBandsDto $bands): int => $bands->over30,
         ];

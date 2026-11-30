@@ -30,5 +30,7 @@ steps:
         - itkdev-docker-compose-server up -d --force-recreate
         - itkdev-docker-compose-server exec phpfpm composer install --no-dev -o --classmap-authoritative
         - itkdev-docker-compose-server exec phpfpm bin/console doctrine:migrations:migrate --no-interaction
+        # The totals are derived data. Build them again, so that they follow the code of the branch.
+        - itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-totals --no-debug
         - itkdev-docker-compose-server exec phpfpm bin/console asset-map:compile
         - itkdev-docker-compose-server exec phpfpm bin/console cache:clear

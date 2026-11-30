@@ -314,7 +314,9 @@ final class SupplierTableCalculatorTest extends KernelTestCase
     {
         $none = new PunctualityCountDto(0, 0);
 
-        return new PunctualityFiguresDto($none, $none, $none, new PunctualityCountDto($onTime, $measured), new DelayBandsDto(0, 0, 0, 0));
+        $noBands = new DelayBandsDto(0, 0, 0, 0);
+
+        return new PunctualityFiguresDto($none, $none, $none, new PunctualityCountDto($onTime, $measured), $noBands, $noBands);
     }
 
     private function importBase(): void
