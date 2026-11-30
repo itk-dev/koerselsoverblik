@@ -27,7 +27,7 @@ use App\Import\Mapping\StopType;
  *     actual_time: \DateInterval|\DateTimeImmutable|null,
  *     planned_solo: ?bool,
  *     location_name: ?string,
- *     cancelled_in_time: ?bool,
+ *     cancelled_at: ?\DateTimeImmutable,
  * }
  *
  * @phpstan-import-type SourceValue from SourceCells
@@ -42,12 +42,20 @@ final readonly class StopRowDto
     public ?int $delaySeconds;
 
     /**
-     * @param int                           $rowNumber       the 1-based row number in the sheet
-     * @param ?string                       $rowKey          the values of the row id columns, or null if the mapping has no row id
-     * @param ?string                       $locationName    the institution of the trip, never the address of a citizen
-     * @param array<array-key, SourceValue> $sourceValues    the copy of the row, keyed by the column name
-     * @param list<FieldWarningDto>         $warnings        the optional fields with a value that the parser cannot read
-     * @param ?bool                         $cancelledInTime true if a cancellation came in time, false if it came too late, or null if not known. A row that is not cancelled has the value of the extract too
+     * The planned time minus the time of the cancellation, or null if the stop has no time of the
+     * cancellation. A cancellation after the planned time gives a negative value. The figures
+     * compare it with the notice limit in minutes × 60. The timestamps make a notice across a
+     * change to or from summer time correct (ADR 005).
+     */
+    public ?int $cancellationNoticeSeconds;
+
+    /**
+     * @param int                           $rowNumber    the 1-based row number in the sheet
+     * @param ?string                       $rowKey       the values of the row id columns, or null if the mapping has no row id
+     * @param ?string                       $locationName the institution of the trip, never the address of a citizen
+     * @param array<array-key, SourceValue> $sourceValues the copy of the row, keyed by the column name
+     * @param list<FieldWarningDto>         $warnings     the optional fields with a value that the parser cannot read
+     * @param ?\DateTimeImmutable           $cancelledAt  the date and the time of the cancellation, or null if the stop has none
      */
     public function __construct(
         public int $rowNumber,
@@ -67,9 +75,10 @@ final readonly class StopRowDto
         public ?string $locationName,
         public array $sourceValues = [],
         public array $warnings = [],
-        public ?bool $cancelledInTime = null,
+        public ?\DateTimeImmutable $cancelledAt = null,
     ) {
         $this->delaySeconds = null === $actualTime ? null : $actualTime->getTimestamp() - $plannedTime->getTimestamp();
+        $this->cancellationNoticeSeconds = null === $cancelledAt ? null : $plannedTime->getTimestamp() - $cancelledAt->getTimestamp();
     }
 
     /**
@@ -102,7 +111,7 @@ final readonly class StopRowDto
             locationName: $values['location_name'],
             sourceValues: $sourceValues,
             warnings: $warnings,
-            cancelledInTime: $values['cancelled_in_time'],
+            cancelledAt: null === $values['cancelled_at'] ? null : self::moment($values['cancelled_at'], $serviceDate),
         );
     }
 

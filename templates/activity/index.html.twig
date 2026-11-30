@@ -106,21 +106,21 @@
         >
             <twig:block name="help">
                 <twig:HelpPopover id="help-cancelled-late" :title="'activity.cancelled_late.help.title'|trans">
-                    <p>{{ 'activity.cancelled_late.help.body'|trans }}</p>
+                    <p>{{ 'activity.cancelled_late.help.body'|trans({minutes: notice_minutes}) }}</p>
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
     </div>
 
     {# One colour for each status, the same in the bar and in the columns. A cancelled trip with
-       no code is a part only when the period or a month has one, so that the parts add up to all
-       trips. #}
+       no notice is a part only when the period or a month has one, so that the parts add up to
+       all trips. #}
     {% set outcomes = [
         {name: 'activity.outcome.completed'|trans, cssClass: 'series-info', field: 'completedTrips'},
         {name: 'activity.outcome.cancelled_in_time'|trans, cssClass: 'series-coral', field: 'cancelledInTimeTrips'},
         {name: 'activity.outcome.cancelled_late'|trans, cssClass: 'series-danger', field: 'cancelledLateTrips'},
     ] %}
-    {% if page.hasCancelledWithNoCode %}
+    {% if page.hasCancelledWithNoNotice %}
         {% set outcomes = outcomes|merge([{name: 'activity.outcome.cancelled_unknown'|trans, cssClass: 'series-warning', field: 'cancelledUnknownTrips'}]) %}
     {% endif %}
     {% set outcomes = outcomes|merge([{name: 'activity.outcome.pending'|trans, cssClass: 'series-gray', field: 'pendingTrips'}]) %}

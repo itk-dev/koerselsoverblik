@@ -82,12 +82,12 @@ class StopRow
     private ?string $locationName;
 
     /**
-     * True if a cancellation came in time, false if it came too late, or null if not known. The
-     * extract gives the value also for a stop that is not cancelled, so the figures read it only
-     * for a cancelled stop.
+     * The planned time minus the time of the cancellation, or null if the stop has no time of the
+     * cancellation. The import calculates it in PHP, as the delay (ADR 005). The figures read it
+     * only for a cancelled stop.
      */
     #[ORM\Column(nullable: true)]
-    private ?bool $cancelledInTime;
+    private ?int $cancellationNoticeSeconds;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $personId;
@@ -125,7 +125,7 @@ class StopRow
         $this->delaySeconds = $row->delaySeconds;
         $this->plannedSolo = $row->plannedSolo;
         $this->locationName = $row->locationName;
-        $this->cancelledInTime = $row->cancelledInTime;
+        $this->cancellationNoticeSeconds = $row->cancellationNoticeSeconds;
         $this->personId = $row->personId;
         $this->sourceRow = new SourceRow($row->sourceValues);
     }
@@ -215,9 +215,9 @@ class StopRow
         return $this->locationName;
     }
 
-    public function getCancelledInTime(): ?bool
+    public function getCancellationNoticeSeconds(): ?int
     {
-        return $this->cancelledInTime;
+        return $this->cancellationNoticeSeconds;
     }
 
     public function getPersonId(): ?string

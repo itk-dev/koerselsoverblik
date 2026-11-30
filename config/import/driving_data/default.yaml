@@ -15,11 +15,13 @@ keep_columns:
     - passengers
     - prisprminut
     - aflysningsvarsel
+    # The code of the report: "yes" when the notice is more than 60 minutes. The application
+    # calculates the notice itself (see "cancelled_at"), so the code is only for a comparison.
+    - RettidigAflysningsvarsel
     - CancellationID
     - PlaceID
     - AddressID
     - LocationID
-    - aflysningstidspunkt
     # The channel, the type and the category of a cancellation. Empty when the stop is not
     # cancelled. The list of categories is not fixed.
     - afbestillingskanal
@@ -79,11 +81,6 @@ fields:
     # The institution of the trip. Never show it with a person id, or write it to a log or to the
     # output of a command.
     location_name: { column: Placename, type: string }
-    # "yes" when the trip is cancelled on an earlier date, or more than 60 minutes before the planned
-    # arrival. "no" in all other rows, also when the stop is not cancelled. Optional, so that a new
-    # code gives a warning and does not reject the row.
-    cancelled_in_time:
-        column: RettidigAflysningsvarsel
-        type: bool
-        true_values: ['yes']
-        false_values: ['no']
+    # The date and the time of the cancellation. Empty when the stop is not cancelled. The import
+    # calculates the notice from it and the planned time.
+    cancelled_at: { column: aflysningstidspunkt, type: datetime, format: excel }

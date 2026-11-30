@@ -8,6 +8,7 @@ use App\Report\ActivityPageBuilder;
 use App\Report\ActivityTableCalculator;
 use App\Report\PeriodSelector;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -24,6 +25,8 @@ final class ActivityController extends AbstractController
     /**
      * The filters are in the query string. An invalid value gives null, and then its default. A
      * query that is not canonical redirects, so that each view has one URL.
+     *
+     * @param int $noticeMinutes the value of APP_CANCELLATION_NOTICE_MINUTES, for the help text
      */
     #[Route('/activity', name: 'activity', methods: ['GET'])]
     public function __invoke(
@@ -31,6 +34,8 @@ final class ActivityController extends AbstractController
         ActivityPageBuilder $builder,
         ActivityTableCalculator $tables,
         PeriodSelector $periods,
+        #[Autowire(param: 'app.cancellation_notice_minutes')]
+        int $noticeMinutes,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
         ?string $p = null,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
@@ -49,6 +54,7 @@ final class ActivityController extends AbstractController
             'selection' => $selection,
             'page' => $builder->build($selection),
             'tables' => $tables->calculate($selection->selectedRange, $selection->filter->supplier),
+            'notice_minutes' => $noticeMinutes,
         ]);
     }
 }

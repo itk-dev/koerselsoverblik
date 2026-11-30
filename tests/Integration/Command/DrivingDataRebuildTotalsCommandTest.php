@@ -30,8 +30,9 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
     private const string SCENARIOS = __DIR__.'/../../fixtures/driving_data';
 
     /**
-     * A row with another tolerance, and a row of a date with no stop rows, are replaced. The base
-     * scenario has three routes on one date, and measured stops at three locations.
+     * A row with another tolerance or notice limit, and a row of a date with no stop rows, are
+     * replaced. The base scenario has three routes on one date, and measured stops at three
+     * locations.
      */
     public function testAllDatesAreBuiltAgain(): void
     {
@@ -39,9 +40,9 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         $entityManager = $this->entityManager();
         $route = $entityManager->getRepository(Route::class)->findOneBy([]);
         self::assertInstanceOf(Route::class, $route);
-        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.toleranceMinutes = 10')->execute();
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.toleranceMinutes = 10, totals.noticeMinutes = 30')->execute();
         $entityManager->createQuery('UPDATE '.LocationDayTotals::class.' totals SET totals.toleranceMinutes = 10')->execute();
-        $entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable('2025-06-01'), 10, DayTotalsDto::empty()));
+        $entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable('2025-06-01'), 10, 30, DayTotalsDto::empty()));
         $entityManager->persist(new LocationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'Skole 1', 10, new PunctualityCountDto(1, 1)));
         $entityManager->flush();
 
@@ -52,6 +53,7 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         $entityManager->clear();
         $rows = $entityManager->getRepository(RouteDayTotals::class)->findAll();
         self::assertSame([5, 5, 5], array_map(static fn (RouteDayTotals $row): int => $row->getToleranceMinutes(), $rows));
+        self::assertSame([60, 60, 60], array_map(static fn (RouteDayTotals $row): int => $row->getNoticeMinutes(), $rows));
         $locations = $entityManager->getRepository(LocationDayTotals::class)->findAll();
         self::assertSame([5, 5, 5], array_map(static fn (LocationDayTotals $row): int => $row->getToleranceMinutes(), $locations));
         self::assertSame(1, $entityManager->getRepository(MonthCitizens::class)->count());

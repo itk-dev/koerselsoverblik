@@ -10,7 +10,7 @@ use App\Entity\SubAgreement;
 use App\Entity\Supplier;
 use App\Report\DateRangeDto;
 use App\Report\DayTotalsDto;
-use App\Repository\OtherToleranceException;
+use App\Repository\OtherSettingException;
 use App\Repository\RouteDayTotalsRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -80,20 +80,31 @@ final class RouteDayTotalsRepositoryTest extends KernelTestCase
     public function testRowWithAnotherToleranceStopsTheSums(): void
     {
         $this->totals($this->route('A'), '2026-01-05', 2, toleranceMinutes: 10);
-        $range = self::range('2026-01-01', '2026-01-31');
 
-        foreach ([
-            fn () => $this->repository()->sum($range),
-            fn () => $this->repository()->sumByMonth($range),
-            fn () => $this->repository()->sumOfEachRoute($range),
-        ] as $sum) {
-            try {
-                $sum();
-                self::fail('The sum did not fail.');
-            } catch (OtherToleranceException $exception) {
-                self::assertStringContainsString('app:driving-data:rebuild-totals', $exception->getMessage());
-            }
-        }
+        $this->assertSumsFail(OtherSettingException::TOLERANCE, 5);
+    }
+
+    /**
+     * A row that was built with another notice limit has wrong counts of the cancellations in
+     * time and too late, so the sums fail too.
+     */
+    public function testRowWithAnotherNoticeLimitStopsTheSums(): void
+    {
+        $this->totals($this->route('A'), '2026-01-05', 2, noticeMinutes: 30);
+
+        $this->assertSumsFail(OtherSettingException::NOTICE, 60);
+    }
+
+    /**
+     * A row from before the stop rows had a notice needs a read of the copies, because a build
+     * gives no notice. The check comes before the check of another limit.
+     */
+    public function testRowWithNoNoticeAsksForAReadOfTheCopies(): void
+    {
+        $this->totals($this->route('A'), '2026-01-05', 2, noticeMinutes: RouteDayTotals::NOTICE_NOT_CALCULATED);
+        $this->totals($this->route('B'), '2026-01-06', 2, noticeMinutes: 30);
+
+        $this->assertSumsFail(OtherSettingException::NOTICE, 60, 'app:driving-data:read-copies');
     }
 
     public function testDeleteAllDeletesAllRows(): void
@@ -129,10 +140,33 @@ final class RouteDayTotalsRepositoryTest extends KernelTestCase
     /**
      * Stores the totals of a route and a day with only trips.
      */
-    private function totals(Route $route, string $date, int $trips, int $toleranceMinutes = 5): void
+    private function totals(Route $route, string $date, int $trips, int $toleranceMinutes = 5, int $noticeMinutes = 60): void
     {
         $totals = DayTotalsDto::fromRow(['trips' => $trips], ['trips']);
-        $this->entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable($date), $toleranceMinutes, $totals));
+        $this->entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable($date), $toleranceMinutes, $noticeMinutes, $totals));
+    }
+
+    /**
+     * Checks that each sum fails with the setting, its current value and the command.
+     *
+     * @param OtherSettingException::TOLERANCE|OtherSettingException::NOTICE $setting
+     */
+    private function assertSumsFail(string $setting, int $minutes, string $command = 'app:driving-data:rebuild-totals'): void
+    {
+        $range = self::range('2026-01-01', '2026-01-31');
+        foreach ([
+            fn () => $this->repository()->sum($range),
+            fn () => $this->repository()->sumByMonth($range),
+            fn () => $this->repository()->sumOfEachRoute($range),
+        ] as $sum) {
+            try {
+                $sum();
+                self::fail('The sum did not fail.');
+            } catch (OtherSettingException $exception) {
+                self::assertSame([$setting, $minutes, $command], [$exception->setting, $exception->minutes, $exception->command]);
+                self::assertStringContainsString($command, $exception->getMessage());
+            }
+        }
     }
 
     private static function range(string $firstDate, string $lastDate): DateRangeDto

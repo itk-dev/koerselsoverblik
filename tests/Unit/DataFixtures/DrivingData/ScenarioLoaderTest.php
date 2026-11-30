@@ -83,6 +83,61 @@ final class ScenarioLoaderTest extends TestCase
         self::assertNull($values['next_distance_km']);
         self::assertNull($values['next_duration_min']);
         self::assertNull($values['location_name']);
+        self::assertNull($values['cancelled_at']);
+    }
+
+    /**
+     * The time of a cancellation is a wall-clock time in the default time zone, also on the day
+     * before the trip.
+     */
+    public function testTimeOfACancellationHasTheDate(): void
+    {
+        $scenario = $this->load(<<<'YAML'
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', cancelled_at: '2026-01-04 14:05' }
+            expected: { stop_rows: 1 }
+            YAML);
+
+        $cancelledAt = $scenario->rows[0]->values['cancelled_at'];
+        self::assertInstanceOf(\DateTimeImmutable::class, $cancelledAt);
+        self::assertSame('2026-01-04 14:05', $cancelledAt->format('Y-m-d H:i'));
+        self::assertSame(date_default_timezone_get(), $cancelledAt->getTimezone()->getName());
+    }
+
+    /**
+     * The YAML parser reads a date and a time with no quotes as UTC, so the value must be text.
+     *
+     * @param string $value the YAML value
+     */
+    #[DataProvider('invalidCancellationTimes')]
+    public function testTimeOfACancellationThatIsNotTextIsRejected(string $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('"cancelled_at" must be a date and a time as text');
+
+        $this->load(<<<YAML
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', cancelled_at: {$value} }
+            expected: { stop_rows: 1 }
+            YAML);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidCancellationTimes(): iterable
+    {
+        yield 'a date and a time with no quotes' => ['2026-01-04 14:05:00'];
+        yield 'a time with no date' => ["'14:05'"];
+        yield 'an hour after 23' => ["'2026-01-04 24:05'"];
     }
 
     public function testLocationThatIsNotTextIsRejected(): void

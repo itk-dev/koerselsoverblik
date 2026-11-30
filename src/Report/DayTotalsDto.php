@@ -173,32 +173,32 @@ final readonly class DayTotalsDto
     /**
      * Gives the trips that were cancelled too late as a share of all trips in percent. The share
      * is of all trips, so that it can be read against cancelledPercent(). It is null if there are
-     * no trips, or if no cancelled trip has a code, because then the share is not known.
+     * no trips, or if no cancelled trip has a notice, because then the share is not known.
      */
     public function cancelledLatePercent(): ?float
     {
-        return 0 === $this->trips || $this->hasNoCodes() ? null : $this->cancelledLateTrips / $this->trips * 100;
+        return 0 === $this->trips || $this->hasNoNotices() ? null : $this->cancelledLateTrips / $this->trips * 100;
     }
 
     /**
      * Gives the trips that were cancelled too late as a share of the cancelled trips in percent,
-     * or null if there are no cancelled trips or no cancelled trip has a code.
+     * or null if there are no cancelled trips or no cancelled trip has a notice.
      */
     public function cancelledLateOfCancelledPercent(): ?float
     {
-        return 0 === $this->cancelledTrips || $this->hasNoCodes() ? null : $this->cancelledLateTrips / $this->cancelledTrips * 100;
+        return 0 === $this->cancelledTrips || $this->hasNoNotices() ? null : $this->cancelledLateTrips / $this->cancelledTrips * 100;
     }
 
     /**
-     * Tells if there are cancelled trips, but none of them has a code.
+     * Tells if there are cancelled trips, but none of them has a notice.
      */
-    private function hasNoCodes(): bool
+    private function hasNoNotices(): bool
     {
         return $this->cancelledTrips > 0 && 0 === $this->cancelledInTimeTrips + $this->cancelledLateTrips;
     }
 
     /**
-     * Gives the cancelled trips with no code: cancelled neither in time nor too late.
+     * Gives the cancelled trips with no notice: cancelled neither in time nor too late.
      */
     public function cancelledUnknownTrips(): int
     {

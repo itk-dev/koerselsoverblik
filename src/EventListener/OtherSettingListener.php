@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
-use App\Repository\OtherToleranceException;
+use App\Repository\OtherSettingException;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -12,9 +12,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Twig\Environment;
 
 /**
- * Shows a page that tells the admin to run the command, when the totals of each route and day
- * were built with another tolerance. The default error page tells nothing, so somebody must first
- * read the log.
+ * Shows a page that tells the admin to run the command, when the totals were built with another
+ * value of a setting. The default error page tells nothing, so somebody must first read the log.
  */
 #[AsEventListener(
     event: KernelEvents::EXCEPTION,
@@ -23,7 +22,7 @@ use Twig\Environment;
     // OidcLoginFailureListener.
     priority: -64,
 )]
-final readonly class OtherToleranceListener
+final readonly class OtherSettingListener
 {
     public function __construct(
         private Environment $twig,
@@ -33,13 +32,15 @@ final readonly class OtherToleranceListener
     public function onKernelException(ExceptionEvent $event): void
     {
         $exception = $event->getThrowable();
-        if (!$event->isMainRequest() || !$exception instanceof OtherToleranceException) {
+        if (!$event->isMainRequest() || !$exception instanceof OtherSettingException) {
             return;
         }
 
-        $content = $this->twig->render('error/other_tolerance.html.twig', [
-            'tolerance_minutes' => $exception->toleranceMinutes,
-            'command' => OtherToleranceException::COMMAND,
+        $content = $this->twig->render('error/other_setting.html.twig', [
+            'notice' => OtherSettingException::NOTICE === $exception->setting,
+            'read_copies' => OtherSettingException::READ_COPIES_COMMAND === $exception->command,
+            'minutes' => $exception->minutes,
+            'command' => $exception->command,
         ]);
 
         // The pages come back when the admin has run the command.

@@ -69,8 +69,8 @@ final class ActivityPageTest extends WebTestCase
 
     /**
      * The values of the base scenario, on 5 January 2026: 7 trips, of which 5 are completed, 1 is
-     * cancelled and 1 has no registration, and 4 runs. The cancelled trip has the code "no", so it
-     * was cancelled too late. The routes have no supplier.
+     * cancelled and 1 has no registration, and 4 runs. The cancelled trip was cancelled 30 minutes
+     * before the pickup, so it was cancelled too late. The routes have no supplier.
      */
     public function testBaseScenario(): void
     {
@@ -98,7 +98,7 @@ final class ActivityPageTest extends WebTestCase
         }
 
         // The bar of the period splits the cancelled trips into in time and too late, and the total
-        // is all trips. No cancelled trip has no code, so that part is not shown.
+        // is all trips. Each cancelled trip has a notice, so the part with no notice is not shown.
         self::assertSame('7 ture', $crawler->filter('[data-test="outcome-period"] .dist__total')->text());
         self::assertSame(
             ['Gennemført', 'Rettidigt aflyst', 'For sent aflyst', 'Uden registrering'],
@@ -133,14 +133,36 @@ final class ActivityPageTest extends WebTestCase
     }
 
     /**
-     * A cancelled trip with no code was cancelled neither in time nor too late. The bar and the
-     * columns then show it in its own part, so that the parts add up to all trips. No cancelled
-     * trip has a code, so the share of the late cancellations is not known, and not 0 %.
+     * The help text of the late cancellations shows the limit of the setting, not a fixed value.
+     * The test uses another value than the default. The totals are built with the same value.
      */
-    public function testCancelledTripWithNoCodeHasItsOwnPart(): void
+    public function testHelpTextShowsTheNoticeLimitOfTheSetting(): void
+    {
+        $name = 'APP_CANCELLATION_NOTICE_MINUTES';
+        $previous = [$_ENV[$name] ?? null, $_SERVER[$name] ?? null];
+        $_ENV[$name] = $_SERVER[$name] = '45';
+        try {
+            $crawler = $this->page('viewer', importBase: true);
+        } finally {
+            [$_ENV[$name], $_SERVER[$name]] = $previous;
+            self::ensureKernelShutdown();
+        }
+
+        $help = $crawler->filter('#help-cancelled-late')->text();
+        self::assertStringContainsString('45 minutter', $help);
+        self::assertStringNotContainsString('60 minutter', $help);
+    }
+
+    /**
+     * A cancelled trip with no time of the cancellation was cancelled neither in time nor too
+     * late. The bar and the columns then show it in its own part, so that the parts add up to all
+     * trips. No cancelled trip has a time, so the share of the late cancellations is not known,
+     * and not 0 %.
+     */
+    public function testCancelledTripWithNoNoticeHasItsOwnPart(): void
     {
         $client = $this->client('viewer');
-        $this->importBase(codeOfTheCancelledTrip: false);
+        $this->importBase(timeOfTheCancellation: false);
 
         $crawler = $client->request('GET', '/activity');
 
@@ -288,15 +310,15 @@ final class ActivityPageTest extends WebTestCase
     }
 
     /**
-     * @param bool $codeOfTheCancelledTrip false to import the cancelled pickup with no code
+     * @param bool $timeOfTheCancellation false to import the cancelled pickup with no time of the cancellation
      */
-    private function importBase(bool $codeOfTheCancelledTrip = true): void
+    private function importBase(bool $timeOfTheCancellation = true): void
     {
         $rows = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows;
-        if (!$codeOfTheCancelledTrip) {
+        if (!$timeOfTheCancellation) {
             $rows = array_map(
                 static fn (ExtractRow $row): ExtractRow => 'cancelled' === $row->values['stop_status'] && 'pickup' === $row->values['stop_type']
-                    ? new ExtractRow(['cancelled_in_time' => null] + $row->values, $row->rowId, $row->raw, $row->kept)
+                    ? new ExtractRow(['cancelled_at' => null] + $row->values, $row->rowId, $row->raw, $row->kept)
                     : $row,
                 $rows,
             );

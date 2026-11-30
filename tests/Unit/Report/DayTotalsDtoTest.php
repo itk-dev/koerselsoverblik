@@ -124,10 +124,10 @@ final class DayTotalsDtoTest extends TestCase
     }
 
     /**
-     * Cancelled trips with no code are not "not late". If no cancelled trip has a code, the share
-     * is not known, so it is null, not 0.
+     * Cancelled trips with no notice are not "not late". If no cancelled trip has a notice, the
+     * share is not known, so it is null, not 0.
      */
-    public function testCancelledLatePercentWithNoCodeIsNotKnown(): void
+    public function testCancelledLatePercentWithNoNoticeIsNotKnown(): void
     {
         self::assertNull(self::cancellations(trips: 8, cancelled: 2, inTime: 0, late: 0)->cancelledLatePercent());
         self::assertNull(self::cancellations(trips: 8, cancelled: 2, inTime: 0, late: 0)->cancelledLateOfCancelledPercent());
@@ -144,9 +144,9 @@ final class DayTotalsDtoTest extends TestCase
     }
 
     /**
-     * A cancelled trip with no code was cancelled neither in time nor too late.
+     * A cancelled trip with no notice was cancelled neither in time nor too late.
      */
-    public function testCancelledTripsWithNoCode(): void
+    public function testCancelledTripsWithNoNotice(): void
     {
         $fields = ['cancelledTrips', 'cancelledInTimeTrips', 'cancelledLateTrips'];
 

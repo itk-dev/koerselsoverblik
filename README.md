@@ -56,7 +56,9 @@ The user interface is in Danish.
     too late. Each tile has the change from the comparison period, a 12-month sparkline and a
     help text.
   - The trips of the period by status (completed, cancelled in time, cancelled too late, no
-    registration), and the same parts for each of the 12 months.
+    registration), and the same parts for each of the 12 months. A trip is cancelled in time
+    when the cancellation comes more than `APP_CANCELLATION_NOTICE_MINUTES` before the planned
+    departure of the pickup.
   - The share of all cancelled trips and of the late cancellations for each of the 12 months.
   - The trips of each sub-agreement with their share, and the volume of each supplier.
 - **Filters:** a filter bar at the top of the overview, the punctuality page and the activity
@@ -106,7 +108,7 @@ averages of daily percentages.
 | Empty running (%) | Share of driven kilometres with no citizen in the vehicle | Driving data |
 | Trips | Passenger trips: one citizen's trip from pickup to drop-off. Includes cancelled trips | Driving data |
 | Cancelled trips (%) | Share of all trips that are cancelled | Driving data |
-| Cancelled too late (%) | Share of all trips that the extract marks as cancelled too late: 60 minutes or less before the planned arrival of the pickup, or after it. The transport office has not confirmed that this is the rule of the contract. No value when no cancelled trip of the period has a code | Driving data |
+| Cancelled too late (%) | Share of all trips that were cancelled too late: `APP_CANCELLATION_NOTICE_MINUTES` (default 60) or less before the planned departure of the pickup, or after it. The application calculates the notice from the date and the time of the cancellation. The transport office has not confirmed that 60 minutes is the rule of the contract. No value when no cancelled trip of the period has a time of the cancellation | Driving data |
 | Route runs | Route runs that are not cancelled, also a run with no citizen in the vehicle. A run is cancelled when all its stops are cancelled | Driving data |
 | Citizens | Distinct citizens in the period, counted on the person id of the planning system | Driving data |
 | Solo routes | Route runs with exactly one citizen in the vehicle at a time. Shown with the share of the route runs that had a citizen in the vehicle | Driving data |
@@ -220,6 +222,7 @@ Set these in `.env.local`:
 | `APP_PUNCTUALITY_TOLERANCE_MINUTES` | Minutes a pickup or a drop-off may be late and still count as on time. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `5` |
 | `APP_PUNCTUALITY_TARGET` | Target for all four punctuality measures, in percent. Drawn as a line on the chart | `90` |
 | `APP_PUNCTUALITY_LOCATION_MIN_STOPS` | The minimum number of measured pickups and drop-offs of a location in the period. A location with fewer stops is not in the list of the worst locations. The "?" help of the list shows the value | `10` |
+| `APP_CANCELLATION_NOTICE_MINUTES` | A cancelled trip is cancelled in time when the cancellation comes more than this number of minutes before the planned departure of the pickup. Else it is cancelled too late. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
 | `APP_DATA_START_DATE` | The first date of the driving data, as `YYYY-MM-DD`. A period starts at this date at the earliest. A comparison period that starts before it is a partial period, and a comparison period that ends before it has no data. Set it on the server, for example to the go-live date of the planning system. A value that is not a date as `YYYY-MM-DD` gives an error on the pages | Empty (no limit) |
 | `APP_DRIVING_DATA_MAPPING` | Name of the [import mapping](#import-mappings) used for uploads | `default` |
 | `APP_DRIVING_DATA_MAX_DAYS` | The maximum number of days in the date range of one upload. The users upload one day or one week | `7` |
@@ -496,7 +499,7 @@ required, because each stop row needs them:
 | `actual_time` | `time` or `datetime` | Optional |
 | `planned_solo` | `bool` | Optional |
 | `location_name` | `string` | Optional |
-| `cancelled_in_time` | `bool` | Optional |
+| `cancelled_at` | `datetime` | Optional |
 
 A mapping with a `time` field must have a `service_date` with the type `date`.
 
@@ -531,7 +534,7 @@ fields:
   actual_time:       { column: <COLUMN_NAME>, type: datetime, format: excel }
   planned_solo:      { column: <COLUMN_NAME>, type: bool, true_values: [<SOLO_VALUE>], false_values: [<SHARED_VALUE>] }
   location_name:     { column: <COLUMN_NAME>, type: string }
-  cancelled_in_time: { column: <COLUMN_NAME>, type: bool, true_values: [<IN_TIME_VALUE>], false_values: [<LATE_VALUE>] }
+  cancelled_at:      { column: <COLUMN_NAME>, type: datetime, format: excel }
 ```
 
 The parser reads the rows of an extract through the mapping. It rejects a row with a value that
@@ -937,16 +940,9 @@ and day, and the citizens of its months. Build them for all dates again in these
   locations.
 - After the first deploy of the runs that are not cancelled (#163). Until then, the totals of
   the dates that were imported before have 0 runs that are not cancelled.
-
-After the first deploy of the late cancellations (#167), read the stored copies again with
-`app:driving-data:read-copies` for all stored dates (see
-[Read the stored copies again](#read-the-stored-copies-again)). A build is not enough, because the
-stop rows that were imported before have no code of a late cancellation. Until then, the activity
-page shows their cancelled trips as "Aflyst, varsel ukendt", and the share of the late
-cancellations as "–".
-
-- After a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`. Until then, the pages fail with a
-  message that tells to run the command.
+- After a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES` or `APP_CANCELLATION_NOTICE_MINUTES`.
+  Until then, the pages fail with a message that tells to run
+  `app:driving-data:rebuild-totals`.
 
 ```shell
 itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-totals --no-debug
@@ -954,6 +950,18 @@ itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-to
 
 Use `--no-debug` also on a local machine. With debug, the build of all dates uses more memory
 than the container has.
+
+In these cases, a build is not enough. Read the stored copies again with
+`app:driving-data:read-copies` for all stored dates (see
+[Read the stored copies again](#read-the-stored-copies-again)). The read also builds the totals:
+
+- After the first deploy of the late cancellations (#167). The stop rows that were imported
+  before have no code of a late cancellation. Until then, the activity page shows their
+  cancelled trips as "Aflyst, varsel ukendt", and the share of the late cancellations as "–".
+- After the deploy of the notice limit (#185), and its migration. The migration removes the code
+  of a late cancellation from the stop rows, and the read calculates the notice from the time of
+  the cancellation. Until then, the pages fail with a message that tells to run
+  `app:driving-data:read-copies`.
 
 To set up a new server:
 

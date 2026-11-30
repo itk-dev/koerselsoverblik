@@ -157,7 +157,7 @@ final readonly class DrivingDataMappingValidateCommand
             $row->actualTime?->format('Y-m-d H:i:s'),
             self::yesNo($row->plannedSolo),
             null === $row->locationName ? null : self::HIDDEN,
-            self::yesNo($row->cancelledInTime),
+            $row->cancelledAt?->format('Y-m-d H:i:s'),
         ];
     }
 
