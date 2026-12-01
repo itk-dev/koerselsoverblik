@@ -91,15 +91,17 @@ class StopRow
 
     /**
      * The channel that gave the cancellation, as in the extract. The figures read it only for a
-     * cancelled stop.
+     * cancelled stop. The binary collation makes SQL group the values as PHP compares them: by the
+     * bytes, so "Driver app" and "driver app" are two values.
      */
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
     private ?string $cancellationChannel;
 
     /**
-     * The reason of the cancellation, as in the extract. The list of reasons is not fixed.
+     * The reason of the cancellation, as in the extract. The list of reasons is not fixed. The
+     * collation is binary, as for the channel.
      */
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
     private ?string $cancellationCategory;
 
     #[ORM\Column(length: 255, nullable: true)]

@@ -22,9 +22,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Builds the totals of each route and day, the totals of each location and day, the cancelled
- * trips of each channel and category, and the citizens of each month, of all dates again. Run it after the first deploy of the totals, and after a
- * change of APP_PUNCTUALITY_TOLERANCE_MINUTES or APP_CANCELLATION_NOTICE_MINUTES. Each import
- * builds the totals of its own range. See "Deployment" in the README.
+ * trips of each channel and category, and the citizens of each month, of all dates again. Run it
+ * after the first deploy of the totals, and after a change of APP_PUNCTUALITY_TOLERANCE_MINUTES
+ * or APP_CANCELLATION_NOTICE_MINUTES. Each import builds the totals of its own range. See
+ * "Deployment" in the README.
  *
  * The command fails, and changes nothing, if the notice limit is negative.
  *

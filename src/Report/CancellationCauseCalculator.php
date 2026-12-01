@@ -44,8 +44,9 @@ final readonly class CancellationCauseCalculator
     }
 
     /**
-     * The most cancelled trips are first. On the same number, the value decides, and no value is
-     * last.
+     * The most cancelled trips are first. On the same number, the bytes of the value decide, as in
+     * the supplier table, and no value is last. strcmp() and not <=>, because <=> compares two
+     * values with only digits as numbers.
      *
      * @param array<array-key, int>     $counts   keyed by the value, or '' for no value
      * @param \Closure(string): ?string $labelKey gives the translation key of a value, or null to show the value
@@ -63,7 +64,7 @@ final readonly class CancellationCauseCalculator
                 ? new CancellationCauseRowDto(null, $noValue, $count, $count / $total * 100)
                 : new CancellationCauseRowDto($value, $labelKey($value), $count, $count / $total * 100);
         }
-        usort($rows, static fn (CancellationCauseRowDto $a, CancellationCauseRowDto $b): int => [$b->cancelledTrips, null === $a->value, $a->value] <=> [$a->cancelledTrips, null === $b->value, $b->value]);
+        usort($rows, static fn (CancellationCauseRowDto $a, CancellationCauseRowDto $b): int => ([$b->cancelledTrips, null === $a->value] <=> [$a->cancelledTrips, null === $b->value]) ?: strcmp($a->value ?? '', $b->value ?? ''));
 
         return $rows;
     }

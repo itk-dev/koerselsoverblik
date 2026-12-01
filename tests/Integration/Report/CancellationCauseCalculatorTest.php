@@ -93,6 +93,35 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
     }
 
     /**
+     * The sum groups the values by the bytes, as the labels do. A spelling with other capital
+     * letters is not a known channel, so it shows its value.
+     */
+    public function testValuesThatDifferInCapitalLettersAreTwoRows(): void
+    {
+        $route = $this->route('A');
+        $this->totals($route, '2026-01-05', 'Driver app', null, 2);
+        $this->totals($route, '2026-01-05', 'driver app', null, 1);
+
+        self::assertSame(
+            [['Driver app', 'activity.causes.channel.driver_app', 2], ['driver app', null, 1]],
+            array_map(static fn (CancellationCauseRowDto $row): array => [$row->value, $row->labelKey, $row->cancelledTrips], $this->calculate()->channels),
+        );
+    }
+
+    /**
+     * Two values with only digits are in the order of their bytes, not of their numbers. Thus
+     * "10" comes before "9".
+     */
+    public function testValuesWithOnlyDigitsAreInTheOrderOfTheBytes(): void
+    {
+        $route = $this->route('A');
+        $this->totals($route, '2026-01-05', 'System', '9', 1);
+        $this->totals($route, '2026-01-05', 'System', '10', 1);
+
+        self::assertSame(['10', '9'], array_column(self::rows($this->calculate()->categories), 0));
+    }
+
+    /**
      * The supplier filter applies, and the routes of an ignored sub-agreement are not counted.
      */
     public function testFilters(): void

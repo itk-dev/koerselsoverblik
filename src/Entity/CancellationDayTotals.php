@@ -34,9 +34,10 @@ class CancellationDayTotals
         private Route $route,
         #[ORM\Column(type: Types::DATE_IMMUTABLE)]
         private \DateTimeImmutable $serviceDate,
-        #[ORM\Column(length: 255, nullable: true)]
+        // The binary collation makes SQL group the values by the bytes, as PHP compares them.
+        #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
         private ?string $channel,
-        #[ORM\Column(length: 255, nullable: true)]
+        #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
         private ?string $category,
         #[ORM\Column]
         private int $cancelledTrips,

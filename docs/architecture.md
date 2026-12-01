@@ -1338,7 +1338,8 @@ sub-agreements.
   - the cancelled trips of each channel, and of each category
   - the share of all cancelled trips of the period. The panel counts the trips as the tiles do,
     so the counts of each table add up to the cancelled trips of the tile
-  - the most cancelled trips first. On the same number, the value decides, and no value is last
+  - the most cancelled trips first. On the same number, the bytes of the value decide, and no
+    value is last
   - the supplier filter applies, and the routes of an ignored sub-agreement are not counted
   - a period with no cancelled trips shows "Ingen data i perioden."
 - The panel shows the values of the extract, and puts no channels into groups. See
@@ -1348,6 +1349,13 @@ sub-agreements.
     as "Ukendt".
   - A category always shows its value, because the list is not fixed. A cancelled trip with no
     category shows as "Ingen kategori".
+  - The channel and the category columns of `stop_row` and `cancellation_day_totals` have the
+    collation `utf8mb4_bin`. Thus SQL groups the values by the bytes, as PHP compares them, and
+    "Driver app" and "driver app" are two rows.
+- The panel has two tables, one for the channels and one for the categories, as the prototype.
+  One table that combines the channel and the category is longer, so #186 did not use it. The
+  tables have no column "Heraf for sent" yet. A later issue can add it with the notice limit of
+  #185.
 - The page does not show where and when the cancellations come, and the no-shows of the
   prototype. See the open decisions "Cancellation places", "Cancellation notice" and "No-shows".
 
@@ -1786,7 +1794,11 @@ coverage gate and mutation testing on the production code.
   - The type (`aflysningstype`) follows from the channel, so it stays in the copy only.
 
   See [Activity](#activity). A later issue can put the channels into groups, if the transport
-  office gives the map.
+  office gives the map. Open: is the category a fixed list in the planning system? The report
+  reads it from the category of the cancellation, not from its comment, and the report does not
+  export the comment. If a user can type the category as free text, it can hold personal data,
+  and the page must not show it as it is. The product owner in the transport office answers
+  before go-live.
 - **Number of vehicles.** "Biler" on the management page shows the number of vehicles that drive
   each day, for each supplier. The sources are `vogn`, `vogntype`, `chauffør`, `chaufførtype` and
   `operatør` (#177, #181):

@@ -975,7 +975,9 @@ In these cases, a build is not enough. Read the stored copies again with
   cancellations as "Aflyst, varsel ukendt".
 - After the deploy of the channel and the category of a cancellation (#186), and its migration.
   The stop rows that were imported before have no channel and no category. Until then, the panel
-  "Hvem aflyser, og hvorfor?" shows their cancelled trips as "Ukendt" and "Ingen kategori".
+  "Hvem aflyser, og hvorfor?" shows their cancelled trips as "Ukendt" and "Ingen kategori". On a
+  server that has not read the copies after #185, the activity page shows the message of #185
+  first. Then one read is enough for both.
 
 To set up a new server:
 

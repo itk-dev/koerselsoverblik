@@ -67,6 +67,24 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
     }
 
     /**
+     * The columns have a binary collation, so two values that differ only in capital letters are
+     * two rows. PHP compares the values in the same way.
+     */
+    public function testValuesThatDifferInCapitalLettersAreTwoRows(): void
+    {
+        $route = $this->route('A-01');
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'Driver app', 'NoShow');
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'driver app', 'noshow');
+
+        self::assertSame(2, $this->builder()->rebuild(self::range('2026-01-05', '2026-01-05')));
+
+        self::assertSame([
+            'A-01 2026-01-05 Driver app NoShow' => 1,
+            'A-01 2026-01-05 driver app noshow' => 1,
+        ], $this->rows());
+    }
+
+    /**
      * A rebuild deletes and builds the rows of its range only. A date with no cancelled trips
      * gets no row.
      */
