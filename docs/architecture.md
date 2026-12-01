@@ -420,8 +420,12 @@ months of those dates. The derived tables hold no information that can't be reca
   tables of the figures again in one transaction.
 - The totals that were built before the stop rows had a notice have the limit
   `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
-  so the sum fails with a message to run `app:driving-data:read-copies`. The setting must be 0 or
-  more, and `RouteDayTotalsBuilder` stops if it is not.
+  so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
+  the check of the settings, because those ask for a build. A build would remove the mark, and the
+  cancellations would then show as "unknown" with no error. Thus `app:driving-data:rebuild-totals`
+  also stops, and changes nothing, while a row has the mark.
+- The notice limit must be 0 or more. `app:driving-data:rebuild-totals` stops before it changes
+  data, and `RouteDayTotalsBuilder` stops in an import or a read of the copies.
 - `LocationDayTotals` keeps the location name of the stop rows, because the figures group by it.
   It has no person id, so a location is only a group of stops.
 - The citizens are distinct person ids, so the citizens of two days or two months cannot be
@@ -1713,6 +1717,10 @@ coverage gate and mutation testing on the production code.
   - A cancelled trip is cancelled in time when the notice of its pickup is more than
     `APP_CANCELLATION_NOTICE_MINUTES` (default 60). Else it is cancelled too late. The proposal
     is that a cancellation after the planned time is too late, as in the report.
+  - The application compares the notice in seconds with the limit × 60. If the time of the
+    cancellation has seconds, a notice of 60 minutes and 30 seconds is in time. The report gives
+    its notice in minutes, so it can put the same cancellation in the other group. Expect such
+    differences when the two notices are compared.
   - The report of the planning system also gives a notice (`aflysningsvarsel`) and a code
     (`RettidigAflysningsvarsel`). The copy of a row keeps them, but the application does not use
     them. The report measures from the planned arrival, counts a day as 1,440 minutes, and has a

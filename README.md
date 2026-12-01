@@ -961,7 +961,8 @@ In these cases, a build is not enough. Read the stored copies again with
 - After the deploy of the notice limit (#185), and its migration. The migration removes the code
   of a late cancellation from the stop rows, and the read calculates the notice from the time of
   the cancellation. Until then, the pages fail with a message that tells to run
-  `app:driving-data:read-copies`.
+  `app:driving-data:read-copies`, and `app:driving-data:rebuild-totals` stops with the same
+  message. A build alone would show all old cancellations as "Aflyst, varsel ukendt".
 
 To set up a new server:
 

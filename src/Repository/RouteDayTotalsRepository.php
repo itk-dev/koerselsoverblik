@@ -131,6 +131,16 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
     }
 
     /**
+     * Tells if some rows were built before the stop rows had a notice. Only a read of the copies
+     * gives their stop rows a notice. A build removes the mark, and the cancellations then show
+     * as "unknown" with no error.
+     */
+    public function hasNoticeNotCalculated(): bool
+    {
+        return 0 < $this->count(['noticeMinutes' => RouteDayTotals::NOTICE_NOT_CALCULATED]);
+    }
+
+    /**
      * Makes the query of the sums. It also counts the rows with another tolerance and another
      * notice limit, so that a check needs no extra query.
      */
@@ -158,12 +168,13 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
      */
     private function checkSettings(array $row): void
     {
-        if (0 !== (int) ($row['otherTolerance'] ?? 0)) {
-            throw new OtherSettingException(OtherSettingException::TOLERANCE, $this->toleranceMinutes);
-        }
-        // Before the check of another limit, because a build does not help these totals.
+        // First, because a build does not help these totals. The other checks ask for a build,
+        // and a build removes the mark of these totals.
         if (0 !== (int) ($row['noNotice'] ?? 0)) {
             throw OtherSettingException::noticeNotCalculated($this->noticeMinutes);
+        }
+        if (0 !== (int) ($row['otherTolerance'] ?? 0)) {
+            throw new OtherSettingException(OtherSettingException::TOLERANCE, $this->toleranceMinutes);
         }
         if (0 !== (int) ($row['otherNotice'] ?? 0)) {
             throw new OtherSettingException(OtherSettingException::NOTICE, $this->noticeMinutes);

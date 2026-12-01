@@ -97,14 +97,25 @@ final class RouteDayTotalsRepositoryTest extends KernelTestCase
 
     /**
      * A row from before the stop rows had a notice needs a read of the copies, because a build
-     * gives no notice. The check comes before the check of another limit.
+     * gives no notice. The check comes before the other checks, because they ask for a build, and
+     * a build removes the mark.
      */
     public function testRowWithNoNoticeAsksForAReadOfTheCopies(): void
     {
         $this->totals($this->route('A'), '2026-01-05', 2, noticeMinutes: RouteDayTotals::NOTICE_NOT_CALCULATED);
         $this->totals($this->route('B'), '2026-01-06', 2, noticeMinutes: 30);
+        $this->totals($this->route('C'), '2026-01-07', 2, toleranceMinutes: 10);
 
         $this->assertSumsFail(OtherSettingException::NOTICE, 60, 'app:driving-data:read-copies');
+    }
+
+    public function testMarkOfTheTotalsWithNoNoticeIsFound(): void
+    {
+        $this->totals($this->route('A'), '2026-01-05', 2);
+        self::assertFalse($this->repository()->hasNoticeNotCalculated());
+
+        $this->totals($this->route('B'), '2026-01-05', 2, noticeMinutes: RouteDayTotals::NOTICE_NOT_CALCULATED);
+        self::assertTrue($this->repository()->hasNoticeNotCalculated());
     }
 
     public function testDeleteAllDeletesAllRows(): void

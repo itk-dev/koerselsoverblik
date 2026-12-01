@@ -56,4 +56,12 @@ final class OtherSettingException extends \RuntimeException
     {
         return new self(self::NOTICE, $minutes, self::READ_COPIES_COMMAND);
     }
+
+    /**
+     * Tells if the admin must read the copies again, and not only build the totals.
+     */
+    public function needsReadOfCopies(): bool
+    {
+        return self::READ_COPIES_COMMAND === $this->command;
+    }
 }

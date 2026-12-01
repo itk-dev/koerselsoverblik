@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
+use App\Command\DrivingDataRebuildTotalsCommand;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
 use App\Entity\LocationDayTotals;
@@ -12,13 +13,22 @@ use App\Entity\Route;
 use App\Entity\RouteDayTotals;
 use App\Import\DrivingDataImporter;
 use App\Import\ImportRangeDto;
+use App\Import\LocationDayTotalsBuilder;
 use App\Import\Mapping\MappingProvider;
+use App\Import\MonthCitizensBuilder;
+use App\Import\RouteDayTotalsBuilder;
 use App\Report\DayTotalsDto;
 use App\Report\PunctualityCountDto;
+use App\Repository\LocationDayTotalsRepository;
+use App\Repository\RouteDayTotalsRepository;
+use App\Repository\StopRowRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -92,6 +102,67 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('Built 0 totals of a route and a day, 0 totals of a location and a day', self::display($tester));
         self::assertSame(0, $entityManager->getRepository(MonthCitizens::class)->count());
+    }
+
+    /**
+     * Totals from before the stop rows had a notice need a read of the copies. A build would
+     * remove their mark, so the command stops, names the read, and deletes nothing.
+     */
+    public function testTotalsWithNoNoticeStopTheBuild(): void
+    {
+        $this->importBase();
+        $entityManager = $this->entityManager();
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.noticeMinutes = :notCalculated')
+            ->setParameter('notCalculated', RouteDayTotals::NOTICE_NOT_CALCULATED)
+            ->execute();
+
+        $tester = $this->execute();
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('Run "app:driving-data:read-copies" for all stored dates.', self::display($tester));
+        self::assertStringContainsString('Nothing is changed.', self::display($tester));
+        self::assertSame(3, $entityManager->getRepository(RouteDayTotals::class)->count(['noticeMinutes' => RouteDayTotals::NOTICE_NOT_CALCULATED]));
+    }
+
+    /**
+     * A negative notice limit stops the command before it deletes the totals.
+     */
+    public function testNegativeNoticeLimitStopsTheBuild(): void
+    {
+        $this->importBase();
+        $command = new DrivingDataRebuildTotalsCommand(
+            self::service(StopRowRepository::class),
+            self::service(RouteDayTotalsRepository::class),
+            self::service(LocationDayTotalsRepository::class),
+            self::service(RouteDayTotalsBuilder::class),
+            self::service(LocationDayTotalsBuilder::class),
+            self::service(MonthCitizensBuilder::class),
+            $this->entityManager(),
+            7,
+            -1,
+        );
+        $output = new BufferedOutput();
+
+        $status = $command(new SymfonyStyle(new ArrayInput([]), $output));
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not -1.', (string) preg_replace('/\s+/', ' ', $output->fetch()));
+        self::assertSame(3, $this->entityManager()->getRepository(RouteDayTotals::class)->count());
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function service(string $class): object
+    {
+        $service = self::getContainer()->get($class);
+        self::assertInstanceOf($class, $service);
+
+        return $service;
     }
 
     private function execute(): CommandTester
