@@ -84,6 +84,56 @@ final class ScenarioLoaderTest extends TestCase
         self::assertNull($values['next_duration_min']);
         self::assertNull($values['location_name']);
         self::assertNull($values['cancelled_at']);
+        self::assertNull($values['cancellation_channel']);
+        self::assertNull($values['cancellation_category']);
+    }
+
+    /**
+     * The channel and the category of a cancellation are the values of the extract.
+     */
+    public function testChannelAndCategoryOfACancellation(): void
+    {
+        $scenario = $this->load(<<<'YAML'
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', channel: Driver app, category: NoShow }
+            expected: { stop_rows: 1 }
+            YAML);
+
+        self::assertSame('Driver app', $scenario->rows[0]->values['cancellation_channel']);
+        self::assertSame('NoShow', $scenario->rows[0]->values['cancellation_category']);
+    }
+
+    /**
+     * @param string $key the key of the stop
+     */
+    #[DataProvider('cancellationTextKeys')]
+    public function testChannelOrCategoryThatIsNotTextIsRejected(string $key): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains(\sprintf('"%s" must be text.', $key));
+
+        $this->load(<<<YAML
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', {$key}: [1, 2] }
+            expected: { stop_rows: 1 }
+            YAML);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function cancellationTextKeys(): iterable
+    {
+        yield 'channel' => ['channel'];
+        yield 'category' => ['category'];
     }
 
     /**

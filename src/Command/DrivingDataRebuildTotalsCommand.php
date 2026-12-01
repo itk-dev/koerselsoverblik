@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Import\CancellationDayTotalsBuilder;
 use App\Import\ImportRangeDto;
 use App\Import\LocationDayTotalsBuilder;
 use App\Import\MonthCitizensBuilder;
 use App\Import\RouteDayTotalsBuilder;
+use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\OtherSettingException;
 use App\Repository\RouteDayTotalsRepository;
@@ -19,8 +21,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Builds the totals of each route and day, the totals of each location and day, and the citizens
- * of each month, of all dates again. Run it after the first deploy of the totals, and after a
+ * Builds the totals of each route and day, the totals of each location and day, the cancelled
+ * trips of each channel and category, and the citizens of each month, of all dates again. Run it after the first deploy of the totals, and after a
  * change of APP_PUNCTUALITY_TOLERANCE_MINUTES or APP_CANCELLATION_NOTICE_MINUTES. Each import
  * builds the totals of its own range. See "Deployment" in the README.
  *
@@ -32,7 +34,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * with no error. The command succeeds, because each deploy runs it after the migrations, and the
  * deploy must not stop there.
  */
-#[AsCommand(name: 'app:driving-data:rebuild-totals', description: 'Build the totals of each route and day, the totals of each location and day, and the citizens of each month, of all dates again')]
+#[AsCommand(name: 'app:driving-data:rebuild-totals', description: 'Build the totals of each route and day, the totals of each location and day, the cancelled trips of each channel and category, and the citizens of each month, of all dates again')]
 final readonly class DrivingDataRebuildTotalsCommand
 {
     public function __construct(
@@ -41,6 +43,8 @@ final readonly class DrivingDataRebuildTotalsCommand
         private LocationDayTotalsRepository $locationTotals,
         private RouteDayTotalsBuilder $builder,
         private LocationDayTotalsBuilder $locationBuilder,
+        private CancellationDayTotalsRepository $cancellationTotals,
+        private CancellationDayTotalsBuilder $cancellationBuilder,
         private MonthCitizensBuilder $monthCitizens,
         private EntityManagerInterface $entityManager,
         #[Autowire(param: 'app.driving_data_max_days')]
@@ -66,31 +70,34 @@ final readonly class DrivingDataRebuildTotalsCommand
         }
 
         // One transaction, so that the pages never read a part of the totals.
-        [$routeDays, $locationDays] = $this->entityManager->wrapInTransaction(function (): array {
+        [$routeDays, $locationDays, $cancellationDays] = $this->entityManager->wrapInTransaction(function (): array {
             $this->monthCitizens->rebuildAll();
             $this->totals->deleteAll();
             $this->locationTotals->deleteAll();
+            $this->cancellationTotals->deleteAll();
             $span = $this->stopRows->dateSpan();
             if (null === $span) {
-                return [0, 0];
+                return [0, 0, 0];
             }
 
             // The builders take an import range, so they take the dates in steps of the maximum.
             [$first, $last] = $span;
             $routeDays = 0;
             $locationDays = 0;
+            $cancellationDays = 0;
             while ($first <= $last) {
                 $end = min($first->modify(\sprintf('+%d days', $this->maxDays - 1)), $last);
                 $range = ImportRangeDto::create($first, $end, $this->maxDays);
                 $routeDays += $this->builder->rebuild($range);
                 $locationDays += $this->locationBuilder->rebuild($range);
+                $cancellationDays += $this->cancellationBuilder->rebuild($range);
                 $first = $end->modify('+1 day');
             }
 
-            return [$routeDays, $locationDays];
+            return [$routeDays, $locationDays, $cancellationDays];
         });
 
-        $io->success(\sprintf('Built %d totals of a route and a day, %d totals of a location and a day, and the citizens of each month.', $routeDays, $locationDays));
+        $io->success(\sprintf('Built %d totals of a route and a day, %d totals of a location and a day, %d totals of a cancellation cause and a day, and the citizens of each month.', $routeDays, $locationDays, $cancellationDays));
 
         return Command::SUCCESS;
     }

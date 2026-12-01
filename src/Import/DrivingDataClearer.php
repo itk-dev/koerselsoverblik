@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Report\DateRangeDto;
+use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RejectedStopRowRepository;
 use App\Repository\RouteDayTotalsRepository;
@@ -27,6 +28,7 @@ final readonly class DrivingDataClearer
         private RejectedStopRowRepository $rejectedRows,
         private RouteDayTotalsRepository $routeTotals,
         private LocationDayTotalsRepository $locationTotals,
+        private CancellationDayTotalsRepository $cancellationTotals,
         private MonthCitizensBuilder $monthCitizens,
         private EntityManagerInterface $entityManager,
         #[Autowire(service: 'monolog.logger.driving_data_audit')]
@@ -47,8 +49,8 @@ final readonly class DrivingDataClearer
     }
 
     /**
-     * Deletes the stop rows, the rejected rows, their copies, the route runs and the totals of
-     * each route and day of the range, and builds the citizens of the months of the range again.
+     * Deletes the stop rows, the rejected rows, their copies, the route runs and the derived
+     * totals of the range, and builds the citizens of the months of the range again.
      * All in one transaction, so a failed clear leaves the data as it was. The batches stay.
      * After an exception, Doctrine has closed the entity manager.
      *
@@ -62,6 +64,7 @@ final readonly class DrivingDataClearer
             $routeRuns = $this->routeRuns->deleteInRange($range);
             $this->routeTotals->deleteInRange($range);
             $this->locationTotals->deleteInRange($range);
+            $this->cancellationTotals->deleteInRange($range);
             $this->monthCitizens->rebuild(DateRangeDto::create($range->firstDate, $range->lastDate));
 
             return new ClearedRowsDto($deleted->stopRows, $routeRuns, $deleted->rejectedRows);

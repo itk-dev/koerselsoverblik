@@ -329,6 +329,8 @@ final readonly class DevDatasetGenerator
                         'planned_solo' => $solo,
                         'location_name' => ('drop_off' === $type) === $toSchool ? $place : null,
                         'cancelled_at' => $cancelledAt,
+                        'cancellation_channel' => $trip['cause'][0] ?? null,
+                        'cancellation_category' => $trip['cause'][2] ?? null,
                     ],
                     kept: [
                         'passengers' => $planned,
@@ -336,9 +338,7 @@ final readonly class DevDatasetGenerator
                         'aflysningsvarsel' => $notice,
                         // The extract has "no" on a row that is not cancelled.
                         'RettidigAflysningsvarsel' => null !== $notice && $notice > self::REPORT_NOTICE_MINUTES ? 'yes' : 'no',
-                        'afbestillingskanal' => $trip['cause'][0] ?? null,
                         'aflysningstype' => $trip['cause'][1] ?? null,
-                        'aflysningskategori' => $trip['cause'][2] ?? null,
                         ...$crew,
                     ],
                 );

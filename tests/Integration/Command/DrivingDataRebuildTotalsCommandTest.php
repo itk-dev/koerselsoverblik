@@ -7,10 +7,13 @@ namespace App\Tests\Integration\Command;
 use App\Command\DrivingDataRebuildTotalsCommand;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
+use App\Entity\CancellationDayTotals;
 use App\Entity\LocationDayTotals;
 use App\Entity\MonthCitizens;
 use App\Entity\Route;
 use App\Entity\RouteDayTotals;
+use App\Entity\SubAgreement;
+use App\Import\CancellationDayTotalsBuilder;
 use App\Import\DrivingDataImporter;
 use App\Import\ImportRangeDto;
 use App\Import\LocationDayTotalsBuilder;
@@ -19,6 +22,7 @@ use App\Import\MonthCitizensBuilder;
 use App\Import\RouteDayTotalsBuilder;
 use App\Report\DayTotalsDto;
 use App\Report\PunctualityCountDto;
+use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RouteDayTotalsRepository;
 use App\Repository\StopRowRepository;
@@ -41,8 +45,8 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
 
     /**
      * A row with another tolerance or notice limit, and a row of a date with no stop rows, are
-     * replaced. The base scenario has three routes on one date, and measured stops at three
-     * locations.
+     * replaced. The base scenario has three routes on one date, measured stops at three
+     * locations, and one cancelled trip.
      */
     public function testAllDatesAreBuiltAgain(): void
     {
@@ -54,12 +58,16 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         $entityManager->createQuery('UPDATE '.LocationDayTotals::class.' totals SET totals.toleranceMinutes = 10')->execute();
         $entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable('2025-06-01'), 10, 30, DayTotalsDto::empty()));
         $entityManager->persist(new LocationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'Skole 1', 10, new PunctualityCountDto(1, 1)));
+        $entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'System', null, 4));
         $entityManager->flush();
 
         $tester = $this->execute();
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('Built 3 totals of a route and a day, 3 totals of a location and a day, and the citizens of each month.', self::display($tester));
+        self::assertStringContainsString('Built 3 totals of a route and a day, 3 totals of a location and a day, 1 totals of a cancellation cause and a day, and the citizens of each month.', self::display($tester));
+        $causes = $entityManager->getRepository(CancellationDayTotals::class)->findAll();
+        self::assertCount(1, $causes);
+        self::assertSame(['2026-01-05', 'Driver app'], [$causes[0]->getServiceDate()->format('Y-m-d'), $causes[0]->getChannel()]);
         $entityManager->clear();
         $rows = $entityManager->getRepository(RouteDayTotals::class)->findAll();
         self::assertSame([5, 5, 5], array_map(static fn (RouteDayTotals $row): int => $row->getToleranceMinutes(), $rows));
@@ -81,7 +89,7 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
 
         $tester = $this->execute();
 
-        self::assertStringContainsString('Built 2 totals of a route and a day, 0 totals of a location and a day, and the citizens of each month.', self::display($tester));
+        self::assertStringContainsString('Built 2 totals of a route and a day, 0 totals of a location and a day, 0 totals of a cancellation cause and a day, and the citizens of each month.', self::display($tester));
         $entityManager->clear();
         $rows = $entityManager->getRepository(RouteDayTotals::class)->findBy([], ['serviceDate' => 'ASC']);
         self::assertSame(['2026-01-05', '2026-01-20'], array_map(static fn (RouteDayTotals $row): string => $row->getServiceDate()->format('Y-m-d'), $rows));
@@ -89,19 +97,26 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
     }
 
     /**
-     * With no stop rows, the command deletes the old citizens of each month.
+     * With no stop rows, the command deletes the old citizens of each month and the old
+     * cancellation causes.
      */
     public function testNoStopRowsGiveNoTotals(): void
     {
         $entityManager = $this->entityManager();
         $entityManager->persist(new MonthCitizens(new \DateTimeImmutable('2025-06-01'), null, 3));
+        $subAgreement = new SubAgreement()->setReference('R');
+        $route = new Route('R-01', $subAgreement);
+        $entityManager->persist($subAgreement);
+        $entityManager->persist($route);
+        $entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'System', null, 4));
         $entityManager->flush();
 
         $tester = $this->execute();
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('Built 0 totals of a route and a day, 0 totals of a location and a day', self::display($tester));
+        self::assertStringContainsString('Built 0 totals of a route and a day, 0 totals of a location and a day, 0 totals of a cancellation cause and a day', self::display($tester));
         self::assertSame(0, $entityManager->getRepository(MonthCitizens::class)->count());
+        self::assertSame(0, $entityManager->getRepository(CancellationDayTotals::class)->count());
     }
 
     /**
@@ -139,6 +154,8 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
             self::service(LocationDayTotalsRepository::class),
             self::service(RouteDayTotalsBuilder::class),
             self::service(LocationDayTotalsBuilder::class),
+            self::service(CancellationDayTotalsRepository::class),
+            self::service(CancellationDayTotalsBuilder::class),
             self::service(MonthCitizensBuilder::class),
             $this->entityManager(),
             7,

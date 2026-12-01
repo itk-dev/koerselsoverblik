@@ -167,6 +167,8 @@ final class ExtractSummaryDtoTest extends TestCase
             'planned_solo' => null,
             'location_name' => null,
             'cancelled_at' => null,
+            'cancellation_channel' => null,
+            'cancellation_category' => null,
         ], warnings: $warnings);
     }
 }

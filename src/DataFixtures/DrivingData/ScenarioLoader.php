@@ -78,6 +78,8 @@ final class ScenarioLoader
                 'planned_solo' => self::bool($path, $stop['solo'] ?? false, 'solo'),
                 'location_name' => self::optionalString($path, $stop['location'] ?? null, 'location'),
                 'cancelled_at' => \array_key_exists('cancelled_at', $stop) ? self::dateTime($path, $stop['cancelled_at'], 'cancelled_at') : null,
+                'cancellation_channel' => self::optionalString($path, $stop['channel'] ?? null, 'channel'),
+                'cancellation_category' => self::optionalString($path, $stop['category'] ?? null, 'category'),
             ],
             rowId: \array_key_exists('row_id', $stop) ? self::string($path, $stop['row_id'], 'row_id') : null,
             raw: self::raw($path, $stop['raw'] ?? []),

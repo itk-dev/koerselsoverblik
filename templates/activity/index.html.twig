@@ -157,6 +157,44 @@
         <twig:block name="foot">{{ 'activity.source'|trans }}</twig:block>
     </twig:Panel>
 
+    {# The values of the extract, with no groups. A known channel has a Danish label, and another
+       value shows as it is. #}
+    <twig:Panel :title="'activity.causes.title'|trans" :subtitle="'activity.causes.subtitle'|trans" data-test="cancellation-causes">
+        {% if causes.channels is empty %}
+            <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
+        {% else %}
+            <div class="grid-2">
+            {% for table in [
+                {rows: causes.channels, caption: 'activity.causes.channel_caption', head: 'activity.causes.channel_head', test: 'cause-channel-row'},
+                {rows: causes.categories, caption: 'activity.causes.category_caption', head: 'activity.causes.category_head', test: 'cause-category-row'},
+            ] %}
+                <div class="table-wrap">
+                    <table class="itkaarhus-table data-table data-table--narrow">
+                        <caption class="data-table__caption">{{ table.caption|trans }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ table.head|trans }}</th>
+                                <th scope="col" class="num">{{ 'activity.causes.cancelled'|trans }}</th>
+                                <th scope="col" class="num">{{ 'activity.causes.share'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in table.rows %}
+                                <tr data-test="{{ table.test }}">
+                                    <th scope="row">{{ row.labelKey is null ? row.value : row.labelKey|trans }}</th>
+                                    <td class="num">{{ row.cancelledTrips|number_format }}</td>
+                                    <td class="num">{{ row.share|share_percent }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endfor %}
+            </div>
+        {% endif %}
+        <twig:block name="foot">{{ 'activity.causes.source'|trans }}</twig:block>
+    </twig:Panel>
+
     <twig:Panel :title="'activity.sub_agreements.title'|trans" :subtitle="'activity.sub_agreements.subtitle'|trans" data-test="sub-agreements">
         {% if tables.subAgreements is empty %}
             <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>

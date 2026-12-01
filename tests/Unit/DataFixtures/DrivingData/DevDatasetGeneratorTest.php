@@ -292,17 +292,17 @@ final class DevDatasetGeneratorTest extends TestCase
             $cancelledAt = $row->values['cancelled_at'];
             if ('cancelled' !== $row->values['stop_status']) {
                 self::assertNull($cancelledAt);
-                self::assertNull($row->kept['afbestillingskanal']);
+                self::assertNull($row->values['cancellation_channel']);
                 self::assertNull($row->kept['aflysningstype']);
-                self::assertNull($row->kept['aflysningskategori']);
+                self::assertNull($row->values['cancellation_category']);
                 continue;
             }
             self::assertInstanceOf(\DateTimeImmutable::class, $cancelledAt);
-            self::assertIsString($row->kept['afbestillingskanal']);
+            self::assertIsString($row->values['cancellation_channel']);
             self::assertIsString($row->kept['aflysningstype']);
-            $channels[$row->kept['afbestillingskanal']] = true;
-            if (null === $row->kept['aflysningskategori']) {
-                self::assertSame('Institution portal', $row->kept['afbestillingskanal']);
+            $channels[$row->values['cancellation_channel']] = true;
+            if (null === $row->values['cancellation_category']) {
+                self::assertSame('Institution portal', $row->values['cancellation_channel']);
                 ++$noCategory;
             }
             if ($cancelledAt < self::date($row, 'service_date')) {
@@ -330,13 +330,13 @@ final class DevDatasetGeneratorTest extends TestCase
             }
             $cancelledAt = $row->values['cancelled_at'];
             self::assertInstanceOf(\DateTimeImmutable::class, $cancelledAt);
-            if ('Driver app' === $row->kept['afbestillingskanal']) {
+            if ('Driver app' === $row->values['cancellation_channel']) {
                 self::assertSame(self::date($row, 'service_date')->format('Y-m-d'), $cancelledAt->format('Y-m-d'));
             }
-            if ('Afbestilt tidligt' === $row->kept['aflysningskategori']) {
+            if ('Afbestilt tidligt' === $row->values['cancellation_category']) {
                 self::assertSame('yes', $row->kept['RettidigAflysningsvarsel']);
             }
-            if ('Afbestilt sent' === $row->kept['aflysningskategori']) {
+            if ('Afbestilt sent' === $row->values['cancellation_category']) {
                 $late[] = $row->kept['RettidigAflysningsvarsel'];
             }
         }

@@ -22,11 +22,9 @@ keep_columns:
     - PlaceID
     - AddressID
     - LocationID
-    # The channel, the type and the category of a cancellation. Empty when the stop is not
-    # cancelled. The list of categories is not fixed.
-    - afbestillingskanal
+    # The type of a cancellation. Empty when the stop is not cancelled. The channel and the
+    # category are fields (see "cancellation_channel" and "cancellation_category").
     - aflysningstype
-    - aflysningskategori
     # The id of the vehicle of the route in the planning system. A vehicle profile is on many
     # routes at the same time, so it is not one vehicle (see "vogntype").
     - vogn
@@ -84,3 +82,7 @@ fields:
     # The date and the time of the cancellation. Empty when the stop is not cancelled. The import
     # calculates the notice from it and the planned time.
     cancelled_at: { column: aflysningstidspunkt, type: datetime, format: excel }
+    # Who gave the cancellation, and why. Empty when the stop is not cancelled. The page shows the
+    # values of the extract. The list of categories is not fixed.
+    cancellation_channel: { column: afbestillingskanal, type: string }
+    cancellation_category: { column: aflysningskategori, type: string }

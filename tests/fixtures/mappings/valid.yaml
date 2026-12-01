@@ -32,3 +32,5 @@ fields:
     false_values: [N, "-"]
   location_name: { column: Place, type: string }
   cancelled_at: { column: CancelledAt, type: datetime, format: excel }
+  cancellation_channel: { column: Channel, type: string }
+  cancellation_category: { column: Category, type: string }

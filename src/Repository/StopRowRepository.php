@@ -373,6 +373,46 @@ class StopRowRepository extends ServiceEntityRepository
     }
 
     /**
+     * Counts the cancelled trips of each route, date, channel and category in the range, for all
+     * routes. CancellationDayTotalsBuilder stores them.
+     *
+     * A cancelled trip is a cancelled pickup, as in countDayTotals(). Thus a trip that is
+     * cancelled at the pickup and at the drop-off counts one time, and the counts add up to the
+     * cancelled trips of the totals.
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int}>
+     */
+    public function countCancellationDayTotals(ImportRangeDto $range): array
+    {
+        $builder = $this->createQueryBuilder('row')
+            ->select(
+                'IDENTITY(row.route) AS route',
+                'row.serviceDate AS serviceDate',
+                'row.cancellationChannel AS channel',
+                'row.cancellationCategory AS category',
+                'COUNT(row.id) AS cancelledTrips',
+            );
+        $this->inRange($builder, $range)
+            ->andWhere('row.stopType = :pickup')
+            ->andWhere('row.stopStatus = :cancelled')
+            ->groupBy('row.route, row.serviceDate, row.cancellationChannel, row.cancellationCategory')
+            ->setParameter('pickup', StopType::Pickup)
+            ->setParameter('cancelled', StopStatus::Cancelled);
+
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int|string}> $rows */
+        $rows = $builder->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $row): array => [
+            // MariaDB can give an id and a count as text.
+            'route' => (int) $row['route'],
+            'serviceDate' => $row['serviceDate'],
+            'channel' => $row['channel'],
+            'category' => $row['category'],
+            'cancelledTrips' => (int) $row['cancelledTrips'],
+        ], $rows);
+    }
+
+    /**
      * Counts the citizens who were driven in the range: the distinct person ids of the pickups
      * that are not cancelled. A pickup with no registration counts. The pickups of an ignored
      * sub-agreement are not counted.

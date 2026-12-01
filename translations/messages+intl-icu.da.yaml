@@ -291,6 +291,24 @@ activity:
     caption: Andel aflyste og andel for sent aflyste af alle bestilte ture pr. måned
     all: Aflyst i alt
     late: For sent aflyst
+  causes:
+    title: Hvem aflyser, og hvorfor?
+    subtitle: Periodens aflysninger fordelt på, hvem der meldte aflysningen, og hvilken grund der blev givet.
+    channel_caption: Aflysninger fordelt på, hvem der aflyste
+    channel_head: Aflyst af
+    category_caption: Aflysninger fordelt på årsag
+    category_head: Årsag
+    cancelled: Aflysninger
+    share: Andel
+    no_channel: Ukendt
+    no_category: Ingen kategori
+    channel:
+      passenger_app: Borgerapp
+      driver_app: Chaufførapp
+      office_portal: Kørselskontorets portal
+      institution_portal: Institutionsportal
+      system: System
+    source: "Kilde: kørselsdata. En aflyst tur tæller én gang, ved afhentningen. Kanal og årsag er udtrækkets egne værdier."
   sub_agreements:
     title: Ture pr. delaftale
     subtitle: De bestilte ture i perioden fordelt på delaftaler. Flest ture først.
