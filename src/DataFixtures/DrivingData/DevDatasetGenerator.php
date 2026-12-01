@@ -119,6 +119,12 @@ final readonly class DevDatasetGenerator
      */
     private const int CANCELLED = 10;
 
+    /**
+     * The fixed notice limit of the report. The code "in time" of the report is "yes" for a
+     * notice of more than this number of minutes.
+     */
+    private const int REPORT_NOTICE_MINUTES = 60;
+
     private const int PENDING = 4;
 
     /**
@@ -282,8 +288,13 @@ final readonly class DevDatasetGenerator
         $planned = 0;
         $dropOff = 0;
         $minutes = $start;
+        /** @var array<int, int> $pickups the planned time of the pickup of each trip, in minutes after midnight */
+        $pickups = [];
         foreach (['pickup', 'drop_off'] as $type) {
-            foreach ($trips as $trip) {
+            foreach ($trips as $tripIndex => $trip) {
+                if ('pickup' === $type) {
+                    $pickups[$tripIndex] = $minutes;
+                }
                 $cancelled = 'cancelled' === $trip['status'];
                 // A citizen with no registration at the pickup is still driven to the drop-off.
                 $status = 'pending' === $trip['status'] && 'drop_off' === $type ? 'completed' : $trip['status'];
@@ -300,10 +311,7 @@ final readonly class DevDatasetGenerator
                 };
                 $km = $this->distance($random);
                 $cancelledAt = $trip['cancelled at'];
-                // The report calculates the notice from the time of day of the cancellation only.
-                // The code "in time" is then "yes" for an earlier date, or for a notice of more
-                // than 60 minutes. Thus the pickup and the drop-off of a trip can have other codes.
-                $notice = null === $cancelledAt ? null : (float) ($minutes - (int) $cancelledAt->format('G') * 60 - (int) $cancelledAt->format('i'));
+                $notice = null === $cancelledAt ? null : (float) self::reportNotice($day, $pickups[$tripIndex], $cancelledAt);
 
                 $rows[] = new ExtractRow(
                     [
@@ -320,14 +328,14 @@ final readonly class DevDatasetGenerator
                         'actual_time' => 'completed' === $status ? $day->modify(\sprintf('%+d seconds', $minutes * 60 + $delay)) : null,
                         'planned_solo' => $solo,
                         'location_name' => ('drop_off' === $type) === $toSchool ? $place : null,
-                        // The extract has "no" on a row that is not cancelled.
-                        'cancelled_in_time' => null !== $cancelledAt && ($cancelledAt < $day || $notice > 60),
+                        'cancelled_at' => $cancelledAt,
                     ],
                     kept: [
                         'passengers' => $planned,
                         'prisprminut' => $price,
-                        'aflysningstidspunkt' => $cancelledAt,
                         'aflysningsvarsel' => $notice,
+                        // The extract has "no" on a row that is not cancelled.
+                        'RettidigAflysningsvarsel' => null !== $notice && $notice > self::REPORT_NOTICE_MINUTES ? 'yes' : 'no',
                         'afbestillingskanal' => $trip['cause'][0] ?? null,
                         'aflysningstype' => $trip['cause'][1] ?? null,
                         'aflysningskategori' => $trip['cause'][2] ?? null,
@@ -340,6 +348,22 @@ final readonly class DevDatasetGenerator
         }
 
         return $rows;
+    }
+
+    /**
+     * Gives the notice of a cancellation in minutes, with the rule of the report: from the date
+     * and the time of the cancellation to the date and the planned time of the pickup. The report
+     * counts a day as 1,440 minutes, so the notice is 60 minutes wrong over a change to or from
+     * summer time. The pickup and the drop-off of a trip get the same notice.
+     *
+     * @param int $pickup the planned time of the pickup, in minutes after midnight
+     */
+    private static function reportNotice(\DateTimeImmutable $day, int $pickup, \DateTimeImmutable $cancelledAt): int
+    {
+        // A cancellation is never on a later date than the trip.
+        $days = (int) new \DateTimeImmutable($cancelledAt->format('Y-m-d'))->diff($day)->days;
+
+        return $days * 24 * 60 + $pickup - (int) $cancelledAt->format('G') * 60 - (int) $cancelledAt->format('i');
     }
 
     /**

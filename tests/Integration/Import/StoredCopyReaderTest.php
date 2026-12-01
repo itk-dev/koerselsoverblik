@@ -88,7 +88,7 @@ final class StoredCopyReaderTest extends KernelTestCase
     public function testReadFillsANewField(): void
     {
         $this->importBaseOn('2026-01-05');
-        $this->entityManager->getConnection()->executeStatement('UPDATE stop_row SET cancelled_in_time = NULL');
+        $this->entityManager->getConnection()->executeStatement('UPDATE stop_row SET cancellation_notice_seconds = NULL');
         $this->rebuildTotals();
         self::assertSame(0, $this->totals()->cancelledLateTrips);
 

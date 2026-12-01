@@ -187,21 +187,44 @@ final class DevDatasetGeneratorTest extends TestCase
         foreach ($rows as $row) {
             self::assertIsInt($row->kept['passengers']);
             self::assertIsFloat($row->kept['prisprminut']);
-            self::assertIsBool($row->values['cancelled_in_time']);
             $cancelled = 'cancelled' === $row->values['stop_status'];
-            self::assertSame($cancelled, \is_float($row->kept['aflysningsvarsel']));
-            // The extract has "no" on a row that is not cancelled.
-            if (!$cancelled) {
-                self::assertFalse($row->values['cancelled_in_time']);
-            }
+            $notice = $row->kept['aflysningsvarsel'];
+            self::assertSame($cancelled, \is_float($notice));
+            // The code of the report is "yes" for a notice of more than 60 minutes, and "no" in
+            // all other rows, also when the stop is not cancelled.
+            self::assertSame(\is_float($notice) && $notice > 60 ? 'yes' : 'no', $row->kept['RettidigAflysningsvarsel']);
         }
         // Some cancelled trips came in time, and some came too late.
         $codes = array_map(
-            static fn (ExtractRow $row): mixed => $row->values['cancelled_in_time'],
+            static fn (ExtractRow $row): mixed => $row->kept['RettidigAflysningsvarsel'],
             array_filter($rows, static fn (ExtractRow $row): bool => 'cancelled' === $row->values['stop_status']),
         );
-        self::assertContains(true, $codes);
-        self::assertContains(false, $codes);
+        self::assertContains('yes', $codes);
+        self::assertContains('no', $codes);
+    }
+
+    /**
+     * The report gives the pickup and the drop-off of a trip the same notice, from the planned
+     * time of the pickup.
+     */
+    public function testPickupAndDropOffOfATripHaveTheSameNotice(): void
+    {
+        /** @var array<string, list<mixed>> $notices keyed by the route, the date, the run and the person */
+        $notices = [];
+        foreach (self::generate(self::SCHOOL_WEEK) as $row) {
+            if ('cancelled' === $row->values['stop_status']) {
+                $run = $row->values['run'];
+                self::assertIsInt($run);
+                $key = implode('|', [self::string($row, 'route'), self::date($row, 'service_date')->format('Y-m-d'), (string) $run, self::string($row, 'person_id')]);
+                $notices[$key][] = $row->kept['aflysningsvarsel'];
+            }
+        }
+
+        self::assertNotEmpty($notices);
+        foreach ($notices as $trip) {
+            self::assertCount(2, $trip);
+            self::assertSame($trip[0], $trip[1]);
+        }
     }
 
     /**
@@ -266,7 +289,7 @@ final class DevDatasetGeneratorTest extends TestCase
         $earlierDay = 0;
         $noCategory = 0;
         foreach (self::generate(self::SCHOOL_WEEK) as $row) {
-            $cancelledAt = $row->kept['aflysningstidspunkt'];
+            $cancelledAt = $row->values['cancelled_at'];
             if ('cancelled' !== $row->values['stop_status']) {
                 self::assertNull($cancelledAt);
                 self::assertNull($row->kept['afbestillingskanal']);
@@ -283,7 +306,7 @@ final class DevDatasetGeneratorTest extends TestCase
                 ++$noCategory;
             }
             if ($cancelledAt < self::date($row, 'service_date')) {
-                self::assertTrue($row->values['cancelled_in_time']);
+                self::assertSame('yes', $row->kept['RettidigAflysningsvarsel']);
                 ++$earlierDay;
             }
         }
@@ -305,20 +328,20 @@ final class DevDatasetGeneratorTest extends TestCase
             if ('cancelled' !== $row->values['stop_status']) {
                 continue;
             }
-            $cancelledAt = $row->kept['aflysningstidspunkt'];
+            $cancelledAt = $row->values['cancelled_at'];
             self::assertInstanceOf(\DateTimeImmutable::class, $cancelledAt);
             if ('Driver app' === $row->kept['afbestillingskanal']) {
                 self::assertSame(self::date($row, 'service_date')->format('Y-m-d'), $cancelledAt->format('Y-m-d'));
             }
             if ('Afbestilt tidligt' === $row->kept['aflysningskategori']) {
-                self::assertTrue($row->values['cancelled_in_time']);
+                self::assertSame('yes', $row->kept['RettidigAflysningsvarsel']);
             }
             if ('Afbestilt sent' === $row->kept['aflysningskategori']) {
-                $late[] = $row->values['cancelled_in_time'];
+                $late[] = $row->kept['RettidigAflysningsvarsel'];
             }
         }
 
-        self::assertContains(false, $late);
+        self::assertContains('no', $late);
     }
 
     /**

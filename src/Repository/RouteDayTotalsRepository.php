@@ -25,12 +25,15 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
 {
     /**
      * @param int $toleranceMinutes the value of APP_PUNCTUALITY_TOLERANCE_MINUTES
+     * @param int $noticeMinutes    the value of APP_CANCELLATION_NOTICE_MINUTES
      */
     public function __construct(
         ManagerRegistry $registry,
         private readonly CountedRouteFilter $countedRoutes,
         #[Autowire(param: 'app.punctuality_tolerance_minutes')]
         private readonly int $toleranceMinutes,
+        #[Autowire(param: 'app.cancellation_notice_minutes')]
+        private readonly int $noticeMinutes,
     ) {
         parent::__construct($registry, RouteDayTotals::class);
     }
@@ -40,13 +43,13 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
      *
      * @param ?int $supplierId the id of a supplier, or null for all suppliers
      *
-     * @throws OtherToleranceException if a row was built with another tolerance
+     * @throws OtherSettingException if a row was built with another tolerance or notice limit
      */
     public function sum(DateRangeDto $range, ?int $supplierId = null): DayTotalsDto
     {
         /** @var array<string, int|string|null> $row */
         $row = $this->sumQuery($range, $supplierId)->getQuery()->getSingleResult();
-        $this->checkTolerance($row);
+        $this->checkSettings($row);
 
         return DayTotalsDto::fromRow($row);
     }
@@ -58,7 +61,7 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
      *
      * @return array<string, DayTotalsDto> keyed by the month as YYYY-MM, as MonthDto::query()
      *
-     * @throws OtherToleranceException if a row was built with another tolerance
+     * @throws OtherSettingException if a row was built with another tolerance or notice limit
      */
     public function sumByMonth(DateRangeDto $range, ?int $supplierId = null): array
     {
@@ -71,7 +74,7 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
 
         $sums = [];
         foreach ($rows as $row) {
-            $this->checkTolerance($row);
+            $this->checkSettings($row);
             $sums[(string) $row['month']] = DayTotalsDto::fromRow($row);
         }
 
@@ -84,7 +87,7 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
      *
      * @return array<int, DayTotalsDto> keyed by the route id
      *
-     * @throws OtherToleranceException if a row was built with another tolerance
+     * @throws OtherSettingException if a row was built with another tolerance or notice limit
      */
     public function sumOfEachRoute(DateRangeDto $range): array
     {
@@ -97,7 +100,7 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
 
         $sums = [];
         foreach ($rows as $row) {
-            $this->checkTolerance($row);
+            $this->checkSettings($row);
             // MariaDB can give an id as text.
             $sums[(int) $row['route']] = DayTotalsDto::fromRow($row);
         }
@@ -128,18 +131,32 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
     }
 
     /**
-     * Makes the query of the sums. It also counts the rows with another tolerance, so that a
-     * check needs no extra query.
+     * Tells if some rows were built before the stop rows had a notice. Only a read of the copies
+     * gives their stop rows a notice. A build removes the mark, and the cancellations then show
+     * as "unknown" with no error.
+     */
+    public function hasNoticeNotCalculated(): bool
+    {
+        return 0 < $this->count(['noticeMinutes' => RouteDayTotals::NOTICE_NOT_CALCULATED]);
+    }
+
+    /**
+     * Makes the query of the sums. It also counts the rows with another tolerance and another
+     * notice limit, so that a check needs no extra query.
      */
     private function sumQuery(DateRangeDto $range, ?int $supplierId): QueryBuilder
     {
         $builder = $this->createQueryBuilder('totals')
             ->select(array_map(static fn (string $field): string => \sprintf('SUM(totals.%1$s) AS %1$s', $field), DayTotalsDto::FIELDS))
             ->addSelect('SUM(CASE WHEN totals.toleranceMinutes = :tolerance THEN 0 ELSE 1 END) AS otherTolerance')
+            ->addSelect('SUM(CASE WHEN totals.noticeMinutes = :notice THEN 0 ELSE 1 END) AS otherNotice')
+            ->addSelect('SUM(CASE WHEN totals.noticeMinutes = :notCalculated THEN 1 ELSE 0 END) AS noNotice')
             ->where('totals.serviceDate BETWEEN :first AND :last')
             ->setParameter('first', $range->firstDate, Types::DATE_IMMUTABLE)
             ->setParameter('last', $range->lastDate, Types::DATE_IMMUTABLE)
-            ->setParameter('tolerance', $this->toleranceMinutes);
+            ->setParameter('tolerance', $this->toleranceMinutes)
+            ->setParameter('notice', $this->noticeMinutes)
+            ->setParameter('notCalculated', RouteDayTotals::NOTICE_NOT_CALCULATED);
 
         return $this->countedRoutes->apply($builder, 'totals.route', $supplierId);
     }
@@ -147,12 +164,20 @@ class RouteDayTotalsRepository extends ServiceEntityRepository
     /**
      * @param array<string, int|string|null> $row
      *
-     * @throws OtherToleranceException
+     * @throws OtherSettingException
      */
-    private function checkTolerance(array $row): void
+    private function checkSettings(array $row): void
     {
+        // First, because a build does not help these totals. The other checks ask for a build,
+        // and a build removes the mark of these totals.
+        if (0 !== (int) ($row['noNotice'] ?? 0)) {
+            throw OtherSettingException::noticeNotCalculated($this->noticeMinutes);
+        }
         if (0 !== (int) ($row['otherTolerance'] ?? 0)) {
-            throw new OtherToleranceException($this->toleranceMinutes);
+            throw new OtherSettingException(OtherSettingException::TOLERANCE, $this->toleranceMinutes);
+        }
+        if (0 !== (int) ($row['otherNotice'] ?? 0)) {
+            throw new OtherSettingException(OtherSettingException::NOTICE, $this->noticeMinutes);
         }
     }
 }

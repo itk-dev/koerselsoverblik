@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\EventListener;
 
-use App\EventListener\OtherToleranceListener;
-use App\Repository\OtherToleranceException;
+use App\EventListener\OtherSettingListener;
+use App\Repository\OtherSettingException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -13,24 +13,25 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Twig\Environment;
 
 /**
- * The cases that the functional tests do not reach. OverviewPageTest checks the page.
+ * The cases that the functional tests do not reach. OverviewPageTest and ActivityPageTest check
+ * the page.
  */
-final class OtherToleranceListenerTest extends TestCase
+final class OtherSettingListenerTest extends TestCase
 {
     public function testOtherExceptionsAreLeftToTheErrorHandler(): void
     {
         $event = $this->event(new \RuntimeException('Something else'), HttpKernelInterface::MAIN_REQUEST);
 
-        new OtherToleranceListener($this->createStub(Environment::class))->onKernelException($event);
+        new OtherSettingListener($this->createStub(Environment::class))->onKernelException($event);
 
         self::assertNull($event->getResponse());
     }
 
     public function testASubRequestIsLeftToTheErrorHandler(): void
     {
-        $event = $this->event(new OtherToleranceException(5), HttpKernelInterface::SUB_REQUEST);
+        $event = $this->event(new OtherSettingException(OtherSettingException::TOLERANCE, 5), HttpKernelInterface::SUB_REQUEST);
 
-        new OtherToleranceListener($this->createStub(Environment::class))->onKernelException($event);
+        new OtherSettingListener($this->createStub(Environment::class))->onKernelException($event);
 
         self::assertNull($event->getResponse());
     }

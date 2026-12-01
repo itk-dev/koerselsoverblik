@@ -37,20 +37,18 @@ final class DefaultMappingTest extends KernelTestCase
         // No feature uses these columns of the prototype yet, so they are not fields. The vehicle
         // id, the vehicle type, the driver type and the operator are for the number of vehicles
         // (#181).
-        foreach (['passengers', 'prisprminut', 'aflysningsvarsel', 'aflysningstidspunkt', 'afbestillingskanal', 'aflysningstype', 'aflysningskategori', 'chauffør', 'vogn', 'vogntype', 'chaufførtype', 'operatør'] as $column) {
+        foreach (['passengers', 'prisprminut', 'aflysningsvarsel', 'RettidigAflysningsvarsel', 'afbestillingskanal', 'aflysningstype', 'aflysningskategori', 'chauffør', 'vogn', 'vogntype', 'chaufførtype', 'operatør'] as $column) {
             self::assertContains($column, $mapping->keepColumns);
         }
         // The driver id is personal data, so the pages never show it. ADR 006 tells why the
         // vehicle and the operator columns are not hidden.
         self::assertSame(['chauffør'], $mapping->hiddenColumns);
-        // The code of a late cancellation is a field, so it is not also a kept column. It is
-        // optional, so that a new code gives a warning and does not reject the row.
-        self::assertNotContains('RettidigAflysningsvarsel', $mapping->keepColumns);
-        self::assertSame('RettidigAflysningsvarsel', $mapping->field(FieldName::CancelledInTime)->column);
-        self::assertSame(FieldType::Bool, $mapping->field(FieldName::CancelledInTime)->type);
-        self::assertFalse($mapping->field(FieldName::CancelledInTime)->required);
-        self::assertSame(['yes'], $mapping->field(FieldName::CancelledInTime)->trueValues);
-        self::assertSame(['no'], $mapping->field(FieldName::CancelledInTime)->falseValues);
+        // The time of a cancellation is a field, so it is not also a kept column. It is optional,
+        // because a stop that is not cancelled has none.
+        self::assertNotContains('aflysningstidspunkt', $mapping->keepColumns);
+        self::assertSame('aflysningstidspunkt', $mapping->field(FieldName::CancelledAt)->column);
+        self::assertSame(FieldType::DateTime, $mapping->field(FieldName::CancelledAt)->type);
+        self::assertFalse($mapping->field(FieldName::CancelledAt)->required);
         // The mapping names the personal columns that it leaves out on purpose.
         self::assertSame(['PersonName', 'Adresse', 'Post-nr', 'By', 'Labels', 'Comment'], $mapping->excludeColumns);
         self::assertFalse($mapping->field(FieldName::PlannedSolo)->required);

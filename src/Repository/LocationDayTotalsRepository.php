@@ -42,7 +42,7 @@ class LocationDayTotalsRepository extends ServiceEntityRepository
      *
      * @return list<LocationPunctualityDto> in no fixed order
      *
-     * @throws OtherToleranceException if a row was built with another tolerance
+     * @throws OtherSettingException if a row was built with another tolerance
      */
     public function sumOfEachLocation(DateRangeDto $range, ?int $supplierId = null): array
     {
@@ -60,7 +60,7 @@ class LocationDayTotalsRepository extends ServiceEntityRepository
 
         return array_map(function (array $row): LocationPunctualityDto {
             if (0 !== (int) $row['otherTolerance']) {
-                throw new OtherToleranceException($this->toleranceMinutes);
+                throw new OtherSettingException(OtherSettingException::TOLERANCE, $this->toleranceMinutes);
             }
 
             // MariaDB can give a sum as text.

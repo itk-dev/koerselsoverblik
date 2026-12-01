@@ -19,7 +19,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * Checks that the command shows a preview of the read of the stored copies, asks for a
  * confirmation, and reads the copies again through the mapping. The stop rows of the tests have
- * no code of a late cancellation, as rows that were imported before the field existed.
+ * no notice of a cancellation, as rows that were imported before the field existed. Each date of
+ * the base scenario has 2 rows with a time of a cancellation: the pickup and the drop-off of P-006.
  */
 final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 {
@@ -31,7 +32,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
     {
         $this->importBaseOn('2026-01-05');
         $this->importBaseOn('2026-01-06');
-        $this->update('UPDATE stop_row SET cancelled_in_time = NULL');
+        $this->update('UPDATE stop_row SET cancellation_notice_seconds = NULL');
         $logger = self::getContainer()->get('monolog.logger.driving_data_audit');
         self::assertInstanceOf(Logger::class, $logger);
         $this->log = new TestHandler();
@@ -56,7 +57,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
         self::assertStringContainsString('Replace the stored rows of 2 dates with the rows that their copies give?', $display);
         self::assertStringContainsString('Read the copies of 2 dates again: 28 stop rows and 0 rejected rows.', $display);
         // The read fills the new field from the copies.
-        self::assertSame(28, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(4, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
         self::assertSame('console read the stored copies from 2026-01-01 to 2026-01-31 again through the mapping "default": 2 dates, 28 stop rows and 0 rejected rows', $this->log->getRecords()[0]->message);
         // The output has no person id.
         self::assertStringNotContainsString('P-00', $display);
@@ -68,7 +69,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $result->getStatusCode());
         self::assertStringContainsString('Nothing is changed.', $result->getDisplay());
-        self::assertSame(0, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(0, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
         self::assertSame([], $this->log->getRecords());
     }
 
@@ -80,7 +81,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
         $result = $this->read('2026-01-01', '2026-01-31', ['']);
 
         self::assertStringContainsString('Nothing is changed.', $result->getDisplay());
-        self::assertSame(0, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(0, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**
@@ -93,7 +94,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $result->getStatusCode());
         self::assertStringNotContainsString('Replace the stored rows', $result->getDisplay());
-        self::assertSame(28, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(4, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     public function testRangeWithNoStoredRowsChangesNothing(): void
@@ -116,7 +117,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $result->getStatusCode());
         self::assertStringContainsString('No copy of the range has these columns of the mapping: RouteName. Nothing is changed.', self::text($result));
-        self::assertSame(0, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(0, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**
@@ -147,7 +148,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
         self::assertSame(Command::FAILURE, $result->getStatusCode());
         self::assertStringContainsString('The copy of row 17 of 2026-01-06 gives another date through the mapping. The date keeps its rows.', self::text($result));
         self::assertMatchesRegularExpression('/service_date\s+outside_range\s+1\s+17/', $result->getDisplay());
-        self::assertSame(0, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(0, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**
@@ -162,7 +163,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $result->getStatusCode());
         self::assertStringContainsString('stored on another date', self::text($result));
-        self::assertSame(14, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(2, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**
@@ -178,7 +179,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
         self::assertSame(Command::FAILURE, $result->getStatusCode());
         self::assertStringContainsString('The copies of 2026-01-06 give no stop rows through the mapping, but the date has stop rows. The date keeps its rows.', self::text($result));
         self::assertSame(28, $this->stored('stop_row'));
-        self::assertSame(0, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(0, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**
@@ -198,7 +199,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $result->getStatusCode());
         self::assertStringContainsString('The copy of row 17 of 2026-01-06 gives another date through the mapping. The date keeps its rows.', self::text($result));
-        self::assertSame(14, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(2, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**
@@ -212,7 +213,7 @@ final class DrivingDataReadCopiesCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $result->getStatusCode());
         self::assertStringContainsString('A copy of 2026-01-06 has a value of an unknown type. The date keeps its rows.', self::text($result));
-        self::assertSame(0, $this->stored('stop_row WHERE cancelled_in_time IS NOT NULL'));
+        self::assertSame(0, $this->stored('stop_row WHERE cancellation_notice_seconds IS NOT NULL'));
     }
 
     /**

@@ -291,7 +291,7 @@ erDiagram
         int delay_seconds "actual_time minus planned_time, null = no actual time"
         bool planned_solo
         string location_name "the institution, never shown with person_id"
-        bool cancelled_in_time "null = not known"
+        int cancellation_notice_seconds "planned_time minus the time of the cancellation, null = not known"
         string person_id "from the extract (ADR 004)"
         int source_row_id FK "unique, the copy of the row (ADR 006)"
         int import_batch_id FK
@@ -378,7 +378,7 @@ erDiagram
 | `RejectedStopRow` | A rejected row in the range of its upload, with the row number, the reason and the copy of the row. A later read through a corrected mapping can import it |
 | `SourceRow` | The copy of one row of the extract, for one `StopRow` or one `RejectedStopRow`. See [Keep a copy of each imported row](#keep-a-copy-of-each-imported-row) |
 | `RouteRun` | Derived: one route run with its first pickup and its last drop-off, each with the planned time, the actual time and the delay, and the peak passengers. A later feature adds the distances and the durations. See [open decisions](#open-decisions) |
-| `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
+| `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance and the notice limit of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
@@ -413,10 +413,20 @@ months of those dates. The derived tables hold no information that can't be reca
   `RouteDayTotals` and `LocationDayTotals`, because the queries apply them with
   `CountedRouteFilter`.
 - The counts on time of `RouteDayTotals` and `LocationDayTotals` depend on
-  `APP_PUNCTUALITY_TOLERANCE_MINUTES`. Each row stores the tolerance of its build. A sum fails
-  with `OtherToleranceException` if a row has another tolerance. Then run
-  `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the three derived tables
-  of the figures again in one transaction.
+  `APP_PUNCTUALITY_TOLERANCE_MINUTES`, and the cancellations in time and too late of
+  `RouteDayTotals` depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores the settings of
+  its build. A sum fails with `OtherSettingException` if a row has another value of a setting.
+  Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the three derived
+  tables of the figures again in one transaction.
+- The totals that were built before the stop rows had a notice have the limit
+  `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
+  so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
+  the check of the settings, because those ask for a build. A build would remove the mark, and the
+  cancellations would then show as "unknown" with no error. Thus `app:driving-data:rebuild-totals`
+  builds nothing while a row has the mark. It shows a warning and succeeds, because each deploy
+  runs it after the migrations, and the deploy must continue.
+- The notice limit must be 0 or more. `app:driving-data:rebuild-totals` stops before it changes
+  data, and `RouteDayTotalsBuilder` stops in an import or a read of the copies.
 - `LocationDayTotals` keeps the location name of the stop rows, because the figures group by it.
   It has no person id, so a location is only a group of stops.
 - The citizens are distinct person ids, so the citizens of two days or two months cannot be
@@ -440,8 +450,8 @@ months of those dates. The derived tables hold no information that can't be reca
   thus deletes the counts of those months. Decide this before the job is built.
 - `DayTotalsDto::fromRow()` fails if a query row has no value for a counter that the query must
   give. Thus a wrong alias in a query does not give zeros with no error.
-- `OtherToleranceListener` shows `OtherToleranceException` as a page with the status 503. The
-  page names the command, so that the admin does not have to read the log first.
+- `OtherSettingListener` shows `OtherSettingException` as a page with the status 503. The page
+  names the setting and the command, so that the admin does not have to read the log first.
 
 ## Importing driving data
 
@@ -640,7 +650,7 @@ permitted, for example "7 of 80 runs".
 | `actual_time` | `StatusUpdateTime` | Excel date and time | Empty when the stop has no registration. |
 | `planned_solo` | `kørselstype` | text code | Two codes: solo and shared. |
 | `location_name` | `Placename` | text | The institution of a trip. Empty in the reference extract. Never shown with a person id, or written to a log or to the output of a command. |
-| `cancelled_in_time` | `RettidigAflysningsvarsel` | text code | "yes" when the notice to the planned arrival of the pickup is more than 60 minutes. "no" in all other rows, also after the trip, and when the stop is not cancelled. Optional. See "Cancellation notice" in [open decisions](#open-decisions). |
+| `cancelled_at` | `aflysningstidspunkt` | Excel date and time | The date and the time of the cancellation. Empty when the stop is not cancelled. The import calculates the notice from it (see [Times](#times)). Optional. |
 
 **Why the planned time comes from `PlannedDeparture`:** the planning system has a planned arrival
 (`PlannedArrival`) and a planned departure (`PlannedDeparture`) for each stop. The current report
@@ -659,10 +669,12 @@ is not in the mapping. If a feature needs such a column, the transport office ad
 report first. The kept columns are:
 
 - the ids of trips, addresses, locations and places
-- the cancellation columns: the cancellation id, the time of the cancellation
-  (`aflysningstidspunkt`, a date and a time), and the notice in minutes (`aflysningsvarsel`). The
-  report calculates the notice from the date and the time of the cancellation to the planned
-  arrival of the pickup (see "Cancellation notice" in [open decisions](#open-decisions))
+- the cancellation columns: the cancellation id, the notice in minutes (`aflysningsvarsel`), and
+  the code "in time" (`RettidigAflysningsvarsel`). The report calculates the notice from the date
+  and the time of the cancellation to the planned arrival of the pickup, and the code with a
+  fixed limit of 60 minutes. The application does not use them. They are in the copy, so that
+  the notice of the report and the notice of the application can be compared (see "Cancellation
+  notice" in [open decisions](#open-decisions))
 - the channel (`afbestillingskanal`), the type (`aflysningstype`) and the category
   (`aflysningskategori`) of a cancellation. They are empty when the stop is not cancelled. The type
   follows from the channel. The list of categories is not fixed, and the institution portal often
@@ -710,6 +722,11 @@ MariaDB must use the same time zone. The import stores the times with no convers
   then correct.
 - Store a delay in seconds. A figure compares it with a tolerance in minutes × 60, so no rounding
   rule is necessary. `StopRowDto` calculates `delay_seconds` at the import.
+- Calculate the notice of a cancellation in the same way: the planned time minus the time of the
+  cancellation, from `getTimestamp()`, in seconds. `StopRowDto` calculates
+  `cancellation_notice_seconds` at the import. A cancellation after the planned time has a
+  negative notice. The notice across a change to or from summer time is correct. The report of
+  the planning system counts a day as 1,440 minutes, so its notice is 60 minutes wrong there.
 
 The browser shows the times as they are stored.
 
@@ -1279,18 +1296,21 @@ sub-agreements.
   not cancelled, also a run with a peak of 0 or no peak. The counter `runs` is different: it is
   the base of the share of the real solo runs, so it counts only the runs with a citizen in the
   car.
-- The late cancellations come from the code `cancelled_in_time` of the stop rows. The counters
-  `cancelledInTimeTrips` and `cancelledLateTrips` of `RouteDayTotals` count only the cancelled
-  pickups, because the extract has "no" also on a stop that is not cancelled. A cancelled pickup
-  with no code counts for neither (`DayTotalsDto::cancelledUnknownTrips()`).
+- The late cancellations come from the notice of the pickup (`cancellation_notice_seconds`). A
+  cancelled pickup is cancelled in time when its notice is more than
+  `APP_CANCELLATION_NOTICE_MINUTES` × 60 seconds, and too late when it is equal or less. A
+  cancellation after the planned time is too late. The counters `cancelledInTimeTrips` and
+  `cancelledLateTrips` of `RouteDayTotals` count only the cancelled pickups, because a trip
+  counts at its pickup. A cancelled pickup with no time of the cancellation counts for neither
+  (`DayTotalsDto::cancelledUnknownTrips()`).
 - The bar of the period and the columns of the months split the trips into completed, cancelled
-  in time, cancelled too late and no registration. The cancelled trips with no code are a part
-  only when the period or a month has some (`ActivityPageDto::hasCancelledWithNoCode()`). The
+  in time, cancelled too late and no registration. The cancelled trips with no notice are a part
+  only when the period or a month has some (`ActivityPageDto::hasCancelledWithNoNotice()`). The
   parts add up to the trips.
 - The line chart has the share of all cancelled trips and the share of the late cancellations.
   The distance between the two lines is the cancellations in time and the cancellations with no
-  code.
-- If no cancelled trip of a period has a code, the share of the late cancellations is not known.
+  notice.
+- If no cancelled trip of a period has a notice, the share of the late cancellations is not known.
   `DayTotalsDto::cancelledLatePercent()` then gives null, and the page shows "–", not 0 %.
 - `ActivityTableCalculator` gives the two tables from one `sumOfEachRoute()` and one
   `RouteRepository::findWithSuppliers()`:
@@ -1692,21 +1712,25 @@ coverage gate and mutation testing on the production code.
   its own (see "Cancellation notice")? The panel of #186 shows the category `NoShow` as one
   category of many, but it does not call it a no-show. The product owner in the transport office
   answers before the pages can show the no-shows.
-- **Cancellation notice.** The extract has the notice of a cancellation (`aflysningsvarsel`) and
-  a code that tells if the notice was in time (`RettidigAflysningsvarsel`). The report script of
-  the transport office calculates them:
-  - The notice is in minutes, from the date and the time of the cancellation to the date and the
-    planned arrival of the pickup. The pickup and the drop-off of a trip have the same notice. A
-    cancellation after the trip has a negative notice. For example, a trip at 08:00 that is
-    cancelled at 14:00 the day before gets 1,080 minutes.
-  - The code is "yes" when the notice is more than 60 minutes. Else it is "no", also on a row that
-    is not cancelled. The late cancellations on the activity page use the code of the pickup
-    (#167).
-  - The report has known limits. It counts a day as 1,440 minutes, so the notice is 60 minutes
-    wrong over a change to or from summer time. It measures from the planned arrival, but the
-    punctuality measures from the planned departure. The limit of 60 minutes is fixed in the
-    report. The plan "Calculate the late cancellations with a notice limit from the
-    configuration" moves the calculation to the application.
+- **Cancellation notice.** The application calculates the notice of a cancellation itself (#185):
+  - The notice is from the date and the time of the cancellation (`aflysningstidspunkt`) to the
+    date and the planned departure of the stop. A cancellation after the planned time has a
+    negative notice. For example, a trip at 08:00 that is cancelled at 14:00 the day before gets
+    1,080 minutes.
+  - A cancelled trip is cancelled in time when the notice of its pickup is more than
+    `APP_CANCELLATION_NOTICE_MINUTES` (default 60). Else it is cancelled too late. The proposal
+    is that a cancellation after the planned time is too late, as in the report.
+  - The application compares the notice in seconds with the limit × 60. If the time of the
+    cancellation has seconds, a notice of 60 minutes and 30 seconds is in time. The report gives
+    its notice in minutes, so it can put the same cancellation in the other group. Expect such
+    differences when the two notices are compared.
+  - The report of the planning system also gives a notice (`aflysningsvarsel`) and a code
+    (`RettidigAflysningsvarsel`). The copy of a row keeps them, but the application does not use
+    them. The report measures from the planned arrival, counts a day as 1,440 minutes, and has a
+    fixed limit of 60 minutes. The notice of the report is thus some minutes shorter than the
+    notice of the application, and 60 minutes wrong over a change to or from summer time. The
+    planning office can remove the code from the columns of the report later. A kept column that
+    is missing is not an error.
   - Open: is a limit of 60 minutes the rule of the contract? Is a cancellation after the planned
     time "too late", a no-show, or a group of its own? Which bands must the chart of the notice
     show? The product owner in the transport office answers before the activity page can show

@@ -271,19 +271,20 @@ class StopRowRepository extends ServiceEntityRepository
      * - A measured stop is completed, and it has a delay (an actual time). It is on time if the
      *   delay is at most the tolerance.
      * - A trip is a pickup, with any status: completed, cancelled or with no registration.
-     * - A cancelled trip was cancelled in time or too late, from the code of the extract. The
-     *   extract gives the code also for a stop that is not cancelled, so only the cancelled
-     *   pickups count. A cancelled pickup with no code counts for neither.
+     * - A cancelled trip was cancelled in time if the notice of its pickup is more than the limit,
+     *   and too late if it is at most the limit. A cancellation after the planned time has a
+     *   negative notice, so it is too late. A cancelled pickup with no notice counts for neither.
      * - A late measured drop-off is in one delay band. A delay on the edge of a band is in the
      *   lower band.
      *
      * @param int $onTimeSeconds the highest delay that is on time
      * @param int $upTo10Seconds the highest delay of the second band
      * @param int $upTo30Seconds the highest delay of the third band
+     * @param int $lateSeconds   the highest notice that is too late
      *
      * @return list<array{route: int, serviceDate: \DateTimeImmutable, totals: DayTotalsDto}>
      */
-    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo10Seconds, int $upTo30Seconds): array
+    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo10Seconds, int $upTo30Seconds, int $lateSeconds): array
     {
         $measured = 'row.stopType = :%s AND row.stopStatus = :completed AND row.delaySeconds IS NOT NULL';
         $onTime = $measured.' AND row.delaySeconds <= :onTime';
@@ -300,8 +301,9 @@ class StopRowRepository extends ServiceEntityRepository
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :completed THEN 1 ELSE 0 END) AS completedTrips',
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled THEN 1 ELSE 0 END) AS cancelledTrips',
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :pending THEN 1 ELSE 0 END) AS pendingTrips',
-                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancelledInTime = true THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
-                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancelledInTime = false THEN 1 ELSE 0 END) AS cancelledLateTrips',
+                // A comparison with NULL is not true, so a pickup with no notice counts for neither.
+                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancellationNoticeSeconds > :late THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
+                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancellationNoticeSeconds <= :late THEN 1 ELSE 0 END) AS cancelledLateTrips',
                 \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :onTime AND row.delaySeconds <= :upTo10 THEN 1 ELSE 0 END) AS dropOffUpTo10', $measuredDropOff),
                 \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :upTo10 AND row.delaySeconds <= :upTo30 THEN 1 ELSE 0 END) AS dropOffUpTo30', $measuredDropOff),
                 \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :upTo30 THEN 1 ELSE 0 END) AS dropOffOver30', $measuredDropOff),
@@ -314,7 +316,8 @@ class StopRowRepository extends ServiceEntityRepository
             ->setParameter('pending', StopStatus::Pending)
             ->setParameter('onTime', $onTimeSeconds)
             ->setParameter('upTo10', $upTo10Seconds)
-            ->setParameter('upTo30', $upTo30Seconds);
+            ->setParameter('upTo30', $upTo30Seconds)
+            ->setParameter('late', $lateSeconds);
 
         /** @var list<array<string, mixed>&array{route: int|string, serviceDate: \DateTimeImmutable}> $rows */
         $rows = $this->inRange($builder, $range)->getQuery()->getArrayResult();

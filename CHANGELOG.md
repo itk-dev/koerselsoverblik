@@ -7,6 +7,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#185](https://github.com/itk-dev/koerselsoverblik/issues/185)
+  Calculate the late cancellations with a notice limit from the configuration. The import reads
+  the time of a cancellation (`aflysningstidspunkt`) as the field `cancelled_at`, and calculates
+  the notice from it to the planned departure, correct over a change to or from summer time. A
+  cancelled trip is cancelled in time when the notice of its pickup is more than
+  `APP_CANCELLATION_NOTICE_MINUTES` (default 60). The field `cancelled_in_time` is removed, and
+  the copy of a row keeps the code of the report (`RettidigAflysningsvarsel`) for a comparison.
+  The totals store the limit, and the pages ask for `app:driving-data:rebuild-totals` after a
+  change of it. After the migration, the pages ask for `app:driving-data:read-copies`, because a
+  build gives the stored rows no notice. Until the read, `app:driving-data:rebuild-totals` builds
+  nothing and shows a warning, so that the build of the deploy does not stop the deploy. A
+  negative limit stops the build.
+  `OtherToleranceException` is now `OtherSettingException`. Add the setting, run the migration,
+  and then run `app:driving-data:read-copies` for all stored dates.
+
 - [#181](https://github.com/itk-dev/koerselsoverblik/issues/181)
   Keep the vehicle type, the driver type and the operator columns of the extract. The `default`
   mapping keeps `vogntype`, `chaufførtype` and `operatør` in the copy of each row, for the number

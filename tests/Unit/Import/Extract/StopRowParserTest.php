@@ -52,12 +52,14 @@ final class StopRowParserTest extends TestCase
     /**
      * The columns of the simple mapping, in the order of the fields.
      */
-    private const array HEADER = ['Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'InTime'];
+    private const array HEADER = ['Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'CancelledAt'];
 
     /**
-     * One row for the simple mapping. The dates and times are Excel serial numbers of 5 January 2026.
+     * One row for the simple mapping. The dates and times are Excel serial numbers of 5 January 2026,
+     * and the time of the cancellation is 12:00 on 4 January. A copy has no empty cells, so the
+     * row has a value in each column.
      */
-    private const array ROW = ['R-01', 'P-001', 46027, 1, 'P', 'C', 1, 2.5, 5, 46027.3, 46027.31, 'Y', 'Skole 1', 'N'];
+    private const array ROW = ['R-01', 'P-001', 46027, 1, 'P', 'C', 1, 2.5, 5, 46027.3, 46027.31, 'Y', 'Skole 1', 46026.5];
 
     private string $path = '';
 
@@ -236,7 +238,7 @@ final class StopRowParserTest extends TestCase
                 'Actual' => 46027.31,
                 'Solo' => 'Y',
                 'Place' => 'Skole 1',
-                'InTime' => 'N',
+                'CancelledAt' => 46026.5,
                 // A kept column that is not in the file is not an error.
                 'Note' => ' first ',
             ],
@@ -245,16 +247,17 @@ final class StopRowParserTest extends TestCase
     }
 
     /**
-     * The default mapping keeps the time, the channel, the type and the category of a
-     * cancellation, and the driver id. The time is a date cell, so the copy keeps it as a date and
-     * a time.
+     * The default mapping reads the time of a cancellation, and keeps the code of the report, the
+     * channel, the type and the category of a cancellation, and the driver id. The time is a date
+     * cell, so the copy keeps it as a date and a time.
      */
     public function testCopyKeepsTheCancellationAndTheDriverColumns(): void
     {
         $scenario = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml');
         $row = $scenario->rows[0];
-        new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($row->values, $row->rowId, $row->raw, [
-            'aflysningstidspunkt' => new \DateTimeImmutable('2026-01-04 14:05:00'),
+        $values = ['cancelled_at' => new \DateTimeImmutable('2026-01-04 14:05:00')] + $row->values;
+        new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($values, $row->rowId, $row->raw, [
+            'RettidigAflysningsvarsel' => 'yes',
             'afbestillingskanal' => 'Office portal',
             'aflysningstype' => 'Other reasons',
             'aflysningskategori' => 'Afbestilt tidligt',
@@ -265,6 +268,8 @@ final class StopRowParserTest extends TestCase
 
         self::assertCount(1, $rows);
         self::assertSame(['datetime' => '2026-01-04 14:05:00.000000'], $rows[0]->sourceValues['aflysningstidspunkt']);
+        self::assertSame('2026-01-04 14:05', $rows[0]->cancelledAt?->format('Y-m-d H:i'));
+        self::assertSame('yes', $rows[0]->sourceValues['RettidigAflysningsvarsel']);
         self::assertSame('Office portal', $rows[0]->sourceValues['afbestillingskanal']);
         self::assertSame('Other reasons', $rows[0]->sourceValues['aflysningstype']);
         self::assertSame('Afbestilt tidligt', $rows[0]->sourceValues['aflysningskategori']);
@@ -602,19 +607,21 @@ final class StopRowParserTest extends TestCase
     }
 
     /**
-     * The code of a late cancellation is optional. An empty cell gives no value. An unknown code
-     * gives no value and a warning, and the row is imported.
+     * The time of a cancellation is optional. An empty cell gives no value. A value that is not a
+     * date and a time gives no value and a warning, and the row is imported. The notice is from
+     * 12:00 the day before to the planned time 07:12.
      */
-    public function testCodeOfALateCancellation(): void
+    public function testTimeOfACancellation(): void
     {
-        $row = static fn (?string $code): array => [...\array_slice(self::ROW, 0, 13), $code];
-        $this->writeRows([self::HEADER, $row('Y'), $row('N'), $row(null), $row('maybe')]);
+        $row = static fn (float|string|null $cancelledAt): array => [...\array_slice(self::ROW, 0, 13), $cancelledAt];
+        $this->writeRows([self::HEADER, $row(46026.5), $row(null), $row('yesterday')]);
 
         [$rows, $rejected] = $this->parse(self::simpleMapping());
 
         self::assertSame([], $rejected);
-        self::assertSame([true, false, null, null], array_map(static fn (StopRowDto $row): ?bool => $row->cancelledInTime, $rows));
-        self::assertSame([[5, FieldName::CancelledInTime, RejectionReason::UnknownBoolValue]], self::warnings($rows));
+        self::assertSame(['2026-01-04 12:00', null, null], array_map(static fn (StopRowDto $row): ?string => $row->cancelledAt?->format('Y-m-d H:i'), $rows));
+        self::assertSame([19 * 3600 + 12 * 60, null, null], array_map(static fn (StopRowDto $row): ?int => $row->cancellationNoticeSeconds, $rows));
+        self::assertSame([[4, FieldName::CancelledAt, RejectionReason::NotDateTime]], self::warnings($rows));
     }
 
     /**
@@ -927,7 +934,7 @@ final class StopRowParserTest extends TestCase
                 'actual_time' => self::simpleField(FieldName::ActualTime, FieldType::DateTime, $isRequired(FieldName::ActualTime)),
                 'planned_solo' => self::simpleField(FieldName::PlannedSolo, FieldType::Bool, $isRequired(FieldName::PlannedSolo), [], ['Y'], ['N']),
                 'location_name' => self::simpleField(FieldName::LocationName, FieldType::String, $isRequired(FieldName::LocationName)),
-                'cancelled_in_time' => self::simpleField(FieldName::CancelledInTime, FieldType::Bool, $isRequired(FieldName::CancelledInTime), [], ['Y'], ['N']),
+                'cancelled_at' => self::simpleField(FieldName::CancelledAt, FieldType::DateTime, $isRequired(FieldName::CancelledAt)),
             ],
             keepColumns: $keepColumns,
         );

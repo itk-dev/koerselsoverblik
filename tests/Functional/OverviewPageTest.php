@@ -406,8 +406,49 @@ final class OverviewPageTest extends WebTestCase
         $crawler = $client->request('GET', '/');
 
         self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
-        self::assertStringContainsString('app:driving-data:rebuild-totals', $crawler->filter('[data-test="other-tolerance"]')->text());
-        self::assertStringContainsString('ændret til 5 minutter', $crawler->filter('[data-test="other-tolerance"]')->text());
+        $message = $crawler->filter('[data-test="other-setting"]')->text();
+        self::assertStringContainsString('app:driving-data:rebuild-totals', $message);
+        self::assertStringContainsString('Tolerancen for rettidighed er ændret til 5 minutter', $message);
+    }
+
+    /**
+     * Totals that were built with another notice limit give the same page, with the notice limit.
+     */
+    public function testTotalsWithAnotherNoticeLimitShowTheCommand(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.noticeMinutes = 30')->execute();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        $message = $crawler->filter('[data-test="other-setting"]')->text();
+        self::assertStringContainsString('app:driving-data:rebuild-totals', $message);
+        self::assertStringContainsString('Grænsen for en rettidig aflysning er ændret til 60 minutter', $message);
+    }
+
+    /**
+     * Totals from before the stop rows had a notice give a page that names the read of the
+     * copies, because a build of the totals gives no notice.
+     */
+    public function testTotalsWithNoNoticeShowTheReadOfTheCopies(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.noticeMinutes = :notCalculated')
+            ->setParameter('notCalculated', RouteDayTotals::NOTICE_NOT_CALCULATED)
+            ->execute();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        $message = $crawler->filter('[data-test="other-setting"]')->text();
+        self::assertStringContainsString('app:driving-data:read-copies', $message);
+        self::assertStringContainsString('Varslet af aflysningerne er ikke beregnet', $message);
+        self::assertStringNotContainsString('ændret til', $message);
     }
 
     private function page(string $user, string $query = '', bool $importBase = false): Crawler

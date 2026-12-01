@@ -24,7 +24,7 @@ final class ExtractWriterTest extends TestCase
 {
     private const string MAPPINGS = __DIR__.'/../../../fixtures/mappings';
 
-    private const array HEADER = ['Id', 'Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'InTime', 'Note', 'Trip', 'Name'];
+    private const array HEADER = ['Id', 'Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'CancelledAt', 'Note', 'Trip', 'Name'];
 
     /**
      * The index of the first kept column, "Note".

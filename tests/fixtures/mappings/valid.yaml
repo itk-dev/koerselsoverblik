@@ -31,8 +31,4 @@ fields:
     true_values: [Y]
     false_values: [N, "-"]
   location_name: { column: Place, type: string }
-  cancelled_in_time:
-    column: InTime
-    type: bool
-    true_values: [Y]
-    false_values: [N]
+  cancelled_at: { column: CancelledAt, type: datetime, format: excel }

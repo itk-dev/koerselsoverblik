@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
+use App\Command\DrivingDataRebuildTotalsCommand;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
 use App\Entity\LocationDayTotals;
@@ -12,13 +13,22 @@ use App\Entity\Route;
 use App\Entity\RouteDayTotals;
 use App\Import\DrivingDataImporter;
 use App\Import\ImportRangeDto;
+use App\Import\LocationDayTotalsBuilder;
 use App\Import\Mapping\MappingProvider;
+use App\Import\MonthCitizensBuilder;
+use App\Import\RouteDayTotalsBuilder;
 use App\Report\DayTotalsDto;
 use App\Report\PunctualityCountDto;
+use App\Repository\LocationDayTotalsRepository;
+use App\Repository\RouteDayTotalsRepository;
+use App\Repository\StopRowRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -30,8 +40,9 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
     private const string SCENARIOS = __DIR__.'/../../fixtures/driving_data';
 
     /**
-     * A row with another tolerance, and a row of a date with no stop rows, are replaced. The base
-     * scenario has three routes on one date, and measured stops at three locations.
+     * A row with another tolerance or notice limit, and a row of a date with no stop rows, are
+     * replaced. The base scenario has three routes on one date, and measured stops at three
+     * locations.
      */
     public function testAllDatesAreBuiltAgain(): void
     {
@@ -39,9 +50,9 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         $entityManager = $this->entityManager();
         $route = $entityManager->getRepository(Route::class)->findOneBy([]);
         self::assertInstanceOf(Route::class, $route);
-        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.toleranceMinutes = 10')->execute();
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.toleranceMinutes = 10, totals.noticeMinutes = 30')->execute();
         $entityManager->createQuery('UPDATE '.LocationDayTotals::class.' totals SET totals.toleranceMinutes = 10')->execute();
-        $entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable('2025-06-01'), 10, DayTotalsDto::empty()));
+        $entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable('2025-06-01'), 10, 30, DayTotalsDto::empty()));
         $entityManager->persist(new LocationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'Skole 1', 10, new PunctualityCountDto(1, 1)));
         $entityManager->flush();
 
@@ -52,6 +63,7 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         $entityManager->clear();
         $rows = $entityManager->getRepository(RouteDayTotals::class)->findAll();
         self::assertSame([5, 5, 5], array_map(static fn (RouteDayTotals $row): int => $row->getToleranceMinutes(), $rows));
+        self::assertSame([60, 60, 60], array_map(static fn (RouteDayTotals $row): int => $row->getNoticeMinutes(), $rows));
         $locations = $entityManager->getRepository(LocationDayTotals::class)->findAll();
         self::assertSame([5, 5, 5], array_map(static fn (LocationDayTotals $row): int => $row->getToleranceMinutes(), $locations));
         self::assertSame(1, $entityManager->getRepository(MonthCitizens::class)->count());
@@ -90,6 +102,70 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('Built 0 totals of a route and a day, 0 totals of a location and a day', self::display($tester));
         self::assertSame(0, $entityManager->getRepository(MonthCitizens::class)->count());
+    }
+
+    /**
+     * Totals from before the stop rows had a notice need a read of the copies. A build would
+     * remove their mark, so the command names the read, and builds nothing. It succeeds, because
+     * each deploy runs it after the migrations.
+     */
+    public function testTotalsWithNoNoticeSkipTheBuild(): void
+    {
+        $this->importBase();
+        $entityManager = $this->entityManager();
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.noticeMinutes = :notCalculated')
+            ->setParameter('notCalculated', RouteDayTotals::NOTICE_NOT_CALCULATED)
+            ->execute();
+
+        $tester = $this->execute();
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString('[WARNING]', $tester->getDisplay());
+        self::assertStringContainsString('Run "app:driving-data:read-copies" for all stored dates.', self::display($tester));
+        self::assertStringContainsString('Nothing is built now.', self::display($tester));
+        self::assertStringNotContainsString('Built', self::display($tester));
+        self::assertSame(3, $entityManager->getRepository(RouteDayTotals::class)->count(['noticeMinutes' => RouteDayTotals::NOTICE_NOT_CALCULATED]));
+    }
+
+    /**
+     * A negative notice limit stops the command before it deletes the totals.
+     */
+    public function testNegativeNoticeLimitStopsTheBuild(): void
+    {
+        $this->importBase();
+        $command = new DrivingDataRebuildTotalsCommand(
+            self::service(StopRowRepository::class),
+            self::service(RouteDayTotalsRepository::class),
+            self::service(LocationDayTotalsRepository::class),
+            self::service(RouteDayTotalsBuilder::class),
+            self::service(LocationDayTotalsBuilder::class),
+            self::service(MonthCitizensBuilder::class),
+            $this->entityManager(),
+            7,
+            -1,
+        );
+        $output = new BufferedOutput();
+
+        $status = $command(new SymfonyStyle(new ArrayInput([]), $output));
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not -1.', (string) preg_replace('/\s+/', ' ', $output->fetch()));
+        self::assertSame(3, $this->entityManager()->getRepository(RouteDayTotals::class)->count());
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function service(string $class): object
+    {
+        $service = self::getContainer()->get($class);
+        self::assertInstanceOf($class, $service);
+
+        return $service;
     }
 
     private function execute(): CommandTester

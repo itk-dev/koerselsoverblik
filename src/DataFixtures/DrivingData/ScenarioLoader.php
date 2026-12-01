@@ -77,8 +77,7 @@ final class ScenarioLoader
                 'actual_time' => null === $actual ? null : $serviceDate->add(self::time($path, $actual)),
                 'planned_solo' => self::bool($path, $stop['solo'] ?? false, 'solo'),
                 'location_name' => self::optionalString($path, $stop['location'] ?? null, 'location'),
-                // The extract has "no" on a row that is not cancelled, so "no" is the default.
-                'cancelled_in_time' => self::bool($path, $stop['in_time'] ?? false, 'in_time'),
+                'cancelled_at' => \array_key_exists('cancelled_at', $stop) ? self::dateTime($path, $stop['cancelled_at'], 'cancelled_at') : null,
             ],
             rowId: \array_key_exists('row_id', $stop) ? self::string($path, $stop['row_id'], 'row_id') : null,
             raw: self::raw($path, $stop['raw'] ?? []),
@@ -146,6 +145,18 @@ final class ScenarioLoader
         return $value instanceof \DateTimeInterface
             ? new \DateTimeImmutable($value->format('Y-m-d'))
             : self::invalid($path, \sprintf('"%s" must be a date.', $name));
+    }
+
+    /**
+     * Reads a date and a time as "YYYY-MM-DD HH:MM", a wall-clock time in the default time zone.
+     * The YAML parser reads a date and a time without a time zone as UTC, so the value must be
+     * text.
+     */
+    private static function dateTime(string $path, mixed $value, string $name): \DateTimeImmutable
+    {
+        return \is_string($value) && 1 === preg_match('/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/', $value)
+            ? new \DateTimeImmutable($value)
+            : self::invalid($path, \sprintf('"%s" must be a date and a time as text, for example "2026-01-04 14:05".', $name));
     }
 
     /**

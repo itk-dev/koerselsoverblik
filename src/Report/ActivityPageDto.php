@@ -62,10 +62,10 @@ final readonly class ActivityPageDto
     }
 
     /**
-     * Tells if the selected period or a month has cancelled trips with no code. Only then do the
-     * bar and the columns show them as a part.
+     * Tells if the selected period or a month has cancelled trips with no notice. Only then do
+     * the bar and the columns show them as a part.
      */
-    public function hasCancelledWithNoCode(): bool
+    public function hasCancelledWithNoNotice(): bool
     {
         return array_any([$this->selected, ...$this->monthTotals], static fn (DayTotalsDto $totals): bool => $totals->cancelledUnknownTrips() > 0);
     }

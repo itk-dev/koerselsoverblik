@@ -20,6 +20,13 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(columns: ['service_date'])]
 class RouteDayTotals
 {
+    /**
+     * The notice limit of the totals that were built before the stop rows had a notice. Their
+     * stop rows get a notice only from a new read of their copies, so a build is not enough. The
+     * setting cannot have this value.
+     */
+    public const int NOTICE_NOT_CALCULATED = -1;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -96,6 +103,7 @@ class RouteDayTotals
 
     /**
      * @param int $toleranceMinutes the value of APP_PUNCTUALITY_TOLERANCE_MINUTES when the counters were built
+     * @param int $noticeMinutes    the value of APP_CANCELLATION_NOTICE_MINUTES when the counters were built
      */
     public function __construct(
         #[ORM\ManyToOne]
@@ -105,6 +113,8 @@ class RouteDayTotals
         private \DateTimeImmutable $serviceDate,
         #[ORM\Column]
         private int $toleranceMinutes,
+        #[ORM\Column]
+        private int $noticeMinutes,
         DayTotalsDto $totals,
     ) {
         $this->pickupOnTime = $totals->pickupOnTime;
@@ -150,6 +160,11 @@ class RouteDayTotals
     public function getToleranceMinutes(): int
     {
         return $this->toleranceMinutes;
+    }
+
+    public function getNoticeMinutes(): int
+    {
+        return $this->noticeMinutes;
     }
 
     public function getTotals(): DayTotalsDto

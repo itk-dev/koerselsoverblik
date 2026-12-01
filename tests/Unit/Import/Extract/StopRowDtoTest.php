@@ -40,7 +40,9 @@ final class StopRowDtoTest extends TestCase
         self::assertSame(120, $row->delaySeconds);
         self::assertTrue($row->plannedSolo);
         self::assertSame('Skole 1', $row->locationName);
-        self::assertFalse($row->cancelledInTime);
+        self::assertLocal('2026-01-04 14:00:00', $row->cancelledAt);
+        // 17 hours and 10 minutes from 14:00 the day before to 07:10.
+        self::assertSame(61_800, $row->cancellationNoticeSeconds);
     }
 
     public function testEmptyValuesGiveNull(): void
@@ -53,7 +55,7 @@ final class StopRowDtoTest extends TestCase
         $values['actual_time'] = null;
         $values['planned_solo'] = null;
         $values['location_name'] = null;
-        $values['cancelled_in_time'] = null;
+        $values['cancelled_at'] = null;
 
         $row = self::fromValues($values);
 
@@ -66,7 +68,73 @@ final class StopRowDtoTest extends TestCase
         self::assertNull($row->delaySeconds);
         self::assertNull($row->plannedSolo);
         self::assertNull($row->locationName);
-        self::assertNull($row->cancelledInTime);
+        self::assertNull($row->cancelledAt);
+        self::assertNull($row->cancellationNoticeSeconds);
+    }
+
+    /**
+     * The notice is from the time of the cancellation to the planned time, with the date. A
+     * cancellation after the planned time has a negative notice.
+     */
+    #[DataProvider('notices')]
+    public function testNoticeIsFromTheCancellationToThePlannedTime(string $plannedTime, string $cancelledAt, int $expected): void
+    {
+        $values = self::values();
+        $values['planned_time'] = new \DateTimeImmutable($plannedTime);
+        $values['cancelled_at'] = new \DateTimeImmutable($cancelledAt);
+
+        self::assertSame($expected, self::fromValues($values)->cancellationNoticeSeconds);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function notices(): iterable
+    {
+        yield 'on the day before' => ['2026-01-05 08:00', '2026-01-04 14:00', 1_080 * 60];
+        yield '61 minutes before' => ['2026-01-05 08:00', '2026-01-05 06:59', 61 * 60];
+        yield '60 minutes before' => ['2026-01-05 08:00', '2026-01-05 07:00', 60 * 60];
+        yield 'on the planned time' => ['2026-01-05 08:00', '2026-01-05 08:00', 0];
+        yield 'after the planned time' => ['2026-01-05 08:00', '2026-01-05 08:05', -5 * 60];
+    }
+
+    /**
+     * The clocks go forward on 29 March 2026. From 22:00 the day before to 07:00 is 8 hours, not
+     * the 9 hours of the wall clock.
+     */
+    public function testNoticeAcrossTheChangeToSummerTimeIsCorrect(): void
+    {
+        $values = self::values();
+        $values['service_date'] = new \DateTimeImmutable('2026-03-29');
+        $values['planned_time'] = new \DateInterval('PT7H');
+        $values['cancelled_at'] = new \DateTimeImmutable('2026-03-28 22:00');
+
+        self::assertSame(8 * 3600, self::fromValues($values)->cancellationNoticeSeconds);
+    }
+
+    /**
+     * The clocks go back on 25 October 2026. From 22:00 the day before to 07:00 is 10 hours.
+     */
+    public function testNoticeAcrossTheChangeToWinterTimeIsCorrect(): void
+    {
+        $values = self::values();
+        $values['service_date'] = new \DateTimeImmutable('2026-10-25');
+        $values['planned_time'] = new \DateInterval('PT7H');
+        $values['cancelled_at'] = new \DateTimeImmutable('2026-10-24 22:00');
+
+        self::assertSame(10 * 3600, self::fromValues($values)->cancellationNoticeSeconds);
+    }
+
+    /**
+     * The time of the cancellation is a wall-clock time, as the other times.
+     */
+    #[DataProvider('valueTimeZones')]
+    public function testTimeOfTheCancellationIsAWallClockTime(string $timeZone): void
+    {
+        $values = self::values();
+        $values['cancelled_at'] = new \DateTimeImmutable('2026-01-04 14:00', new \DateTimeZone($timeZone));
+
+        self::assertLocal('2026-01-04 14:00:00', self::fromValues($values)->cancelledAt);
     }
 
     /**
@@ -264,7 +332,7 @@ final class StopRowDtoTest extends TestCase
             'actual_time' => new \DateTimeImmutable('2026-01-05 07:12'),
             'planned_solo' => true,
             'location_name' => 'Skole 1',
-            'cancelled_in_time' => false,
+            'cancelled_at' => new \DateTimeImmutable('2026-01-04 14:00'),
         ];
     }
 }

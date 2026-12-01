@@ -70,9 +70,8 @@ feature that has an issue or an issue text.
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Calculate the late cancellations with a notice limit from the configuration | Ready | [#185](https://github.com/itk-dev/koerselsoverblik/issues/185) | – | [cancellation-notice-limit.md](cancellation-notice-limit.md) |
 | Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-| Show the notice of the cancellations in bands | Blocked | – | #185, and the bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
+| Show the notice of the cancellations in bands | Blocked | – | The bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 | Show who cancels and why | Ready | [#186](https://github.com/itk-dev/koerselsoverblik/issues/186) | – | [activity-cancellation-cause.md](activity-cancellation-cause.md) |
 | Show the no-shows | Blocked | – | The rule for a no-show ("No-shows" in [Open decisions](../architecture.md#open-decisions)) | – |
 
@@ -176,3 +175,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Read the stored copies again through a changed mapping | [#61](https://github.com/itk-dev/koerselsoverblik/issues/61) | – |
 | Add the cancellation, driver and vehicle columns to the extract | [#177](https://github.com/itk-dev/koerselsoverblik/issues/177) | [#183](https://github.com/itk-dev/koerselsoverblik/pull/183) |
 | Keep the vehicle type, driver type and operator columns of the extract | [#181](https://github.com/itk-dev/koerselsoverblik/issues/181) | [#182](https://github.com/itk-dev/koerselsoverblik/pull/182) |
+| Calculate the late cancellations with a notice limit from the configuration | [#185](https://github.com/itk-dev/koerselsoverblik/issues/185) | [#191](https://github.com/itk-dev/koerselsoverblik/pull/191) |

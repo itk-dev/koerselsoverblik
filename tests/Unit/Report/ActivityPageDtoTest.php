@@ -50,14 +50,14 @@ final class ActivityPageDtoTest extends TestCase
     }
 
     /**
-     * The bar and the columns show the cancelled trips with no code only when the selected period
-     * or a month has some.
+     * The bar and the columns show the cancelled trips with no notice only when the selected
+     * period or a month has some.
      */
-    public function testCancelledTripsWithNoCode(): void
+    public function testCancelledTripsWithNoNotice(): void
     {
-        self::assertFalse(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 2), self::totals(8, 7, 1, 0, 5, late: 1))->hasCancelledWithNoCode());
-        self::assertTrue(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 1), null)->hasCancelledWithNoCode());
-        self::assertTrue(self::page(DayTotalsDto::empty(), self::totals(8, 7, 1, 0, 5))->hasCancelledWithNoCode());
+        self::assertFalse(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 2), self::totals(8, 7, 1, 0, 5, late: 1))->hasCancelledWithNoNotice());
+        self::assertTrue(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 1), null)->hasCancelledWithNoNotice());
+        self::assertTrue(self::page(DayTotalsDto::empty(), self::totals(8, 7, 1, 0, 5))->hasCancelledWithNoNotice());
     }
 
     /**

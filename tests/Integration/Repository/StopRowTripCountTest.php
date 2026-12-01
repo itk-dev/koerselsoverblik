@@ -65,8 +65,8 @@ final class StopRowTripCountTest extends KernelTestCase
     }
 
     /**
-     * The base scenario has one cancelled pickup (P-006). It has no code in the scenario, so it
-     * has "no", as in the extract, and it was cancelled too late.
+     * The base scenario has one cancelled pickup (P-006). It was cancelled 30 minutes before the
+     * pickup, so it was cancelled too late.
      */
     public function testBaseScenarioHasOneLateCancellation(): void
     {
@@ -78,24 +78,41 @@ final class StopRowTripCountTest extends KernelTestCase
     }
 
     /**
-     * Only a cancelled pickup counts. The extract has "no" also on a stop that is not cancelled,
-     * and a trip counts at its pickup, not at its drop-off. A cancelled pickup with no code is
-     * cancelled, but neither in time nor too late.
+     * Only a cancelled pickup counts. A stop that is not cancelled can have a time of a
+     * cancellation, and a trip counts at its pickup, not at its drop-off. A cancelled pickup with
+     * no time of the cancellation is cancelled, but neither in time nor too late. The pickups are
+     * at 07:00, and the limit is 60 minutes.
      */
     public function testLateCancellationsCountOnlyTheCancelledPickups(): void
     {
         $route = $this->route();
-        $this->stop($route, '2026-02-02', 'P-A', StopType::Pickup, StopStatus::Cancelled, true);
-        $this->stop($route, '2026-02-02', 'P-B', StopType::Pickup, StopStatus::Cancelled, false);
-        $this->stop($route, '2026-02-02', 'P-C', StopType::Pickup, StopStatus::Cancelled, false);
-        $this->stop($route, '2026-02-02', 'P-C', StopType::DropOff, StopStatus::Cancelled, false);
+        $this->stop($route, '2026-02-02', 'P-A', StopType::Pickup, StopStatus::Cancelled, '2026-02-01 14:00');
+        $this->stop($route, '2026-02-02', 'P-B', StopType::Pickup, StopStatus::Cancelled, '2026-02-02 06:30');
+        $this->stop($route, '2026-02-02', 'P-C', StopType::Pickup, StopStatus::Cancelled, '2026-02-02 06:30');
+        $this->stop($route, '2026-02-02', 'P-C', StopType::DropOff, StopStatus::Cancelled, '2026-02-02 06:30');
         $this->stop($route, '2026-02-02', 'P-D', StopType::Pickup, StopStatus::Cancelled);
-        $this->stop($route, '2026-02-02', 'P-E', StopType::Pickup, StopStatus::Completed, false);
-        $this->stop($route, '2026-02-02', 'P-F', StopType::Pickup, StopStatus::Pending, true);
+        $this->stop($route, '2026-02-02', 'P-E', StopType::Pickup, StopStatus::Completed, '2026-02-02 06:30');
+        $this->stop($route, '2026-02-02', 'P-F', StopType::Pickup, StopStatus::Pending, '2026-02-01 14:00');
 
         $totals = $this->totals()->sum(self::range('2026-02-01', '2026-02-28'));
 
         self::assertSame([4, 1, 2], [$totals->cancelledTrips, $totals->cancelledInTimeTrips, $totals->cancelledLateTrips]);
+    }
+
+    /**
+     * A cancellation is in time when the notice is more than the limit of 60 minutes. A notice of
+     * exactly the limit, and a cancellation after the planned time, are too late.
+     */
+    public function testNoticeLimitDecidesInTimeOrTooLate(): void
+    {
+        $route = $this->route();
+        $this->stop($route, '2026-02-02', 'P-A', StopType::Pickup, StopStatus::Cancelled, '2026-02-02 05:59');
+        $this->stop($route, '2026-02-02', 'P-B', StopType::Pickup, StopStatus::Cancelled, '2026-02-02 06:00');
+        $this->stop($route, '2026-02-02', 'P-C', StopType::Pickup, StopStatus::Cancelled, '2026-02-02 07:05');
+
+        $totals = $this->totals()->sum(self::range('2026-02-01', '2026-02-28'));
+
+        self::assertSame([3, 1, 2], [$totals->cancelledTrips, $totals->cancelledInTimeTrips, $totals->cancelledLateTrips]);
     }
 
     /**
@@ -292,7 +309,12 @@ final class StopRowTripCountTest extends KernelTestCase
         return $route;
     }
 
-    private function stop(Route $route, string $date, string $person, StopType $type, StopStatus $status, ?bool $inTime = null): void
+    /**
+     * Stores a stop with the planned time 07:00.
+     *
+     * @param ?string $cancelledAt the date and the time of the cancellation, or null for none
+     */
+    private function stop(Route $route, string $date, string $person, StopType $type, StopStatus $status, ?string $cancelledAt = null): void
     {
         $serviceDate = new \DateTimeImmutable($date);
         $row = new StopRowDto(
@@ -311,7 +333,7 @@ final class StopRowTripCountTest extends KernelTestCase
             actualTime: null,
             plannedSolo: null,
             locationName: null,
-            cancelledInTime: $inTime,
+            cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt),
         );
         $this->entityManager->persist(new StopRow($row, 'default', $route, $this->batch()));
     }

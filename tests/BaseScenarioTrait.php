@@ -35,6 +35,13 @@ trait BaseScenarioTrait
                     $values[$field] = new \DateTimeImmutable($date.' '.$values[$field]->format('H:i:s'));
                 }
             }
+            // A cancellation keeps its number of days before the trip, so that it keeps its notice.
+            $cancelledAt = $values['cancelled_at'] ?? null;
+            $serviceDate = $row->values['service_date'];
+            if ($cancelledAt instanceof \DateTimeImmutable && $serviceDate instanceof \DateTimeImmutable) {
+                $days = (int) $serviceDate->diff(new \DateTimeImmutable($cancelledAt->format('Y-m-d')))->format('%r%a');
+                $values['cancelled_at'] = new \DateTimeImmutable($date.' '.$cancelledAt->format('H:i:s'))->modify(\sprintf('%+d days', $days));
+            }
             $rows[] = new ExtractRow($values, $date.'-'.\count($rows), $row->raw, $row->kept);
         }
         $path = sys_get_temp_dir().'/'.uniqid('extract_', true).'.xlsx';
