@@ -26,7 +26,7 @@ class RouteRunRepository extends ServiceEntityRepository
         'firstPickupMeasured',
         'lastDropOnTime',
         'lastDropMeasured',
-        'lastDropUpTo15',
+        'lastDropUpTo10',
         'lastDropUpTo30',
         'lastDropOver30',
         'runs',
@@ -113,12 +113,12 @@ class RouteRunRepository extends ServiceEntityRepository
      *   with a peak of 0 or no peak. The activity page shows them.
      *
      * @param int $onTimeSeconds the highest delay that is on time
-     * @param int $upTo15Seconds the highest delay of the second band
+     * @param int $upTo10Seconds the highest delay of the second band
      * @param int $upTo30Seconds the highest delay of the third band
      *
      * @return list<array{route: int, serviceDate: \DateTimeImmutable, totals: DayTotalsDto}>
      */
-    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo15Seconds, int $upTo30Seconds): array
+    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo10Seconds, int $upTo30Seconds): array
     {
         /** @var list<array<string, mixed>&array{route: int|string, serviceDate: \DateTimeImmutable}> $rows */
         $rows = $this->createQueryBuilder('run')
@@ -129,8 +129,8 @@ class RouteRunRepository extends ServiceEntityRepository
                 'COUNT(run.firstPickupDelaySeconds) AS firstPickupMeasured',
                 'SUM(CASE WHEN run.lastDropDelaySeconds <= :onTime THEN 1 ELSE 0 END) AS lastDropOnTime',
                 'COUNT(run.lastDropDelaySeconds) AS lastDropMeasured',
-                'SUM(CASE WHEN run.lastDropDelaySeconds > :onTime AND run.lastDropDelaySeconds <= :upTo15 THEN 1 ELSE 0 END) AS lastDropUpTo15',
-                'SUM(CASE WHEN run.lastDropDelaySeconds > :upTo15 AND run.lastDropDelaySeconds <= :upTo30 THEN 1 ELSE 0 END) AS lastDropUpTo30',
+                'SUM(CASE WHEN run.lastDropDelaySeconds > :onTime AND run.lastDropDelaySeconds <= :upTo10 THEN 1 ELSE 0 END) AS lastDropUpTo10',
+                'SUM(CASE WHEN run.lastDropDelaySeconds > :upTo10 AND run.lastDropDelaySeconds <= :upTo30 THEN 1 ELSE 0 END) AS lastDropUpTo30',
                 'SUM(CASE WHEN run.lastDropDelaySeconds > :upTo30 THEN 1 ELSE 0 END) AS lastDropOver30',
                 'SUM(CASE WHEN run.cancelled = false AND run.peakPassengers >= 1 THEN 1 ELSE 0 END) AS runs',
                 'SUM(CASE WHEN run.cancelled = false AND run.peakPassengers = 1 THEN 1 ELSE 0 END) AS soloRuns',
@@ -141,7 +141,7 @@ class RouteRunRepository extends ServiceEntityRepository
             ->setParameter('first', $range->firstDate, Types::DATE_IMMUTABLE)
             ->setParameter('last', $range->lastDate, Types::DATE_IMMUTABLE)
             ->setParameter('onTime', $onTimeSeconds)
-            ->setParameter('upTo15', $upTo15Seconds)
+            ->setParameter('upTo10', $upTo10Seconds)
             ->setParameter('upTo30', $upTo30Seconds)
             ->getQuery()
             ->getArrayResult();

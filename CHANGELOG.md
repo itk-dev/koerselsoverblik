@@ -16,7 +16,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the copy of a row keeps the code of the report (`RettidigAflysningsvarsel`) for a comparison.
   The totals store the limit, and the pages ask for `app:driving-data:rebuild-totals` after a
   change of it. After the migration, the pages ask for `app:driving-data:read-copies`, because a
-  build gives the stored rows no notice. A negative limit stops the build.
+  build gives the stored rows no notice. Until the read, `app:driving-data:rebuild-totals` builds
+  nothing and shows a warning, so that the build of the deploy does not stop the deploy. A
+  negative limit stops the build.
   `OtherToleranceException` is now `OtherSettingException`. Add the setting, run the migration,
   and then run `app:driving-data:read-copies` for all stored dates.
 
@@ -68,6 +70,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   figures again, with no new upload. The read does not start if the preview finds a problem. A
   stop row now stores the number of its row in the file, so that a new read keeps it. Use the
   command after the deploy of #167 to fill the code of the late cancellations.
+
+## [0.2.1] - 2026-11-30
+
+- [#188](https://github.com/itk-dev/koerselsoverblik/issues/188)
+  Change the delay bands of the punctuality page to "til tiden" (at most 5 minutes), 5–10, 10–30
+  and over 30 minutes. The panel "Den valgte periode", the chart of the delays in bands and the
+  supplier table use the new bands. The new panel "Afsætning pr. borger" shows each measured
+  drop-off in the same bands. `docs/charts.md` explains the four figures. The deploy to staging and
+  production builds the totals again after the migrations, so that the stored dates get the new
+  bands.
 
 ## [0.2.0] - 2026-11-25
 
@@ -556,6 +568,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   role `ROLE_USER`. The check of the bulk upload parses a file once, not twice. On the servers,
   PHP-FPM has 256M and 60 seconds, so that OpenSpout keeps the shared strings in memory.
 
-[Unreleased]: https://github.com/itk-dev/koerselsoverblik/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/itk-dev/koerselsoverblik/compare/0.2.1...HEAD
+[0.2.1]: https://github.com/itk-dev/koerselsoverblik/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/itk-dev/koerselsoverblik/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/itk-dev/koerselsoverblik/releases/tag/0.1.0

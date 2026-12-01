@@ -106,9 +106,10 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
 
     /**
      * Totals from before the stop rows had a notice need a read of the copies. A build would
-     * remove their mark, so the command stops, names the read, and deletes nothing.
+     * remove their mark, so the command names the read, and builds nothing. It succeeds, because
+     * each deploy runs it after the migrations.
      */
-    public function testTotalsWithNoNoticeStopTheBuild(): void
+    public function testTotalsWithNoNoticeSkipTheBuild(): void
     {
         $this->importBase();
         $entityManager = $this->entityManager();
@@ -118,9 +119,11 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
 
         $tester = $this->execute();
 
-        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString('[WARNING]', $tester->getDisplay());
         self::assertStringContainsString('Run "app:driving-data:read-copies" for all stored dates.', self::display($tester));
-        self::assertStringContainsString('Nothing is changed.', self::display($tester));
+        self::assertStringContainsString('Nothing is built now.', self::display($tester));
+        self::assertStringNotContainsString('Built', self::display($tester));
         self::assertSame(3, $entityManager->getRepository(RouteDayTotals::class)->count(['noticeMinutes' => RouteDayTotals::NOTICE_NOT_CALCULATED]));
     }
 

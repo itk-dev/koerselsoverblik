@@ -24,7 +24,7 @@ final readonly class DayTotalsDto
         'firstPickupMeasured',
         'lastDropOnTime',
         'lastDropMeasured',
-        'lastDropUpTo15',
+        'lastDropUpTo10',
         'lastDropUpTo30',
         'lastDropOver30',
         'trips',
@@ -36,6 +36,9 @@ final readonly class DayTotalsDto
         'notCancelledRuns',
         'cancelledInTimeTrips',
         'cancelledLateTrips',
+        'dropOffUpTo10',
+        'dropOffUpTo30',
+        'dropOffOver30',
     ];
 
     /**
@@ -47,8 +50,8 @@ final readonly class DayTotalsDto
      * @param int $firstPickupMeasured  the route runs with a delay at the first pickup
      * @param int $lastDropOnTime       the measured last drop-offs of the route runs that are on time
      * @param int $lastDropMeasured     the route runs with a delay at the last drop-off
-     * @param int $lastDropUpTo15       the measured last drop-offs from the tolerance to 15 minutes late
-     * @param int $lastDropUpTo30       the measured last drop-offs from 15 to 30 minutes late
+     * @param int $lastDropUpTo10       the measured last drop-offs from the tolerance to 10 minutes late
+     * @param int $lastDropUpTo30       the measured last drop-offs from 10 to 30 minutes late
      * @param int $lastDropOver30       the measured last drop-offs more than 30 minutes late
      * @param int $trips                the pickups, with any status
      * @param int $completedTrips       the completed pickups
@@ -59,6 +62,9 @@ final readonly class DayTotalsDto
      * @param int $notCancelledRuns     the route runs that are not cancelled, also a run with no citizen in the car
      * @param int $cancelledInTimeTrips the cancelled pickups that were cancelled in time
      * @param int $cancelledLateTrips   the cancelled pickups that were cancelled too late
+     * @param int $dropOffUpTo10        the measured drop-offs from the tolerance to 10 minutes late
+     * @param int $dropOffUpTo30        the measured drop-offs from 10 to 30 minutes late
+     * @param int $dropOffOver30        the measured drop-offs more than 30 minutes late
      */
     public function __construct(
         public int $pickupOnTime,
@@ -69,7 +75,7 @@ final readonly class DayTotalsDto
         public int $firstPickupMeasured,
         public int $lastDropOnTime,
         public int $lastDropMeasured,
-        public int $lastDropUpTo15,
+        public int $lastDropUpTo10,
         public int $lastDropUpTo30,
         public int $lastDropOver30,
         public int $trips,
@@ -81,6 +87,9 @@ final readonly class DayTotalsDto
         public int $notCancelledRuns,
         public int $cancelledInTimeTrips,
         public int $cancelledLateTrips,
+        public int $dropOffUpTo10,
+        public int $dropOffUpTo30,
+        public int $dropOffOver30,
     ) {
     }
 
@@ -133,7 +142,7 @@ final readonly class DayTotalsDto
             $this->firstPickupMeasured + $other->firstPickupMeasured,
             $this->lastDropOnTime + $other->lastDropOnTime,
             $this->lastDropMeasured + $other->lastDropMeasured,
-            $this->lastDropUpTo15 + $other->lastDropUpTo15,
+            $this->lastDropUpTo10 + $other->lastDropUpTo10,
             $this->lastDropUpTo30 + $other->lastDropUpTo30,
             $this->lastDropOver30 + $other->lastDropOver30,
             $this->trips + $other->trips,
@@ -145,11 +154,15 @@ final readonly class DayTotalsDto
             $this->notCancelledRuns + $other->notCancelledRuns,
             $this->cancelledInTimeTrips + $other->cancelledInTimeTrips,
             $this->cancelledLateTrips + $other->cancelledLateTrips,
+            $this->dropOffUpTo10 + $other->dropOffUpTo10,
+            $this->dropOffUpTo30 + $other->dropOffUpTo30,
+            $this->dropOffOver30 + $other->dropOffOver30,
         );
     }
 
     /**
-     * Gives the four punctuality measures and the delay bands of the last drop-off.
+     * Gives the four punctuality measures, the delay bands of the last drop-offs and the delay
+     * bands of all drop-offs.
      */
     public function punctuality(): PunctualityFiguresDto
     {
@@ -158,7 +171,8 @@ final readonly class DayTotalsDto
             new PunctualityCountDto($this->dropOffOnTime, $this->dropOffMeasured),
             new PunctualityCountDto($this->firstPickupOnTime, $this->firstPickupMeasured),
             new PunctualityCountDto($this->lastDropOnTime, $this->lastDropMeasured),
-            new DelayBandsDto($this->lastDropOnTime, $this->lastDropUpTo15, $this->lastDropUpTo30, $this->lastDropOver30),
+            new DelayBandsDto($this->lastDropOnTime, $this->lastDropUpTo10, $this->lastDropUpTo30, $this->lastDropOver30),
+            new DelayBandsDto($this->dropOffOnTime, $this->dropOffUpTo10, $this->dropOffUpTo30, $this->dropOffOver30),
         );
     }
 

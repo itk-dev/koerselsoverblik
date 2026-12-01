@@ -948,6 +948,10 @@ and day, and the citizens of its months. Build them for all dates again in these
 itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-totals --no-debug
 ```
 
+Each deploy to staging and production runs this command after the migrations
+(`.woodpecker/stg.yml` and `.woodpecker/prod.yml`). Thus a release that changes the totals needs no
+manual build. Run the command manually after a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`.
+
 Use `--no-debug` also on a local machine. With debug, the build of all dates uses more memory
 than the container has.
 
@@ -961,8 +965,9 @@ In these cases, a build is not enough. Read the stored copies again with
 - After the deploy of the notice limit (#185), and its migration. The migration removes the code
   of a late cancellation from the stop rows, and the read calculates the notice from the time of
   the cancellation. Until then, the pages fail with a message that tells to run
-  `app:driving-data:read-copies`, and `app:driving-data:rebuild-totals` stops with the same
-  message. A build alone would show all old cancellations as "Aflyst, varsel ukendt".
+  `app:driving-data:read-copies`. `app:driving-data:rebuild-totals` builds nothing until then,
+  also in the deploy, and shows a warning with the same message. A build alone would show all old
+  cancellations as "Aflyst, varsel ukendt".
 
 To set up a new server:
 

@@ -423,7 +423,8 @@ months of those dates. The derived tables hold no information that can't be reca
   so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
   the check of the settings, because those ask for a build. A build would remove the mark, and the
   cancellations would then show as "unknown" with no error. Thus `app:driving-data:rebuild-totals`
-  also stops, and changes nothing, while a row has the mark.
+  builds nothing while a row has the mark. It shows a warning and succeeds, because each deploy
+  runs it after the migrations, and the deploy must continue.
 - The notice limit must be 0 or more. `app:driving-data:rebuild-totals` stops before it changes
   data, and `RouteDayTotalsBuilder` stops in an import or a read of the copies.
 - `LocationDayTotals` keeps the location name of the stop rows, because the figures group by it.
@@ -1150,8 +1151,10 @@ the count, as the bar titles do.
   count.
 - **Ignored sub-agreements:** the queries do not count the stops and the runs of the routes of an
   ignored sub-agreement.
-- **Delay bands** of the measured last drop-offs: on time, more than the tolerance to 15 minutes,
-  more than 15 to 30 minutes, and more than 30 minutes. A delay on the edge is in the lower band.
+- **Delay bands:** on time, more than the tolerance to 10 minutes, more than 10 to 30 minutes, and
+  more than 30 minutes. A delay on the edge is in the lower band. The bands per vognløb count the
+  measured last drop-offs. The bands per borger count all measured drop-offs. See
+  [charts.md](charts.md).
 - **Supplier:** `RouteDayTotalsRepository::sumOfEachRoute()` adds the rows of each route.
   `RouteRepository::findWithSuppliers()` then gives the supplier of the sub-agreement of each
   route. The routes of a sub-agreement with no supplier count as "Unknown". The suppliers are in

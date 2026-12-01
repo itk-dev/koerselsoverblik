@@ -83,7 +83,7 @@ final class DayTotalsDtoTest extends TestCase
 
     public function testPunctualityHasTheFourMeasuresAndTheBands(): void
     {
-        $totals = new DayTotalsDto(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        $totals = new DayTotalsDto(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 22, 23);
 
         self::assertEquals(new PunctualityFiguresDto(
             new PunctualityCountDto(1, 2),
@@ -91,12 +91,13 @@ final class DayTotalsDtoTest extends TestCase
             new PunctualityCountDto(5, 6),
             new PunctualityCountDto(7, 8),
             new DelayBandsDto(7, 9, 10, 11),
+            new DelayBandsDto(3, 21, 22, 23),
         ), $totals->punctuality());
     }
 
     public function testSoloAndTrips(): void
     {
-        $totals = new DayTotalsDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 13, 14, 15, 16, 17, 18, 19, 20);
+        $totals = new DayTotalsDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 13, 14, 15, 16, 17, 18, 19, 20, 0, 0, 0);
 
         self::assertEquals(new SoloCountDto(16, 17), $totals->solo());
         self::assertEquals(new TripCountDto(12, 13, 14, 15, 9), $totals->trips(9));

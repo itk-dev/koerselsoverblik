@@ -19,5 +19,7 @@ final class PunctualitySplitTotalTest extends KernelTestCase
         self::assertInstanceOf(TranslatorInterface::class, $translator);
 
         self::assertSame('11.490 vognløb', $translator->trans('punctuality.split.total', ['count' => 11490], locale: 'da'));
+        self::assertSame('11.490 afsætninger', $translator->trans('punctuality.citizen_split.total', ['count' => 11490], locale: 'da'));
+        self::assertSame('1 afsætning', $translator->trans('punctuality.citizen_split.total', ['count' => 1], locale: 'da'));
     }
 }

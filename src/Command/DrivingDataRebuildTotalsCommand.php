@@ -24,9 +24,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * change of APP_PUNCTUALITY_TOLERANCE_MINUTES or APP_CANCELLATION_NOTICE_MINUTES. Each import
  * builds the totals of its own range. See "Deployment" in the README.
  *
- * The command stops, and changes nothing, if the notice limit is negative, or if some totals were
- * built before the stop rows had a notice. These totals need app:driving-data:read-copies. A build
- * would remove their mark, and their cancellations would then show as "unknown" with no error.
+ * The command fails, and changes nothing, if the notice limit is negative.
+ *
+ * If some totals were built before the stop rows had a notice, the command builds nothing, shows a
+ * warning, and succeeds. These totals need app:driving-data:read-copies, which also builds the
+ * totals. A build would remove their mark, and their cancellations would then show as "unknown"
+ * with no error. The command succeeds, because each deploy runs it after the migrations, and the
+ * deploy must not stop there.
  */
 #[AsCommand(name: 'app:driving-data:rebuild-totals', description: 'Build the totals of each route and day, the totals of each location and day, and the citizens of each month, of all dates again')]
 final readonly class DrivingDataRebuildTotalsCommand
@@ -56,9 +60,9 @@ final readonly class DrivingDataRebuildTotalsCommand
             return Command::FAILURE;
         }
         if ($this->totals->hasNoticeNotCalculated()) {
-            $io->error(\sprintf('Some totals were built before the stop rows had a notice. Run "%s" for all stored dates. It reads the copies and builds the totals. Nothing is changed.', OtherSettingException::READ_COPIES_COMMAND));
+            $io->warning(\sprintf('Some totals were built before the stop rows had a notice. Run "%s" for all stored dates. It reads the copies and builds the totals. Nothing is built now.', OtherSettingException::READ_COPIES_COMMAND));
 
-            return Command::FAILURE;
+            return Command::SUCCESS;
         }
 
         // One transaction, so that the pages never read a part of the totals.

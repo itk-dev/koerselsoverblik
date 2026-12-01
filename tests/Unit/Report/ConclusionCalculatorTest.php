@@ -231,6 +231,8 @@ final class ConclusionCalculatorTest extends TestCase
     {
         $none = new PunctualityCountDto(0, 0);
 
-        return new PunctualityFiguresDto($none, $none, $none, new PunctualityCountDto(...$counts['punctuality']), new DelayBandsDto(0, 0, 0, 0));
+        $noBands = new DelayBandsDto(0, 0, 0, 0);
+
+        return new PunctualityFiguresDto($none, $none, $none, new PunctualityCountDto(...$counts['punctuality']), $noBands, $noBands);
     }
 }
