@@ -1134,8 +1134,10 @@ the count, as the bar titles do.
   count.
 - **Ignored sub-agreements:** the queries do not count the stops and the runs of the routes of an
   ignored sub-agreement.
-- **Delay bands** of the measured last drop-offs: on time, more than the tolerance to 15 minutes,
-  more than 15 to 30 minutes, and more than 30 minutes. A delay on the edge is in the lower band.
+- **Delay bands:** on time, more than the tolerance to 10 minutes, more than 10 to 30 minutes, and
+  more than 30 minutes. A delay on the edge is in the lower band. The bands per vognløb count the
+  measured last drop-offs. The bands per borger count all measured drop-offs. See
+  [charts.md](charts.md).
 - **Supplier:** `RouteDayTotalsRepository::sumOfEachRoute()` adds the rows of each route.
   `RouteRepository::findWithSuppliers()` then gives the supplier of the sub-agreement of each
   route. The routes of a sub-agreement with no supplier count as "Unknown". The suppliers are in

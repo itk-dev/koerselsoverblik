@@ -56,6 +56,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stop row now stores the number of its row in the file, so that a new read keeps it. Use the
   command after the deploy of #167 to fill the code of the late cancellations.
 
+## [0.2.1] - 2026-11-30
+
+- [#188](https://github.com/itk-dev/koerselsoverblik/issues/188)
+  Change the delay bands of the punctuality page to "til tiden" (at most 5 minutes), 5–10, 10–30
+  and over 30 minutes. The panel "Den valgte periode", the chart of the delays in bands and the
+  supplier table use the new bands. The new panel "Afsætning pr. borger" shows each measured
+  drop-off in the same bands. `docs/charts.md` explains the four figures. The deploy to staging and
+  production builds the totals again after the migrations, so that the stored dates get the new
+  bands.
+
 ## [0.2.0] - 2026-11-25
 
 - Update `twig/twig` and `twig/html-extra` to 3.31.1 and `symfony/ux-icons` to 3.8.1, because
@@ -543,6 +553,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   role `ROLE_USER`. The check of the bulk upload parses a file once, not twice. On the servers,
   PHP-FPM has 256M and 60 seconds, so that OpenSpout keeps the shared strings in memory.
 
-[Unreleased]: https://github.com/itk-dev/koerselsoverblik/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/itk-dev/koerselsoverblik/compare/0.2.1...HEAD
+[0.2.1]: https://github.com/itk-dev/koerselsoverblik/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/itk-dev/koerselsoverblik/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/itk-dev/koerselsoverblik/releases/tag/0.1.0

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Report;
 
 /**
- * The four punctuality measures and the delay bands of the last drop-off, for a period and
- * possibly one supplier. See "Calculating the figures" in docs/architecture.md.
+ * The four punctuality measures and the delay bands of the drop-offs, for a period and possibly
+ * one supplier. See "Calculating the figures" in docs/architecture.md.
  */
 final readonly class PunctualityFiguresDto
 {
@@ -16,6 +16,7 @@ final readonly class PunctualityFiguresDto
      * @param PunctualityCountDto $pickupPerRun      the measured first pickups of the route runs
      * @param PunctualityCountDto $dropOffPerRun     the measured last drop-offs of the route runs
      * @param DelayBandsDto       $bands             the measured last drop-offs in each delay band
+     * @param DelayBandsDto       $citizenBands      all measured drop-offs in each delay band
      */
     public function __construct(
         public PunctualityCountDto $pickupPerCitizen,
@@ -23,6 +24,7 @@ final readonly class PunctualityFiguresDto
         public PunctualityCountDto $pickupPerRun,
         public PunctualityCountDto $dropOffPerRun,
         public DelayBandsDto $bands,
+        public DelayBandsDto $citizenBands,
     ) {
     }
 
@@ -32,8 +34,9 @@ final readonly class PunctualityFiguresDto
     public static function empty(): self
     {
         $none = new PunctualityCountDto(0, 0);
+        $noBands = new DelayBandsDto(0, 0, 0, 0);
 
-        return new self($none, $none, $none, $none, new DelayBandsDto(0, 0, 0, 0));
+        return new self($none, $none, $none, $none, $noBands, $noBands);
     }
 
     public function add(self $other): self
@@ -44,6 +47,7 @@ final readonly class PunctualityFiguresDto
             $this->pickupPerRun->add($other->pickupPerRun),
             $this->dropOffPerRun->add($other->dropOffPerRun),
             $this->bands->add($other->bands),
+            $this->citizenBands->add($other->citizenBands),
         );
     }
 }

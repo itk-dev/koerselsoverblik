@@ -230,7 +230,7 @@ final class PunctualityPageDtoTest extends TestCase
      * @param array{int, int}           $dropOff
      * @param array{int, int}           $pickupPerRun
      * @param array{int, int}           $dropOffPerRun
-     * @param array{int, int, int, int} $bands
+     * @param array{int, int, int, int} $bands         the bands of the last drop-offs; the page reads no other bands
      */
     private static function figures(array $pickup, array $dropOff, array $pickupPerRun, array $dropOffPerRun, array $bands): PunctualityFiguresDto
     {
@@ -240,6 +240,7 @@ final class PunctualityPageDtoTest extends TestCase
             new PunctualityCountDto(...$pickupPerRun),
             new PunctualityCountDto(...$dropOffPerRun),
             new DelayBandsDto(...$bands),
+            new DelayBandsDto(0, 0, 0, 0),
         );
     }
 }

@@ -88,25 +88,37 @@ final class PunctualityPageTest extends WebTestCase
         self::assertSame('0 % af 4 vognløb', $crawler->filter('[data-test="over-30"] .tile__note')->text());
         self::assertSame('ingen sammenligning', $crawler->filter('[data-test="late-runs-change"]')->text());
         // The chart of the delays shows the share of the measured runs, and the bar title keeps the count.
-        self::assertContains('jan · 5–15 min: 25 % (1 vognløb)', $crawler->filter('#severity title')->each(static fn (Crawler $title): string => $title->text()));
+        // R-01 run 2 is 11 minutes late, so it is in the band 10–30.
+        self::assertContains('jan · 10–30 min: 25 % (1 vognløb)', $crawler->filter('#severity title')->each(static fn (Crawler $title): string => $title->text()));
         // The hidden data table gives the share and the count of each band, as the bar titles do.
         self::assertSame(
-            ['jan', '25 % (1)', '0 % (0)', '0 % (0)'],
+            ['jan', '0 % (0)', '25 % (1)', '0 % (0)'],
             $crawler->filter('#severity table tbody tr')->last()->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()),
         );
         self::assertSame('4 vognløb', $crawler->filter('[data-test="bands"] .dist__total')->text());
+        $bandLabels = ['Til tiden (inden for 5 min.)', '5–10 min. forsinket', '10–30 min. forsinket', 'Over 30 min. forsinket'];
+        self::assertSame($bandLabels, $crawler->filter('[data-test="bands"] .dist__label')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertSame(['3', '0', '1', '0'], $crawler->filter('[data-test="bands"] .dist__value')->each(static fn (Crawler $value): string => $value->text()));
+        // The panel per borger counts each measured drop-off, with the same bands.
+        $citizenBands = $crawler->filter('[data-test="citizen-bands"]');
+        self::assertStringContainsString('Afsætning pr. borger', $citizenBands->filter('.panel__title')->text());
+        self::assertStringNotContainsString('sidste', mb_strtolower($citizenBands->text()));
+        self::assertSame('6 afsætninger', $citizenBands->filter('.dist__total')->text());
+        self::assertSame($bandLabels, $citizenBands->filter('.dist__label')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertSame(['5', '0', '1', '0'], $citizenBands->filter('.dist__value')->each(static fn (Crawler $value): string => $value->text()));
+        self::assertStringContainsString('Hver afsætning tæller for sig', $citizenBands->filter('#help-citizen-bands')->text());
         // Each count tile has a "?". The late runs use the tolerance, and the runs over 30 minutes a fixed limit.
         self::assertStringContainsString('mere end 5 minutter', $crawler->filter('[data-test="late-runs"] #help-late-runs')->text());
         self::assertStringContainsString('mere end 30 minutter', $crawler->filter('[data-test="over-30"] #help-over-30')->text());
 
         // The delay columns have the labels of the split bar.
         self::assertSame(
-            ['5–15 min. forsinket', '15–30 min. forsinket', 'Over 30 min. forsinket'],
+            ['5–10 min. forsinket', '10–30 min. forsinket', 'Over 30 min. forsinket'],
             \array_slice($crawler->filter('[data-test="suppliers"] thead th')->each(static fn (Crawler $cell): string => $cell->text()), -3),
         );
-        // The runs are the runs on time and the three delay columns: 4 = 3 + 1 + 0 + 0.
+        // The runs are the runs on time and the three delay columns: 4 = 3 + 0 + 1 + 0.
         self::assertSame(
-            [['Ukendt', '4', '100 %', '83 %', '100 %', '75 %', '1', '0', '0']],
+            [['Ukendt', '4', '100 %', '83 %', '100 %', '75 %', '0', '1', '0']],
             self::rows($crawler, 'supplier-row'),
         );
         self::assertStringContainsString('sidste afsætning', $crawler->filter('[data-test="suppliers-note"]')->text());
