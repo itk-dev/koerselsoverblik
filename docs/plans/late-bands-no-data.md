@@ -1,30 +1,8 @@
 # Mark a month with no data in the chart of the late bands
 
-**Issue:** not created
+**Issue:** [#202](https://github.com/itk-dev/koerselsoverblik/issues/202)
 
 See the [rules for plans](README.md#rules).
-
-## Issue text
-
-```markdown
-# Mark a month with no data in the chart of the late bands
-
-## Background
-
-The column chart "Forsinkelser fordelt på intervaller" on the punctuality page shows no column
-for a month with no measured runs. It also shows no column for a month with measured runs and no
-late runs. The user cannot see the difference between "no data" and "no late runs".
-
-## Tasks
-
-- Mark a month with no measured runs in the column chart, for example with the text "Ingen data".
-- Keep a month with measured runs and no late runs empty.
-
-## Acceptance criteria
-
-- The two cases look different in the chart.
-- A screen reader tells the difference in the data table of the chart.
-```
 
 ## Implementation
 
