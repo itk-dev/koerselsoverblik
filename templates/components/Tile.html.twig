@@ -1,4 +1,4 @@
-{% props label, value, tone = null, change = null, changeTone = 'neutral', changeIcon = null, spark = [], sparkClass = 'series-blue', note = null, test = null %}
+{% props label, value, tone = null, change = null, changeTone = 'neutral', changeIcon = null, spark = [], sparkClass = 'series-spark', note = null, test = null %}
 {# The tone of the change tells if it is good or bad. The arrow tells its direction. #}
 {% set trendTone = change is null ? 'none' : changeTone %}
 <div class="tile"{% if test %} data-test="{{ test }}"{% endif %}>

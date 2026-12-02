@@ -64,7 +64,7 @@
             :changeTone="trend_tone(measure.change)"
             :changeIcon="trend_icon(measure.change)"
             :spark="measure.history"
-            :sparkClass="measure.cssClass"
+            sparkClass="series-success"
             :note="('punctuality.measure.' ~ measure.key)|trans ~ ' · ' ~ 'punctuality.target_note'|trans({target: punctuality.target})"
             test="punctuality"
         >
@@ -83,6 +83,7 @@
             :change="solo.change is null ? null : 'punctuality.points'|trans({change: solo.change|percentage_points})"
             :changeIcon="trend_icon(solo.change)"
             :spark="solo.history"
+            sparkClass="series-coral"
             :note="solo.current is null ? null : 'overview.real_solo.note'|trans({count: page.currentSolo.soloRuns})"
             test="real-solo"
         >

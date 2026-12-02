@@ -92,6 +92,39 @@ final class OverviewPageTest extends WebTestCase
     }
 
     /**
+     * The sparklines have the colours of the prototype. The punctuality is green for all
+     * measures, and the real solo runs are coral. The lines of the chart keep the colours of the
+     * pickup and the drop-off.
+     */
+    public function testColoursOfThePrototype(): void
+    {
+        // A sparkline needs two months.
+        $crawler = $this->clientWithAComparison()->request('GET', '/');
+
+        self::assertSame(
+            [
+                'trips' => 'spark series-spark',
+                'citizens' => 'spark series-spark',
+                'punctuality' => 'spark series-success',
+                'real-solo' => 'spark series-coral',
+                // The tiles of the four measures keep the colours of the pickup and the drop-off.
+                'measure-pickup_per_citizen' => 'spark series-info',
+                'measure-drop_off_per_citizen' => 'spark series-blue',
+                'measure-pickup_per_run' => 'spark series-info',
+                'measure-drop_off_per_run' => 'spark series-blue',
+            ],
+            array_combine(
+                $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-test')),
+                $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->filter('svg.spark')->attr('class')),
+            ),
+        );
+        self::assertSame(
+            ['ch-line series-info', 'ch-line series-blue', 'ch-line series-info ch-line--dashed', 'ch-line series-blue ch-line--dashed'],
+            $crawler->filter('[data-test="punctuality-trend"] path.ch-line')->each(static fn (Crawler $path): string => (string) $path->attr('class')),
+        );
+    }
+
+    /**
      * The overview shows the same punctuality as the punctuality page (PunctualityPageTest).
      */
     public function testBaseScenarioPunctuality(): void

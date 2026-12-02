@@ -8,6 +8,7 @@ use App\DataFixtures\DrivingData\ExtractRow;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
 use App\Entity\CancellationDayTotals;
+use App\Entity\RouteDayTotals;
 use App\Entity\SubAgreement;
 use App\Entity\Supplier;
 use App\Import\DrivingDataImporter;
@@ -141,6 +142,50 @@ final class ActivityPageTest extends WebTestCase
         self::assertCount(5, $crawler->filter('.tiles [popover]'));
         // Each chart has a hidden data table.
         self::assertCount(2, $crawler->filter('figure.chart .sr-only table'));
+    }
+
+    /**
+     * The tiles and the parts of the trips have the colours of the prototype: the completed trips
+     * are blue, and the cancellations in time are light coral. The bar, its legend and the columns
+     * of the months use the same colour for each part.
+     */
+    public function testColoursOfThePrototype(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        // A sparkline needs two months, so December gets the totals of January.
+        $entityManager = $this->entityManager();
+        foreach ($entityManager->getRepository(RouteDayTotals::class)->findAll() as $row) {
+            $entityManager->persist(new RouteDayTotals($row->getRoute(), $row->getServiceDate()->modify('-1 month'), $row->getToleranceMinutes(), $row->getNoticeMinutes(), $row->getTotals()));
+        }
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/activity');
+
+        self::assertSame(
+            ['trips' => 'spark series-spark', 'completed' => 'spark series-spark', 'runs' => 'spark series-spark', 'cancelled' => 'spark series-coral', 'cancelled-late' => 'spark series-danger'],
+            array_combine(
+                $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-test')),
+                $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->filter('svg.spark')->attr('class')),
+            ),
+        );
+        // The legend has all parts. The bar and the columns draw no part of 0 trips, and the base
+        // scenario has no cancellation in time.
+        self::assertSame(
+            ['dist__swatch series-primary', 'dist__swatch series-coral-light', 'dist__swatch series-danger', 'dist__swatch series-gray'],
+            $crawler->filter('#outcome .dist__swatch')->each(static fn (Crawler $swatch): string => (string) $swatch->attr('class')),
+        );
+        self::assertSame(
+            ['series-primary', 'series-danger', 'series-gray'],
+            $crawler->filter('#outcome .dist__bar rect')->each(static fn (Crawler $part): string => (string) $part->attr('class')),
+        );
+        self::assertSame(
+            ['ch-bar series-primary', 'ch-bar series-danger', 'ch-bar series-gray'],
+            array_values(array_unique($crawler->filter('#outcome-months rect.ch-bar')->each(static fn (Crawler $bar): string => (string) $bar->attr('class')))),
+        );
+        self::assertSame(
+            ['ch-line series-coral', 'ch-line series-danger'],
+            $crawler->filter('#cancelled-share path.ch-line')->each(static fn (Crawler $path): string => (string) $path->attr('class')),
+        );
     }
 
     /**
