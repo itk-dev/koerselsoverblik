@@ -59,10 +59,18 @@ feature that has an issue or an issue text.
 
 ## Features
 
+### Overview
+
+| Feature | Status | Issue | Needs | Plan |
+| --- | --- | --- | --- | --- |
+| Leave a measure with no value out of the conclusion, and give the real solo share a tone | Draft | – | – | [conclusion-missing-measure.md](conclusion-missing-measure.md) |
+
 ### Punctuality page
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
+| Mark a month with no data in the chart of the late bands | Draft | – | – | [late-bands-no-data.md](late-bands-no-data.md) |
+| Read the warning limit of the punctuality from the configuration | Draft | – | – | [punctuality-warning-limit.md](punctuality-warning-limit.md) |
 | Show the driver changes | Blocked | – | The rule for the fixed driver of a route ("Driver changes" in [Open decisions](../architecture.md#open-decisions)) | – |
 | Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
 
@@ -72,6 +80,14 @@ feature that has an issue or an issue text.
 | --- | --- | --- | --- | --- |
 | Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 | Show the notice of the cancellations in bands | Blocked | – | The bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
+| Show the unknown late cancellations as unknown, and count the trips per run with a citizen | Draft | – | – | [activity-unknown-late.md](activity-unknown-late.md) |
+
+### All pages
+
+| Feature | Status | Issue | Needs | Plan |
+| --- | --- | --- | --- | --- |
+| Highlight the selected supplier in the supplier tables, and sort in Danish order | Draft | – | – | [supplier-table-order.md](supplier-table-order.md) |
+| Use one word for the run and one for the route in the user interface | Draft | – | – | [ui-words.md](ui-words.md) |
 
 ### Management page
 
@@ -90,7 +106,7 @@ feature that has an issue or an issue text.
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Explain each figure of the user interface | Blocked | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | All pages of the user interface | – |
+| Explain each figure of the user interface | Blocked | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | The six changes of the figures that the plan lists in "Needs" | [chart-docs.md](chart-docs.md) |
 
 ### Release
 
