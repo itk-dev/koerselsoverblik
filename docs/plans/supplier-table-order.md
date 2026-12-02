@@ -1,38 +1,8 @@
 # Highlight the selected supplier in the supplier tables, and sort in Danish order
 
-**Issue:** not created
+**Issue:** [#200](https://github.com/itk-dev/koerselsoverblik/issues/200)
 
 See the [rules for plans](README.md#rules).
-
-## Issue text
-
-```markdown
-# Highlight the selected supplier in the supplier tables, and sort in Danish order
-
-## Background
-
-The overview, the punctuality page and the activity page each have a supplier table. The tables
-always show all suppliers, also when the user selects one supplier in the filter bar. The other
-figures of the page then show only that supplier, and the table does not tell this.
-
-The tables sort the names by the bytes. Thus a name that starts with "Aa" or "Å" is first, not
-last as in a Danish list. The cause tables of the activity page use the same order for two values
-with the same count.
-
-## Tasks
-
-- Keep all rows in the three supplier tables, so that the user can compare the suppliers.
-- Highlight the row of the selected supplier.
-- Sort the suppliers in the Danish order, with "Ukendt" last.
-- Use the Danish order for the ties in the cause tables of the activity page.
-
-## Acceptance criteria
-
-- With a supplier in the filter bar, the three tables show all suppliers and highlight the
-  selected supplier.
-- A name that starts with "Aa" or "Å" sorts after a name that starts with "Z".
-- "Ukendt" is the last row.
-```
 
 ## Implementation
 
