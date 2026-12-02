@@ -176,6 +176,7 @@
                                 <th scope="col">{{ table.head|trans }}</th>
                                 <th scope="col" class="num">{{ 'activity.causes.cancelled'|trans }}</th>
                                 <th scope="col" class="num">{{ 'activity.causes.share'|trans }}</th>
+                                <th scope="col" class="num">{{ 'activity.causes.late'|trans }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -184,6 +185,8 @@
                                     <th scope="row">{{ row.labelKey is null ? row.value : row.labelKey|trans }}</th>
                                     <td class="num">{{ row.cancelledTrips|number_format }}</td>
                                     <td class="num">{{ row.share|share_percent }}</td>
+                                    {# As the tile: with no notice in the period, the late cancellations are not known. #}
+                                    <td class="num" data-test="cause-late">{{ row.cancelledLateTrips is null ? '–' : row.cancelledLateTrips|number_format }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -192,7 +195,7 @@
             {% endfor %}
             </div>
         {% endif %}
-        <twig:block name="foot">{{ 'activity.causes.source'|trans }}</twig:block>
+        <twig:block name="foot">{{ 'activity.causes.source'|trans({minutes: notice_minutes}) }}</twig:block>
     </twig:Panel>
 
     <twig:Panel :title="'activity.sub_agreements.title'|trans" :subtitle="'activity.sub_agreements.subtitle'|trans" data-test="sub-agreements">

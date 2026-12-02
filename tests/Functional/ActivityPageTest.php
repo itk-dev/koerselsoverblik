@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\DataFixtures\DrivingData\ExtractRow;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
+use App\Entity\CancellationDayTotals;
 use App\Entity\SubAgreement;
 use App\Entity\Supplier;
 use App\Import\DrivingDataImporter;
@@ -126,9 +127,10 @@ final class ActivityPageTest extends WebTestCase
             self::rows($crawler, 'activity-supplier-row'),
         );
 
-        // The driver app gave the one cancelled trip, with a category.
-        self::assertSame([['Chaufførapp', '1', '100 %']], self::rows($crawler, 'cause-channel-row'));
-        self::assertSame([['Afbud ved dør', '1', '100 %']], self::rows($crawler, 'cause-category-row'));
+        // The driver app gave the one cancelled trip, with a category, 30 minutes before the
+        // pickup. Thus it is too late.
+        self::assertSame([['Chaufførapp', '1', '100 %', '1']], self::rows($crawler, 'cause-channel-row'));
+        self::assertSame([['Afbud ved dør', '1', '100 %', '1']], self::rows($crawler, 'cause-category-row'));
         // The panel of the causes comes after the panel of the cancellations.
         self::assertSame(
             ['outcome', 'cancellations', 'cancellation-causes', 'sub-agreements', 'activity-suppliers'],
@@ -187,6 +189,9 @@ final class ActivityPageTest extends WebTestCase
             $crawler->filter('#outcome-months table tbody tr')->last()->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()),
         );
         self::assertStringContainsString('Aflyst, varsel ukendt', $crawler->filter('[data-test="outcome-period"]')->text());
+        // The panel of the causes shows "–" for the late cancellations, as the tile.
+        self::assertSame([['Chaufførapp', '1', '100 %', '–']], self::rows($crawler, 'cause-channel-row'));
+        self::assertSame([['Afbud ved dør', '1', '100 %', '–']], self::rows($crawler, 'cause-category-row'));
     }
 
     /**
@@ -254,8 +259,9 @@ final class ActivityPageTest extends WebTestCase
 
     /**
      * The panel shows the channels and the categories of the extract, the most first, with the
-     * share of all cancelled trips. A trip that is cancelled at the pickup and at the drop-off
-     * counts one time. A cancelled trip with no category has its own row.
+     * share of all cancelled trips and the late cancellations. A trip that is cancelled at the
+     * pickup and at the drop-off counts one time. A cancelled trip with no category has its own
+     * row. The late cancellations of each table add up to the late cancellations of the tile.
      */
     public function testCancellationCauses(): void
     {
@@ -265,15 +271,33 @@ final class ActivityPageTest extends WebTestCase
         $crawler = $client->request('GET', '/activity');
 
         self::assertSame('4 aflyste ture', $crawler->filter('[data-test="cancelled"] .tile__note')->text());
-        self::assertSame([['Chaufførapp', '3', '75 %'], ['Institutionsportal', '1', '25 %']], self::rows($crawler, 'cause-channel-row'));
+        self::assertSame([['Ukendt', '5', '1', '4', '80 %', '2', '40 %', '1', '1,0']], self::rows($crawler, 'activity-supplier-row'));
+        self::assertSame([['Chaufførapp', '3', '75 %', '2'], ['Institutionsportal', '1', '25 %', '0']], self::rows($crawler, 'cause-channel-row'));
         self::assertSame(
-            [['NoShow', '2', '50 %'], ['Afbestilt tidligt', '1', '25 %'], ['Ingen kategori', '1', '25 %']],
+            [['NoShow', '2', '50 %', '1'], ['Afbestilt tidligt', '1', '25 %', '0'], ['Ingen kategori', '1', '25 %', '1']],
             self::rows($crawler, 'cause-category-row'),
         );
         self::assertSame(
-            ['Aflyst af', 'Aflysninger', 'Andel', 'Årsag', 'Aflysninger', 'Andel'],
+            ['Aflyst af', 'Aflysninger', 'Andel', 'Heraf for sent', 'Årsag', 'Aflysninger', 'Andel', 'Heraf for sent'],
             $crawler->filter('[data-test="cancellation-causes"] thead th')->each(static fn (Crawler $cell): string => $cell->text()),
         );
+        self::assertStringContainsString('60 minutters varsel', $crawler->filter('[data-test="cancellation-causes"] .panel__foot')->text());
+    }
+
+    /**
+     * Totals of the causes from another notice limit give the page that asks for a build, as the
+     * totals of the tiles do.
+     */
+    public function testCausesWithAnotherNoticeLimitAskForABuild(): void
+    {
+        $client = $this->client('viewer');
+        $this->import(new ScenarioLoader()->load(self::SCENARIOS.'/cancellation_causes.yaml')->rows);
+        $this->entityManager()->createQuery('UPDATE '.CancellationDayTotals::class.' totals SET totals.noticeMinutes = 30')->execute();
+
+        $client->request('GET', '/activity');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertSelectorTextContains('body', 'app:driving-data:rebuild-totals');
     }
 
     /**
@@ -293,7 +317,7 @@ final class ActivityPageTest extends WebTestCase
         $crawler = $client->request('GET', '/activity');
 
         self::assertSame(
-            [['Chaufførapp', '2', '50 %'], ['Telefon', '1', '25 %'], ['Ukendt', '1', '25 %']],
+            [['Chaufførapp', '2', '50 %', '2'], ['Telefon', '1', '25 %', '0'], ['Ukendt', '1', '25 %', '0']],
             self::rows($crawler, 'cause-channel-row'),
         );
     }

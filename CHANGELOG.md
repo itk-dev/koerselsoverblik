@@ -7,6 +7,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#193](https://github.com/itk-dev/koerselsoverblik/issues/193)
+  Show the late cancellations of each cancellation cause. The tables of the panel "Hvem aflyser,
+  og hvorfor?" get the column "Heraf for sent", with the rule and the limit of the tile "For sent
+  aflyst". `CancellationDayTotals` gets the cancelled trips in time and too late, and the notice
+  limit of the build. A sum over rows with another limit fails with `OtherSettingException`, as
+  for `RouteDayTotals`. Run the migration, and then `app:driving-data:rebuild-totals`. The deploy
+  runs both.
 - [#186](https://github.com/itk-dev/koerselsoverblik/issues/186)
   Show who cancels and why on the activity page. The import reads the channel
   (`afbestillingskanal`) and the category (`aflysningskategori`) of a cancellation as the optional

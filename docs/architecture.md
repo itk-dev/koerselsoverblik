@@ -382,7 +382,7 @@ erDiagram
 | `RouteRun` | Derived: one route run with its first pickup and its last drop-off, each with the planned time, the actual time and the delay, and the peak passengers. A later feature adds the distances and the durations. See [open decisions](#open-decisions) |
 | `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance and the notice limit of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
-| `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category, and of them the trips cancelled in time and too late, with the notice limit of the build. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
 
@@ -416,11 +416,10 @@ can't be recalculated.
 - A change of the supplier or the ignored flag of a sub-agreement needs no rebuild of
   `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`, because the queries apply
   them with `CountedRouteFilter`.
-- No setting changes the counts of `CancellationDayTotals`, so its rows store no setting.
 - The counts on time of `RouteDayTotals` and `LocationDayTotals` depend on
   `APP_PUNCTUALITY_TOLERANCE_MINUTES`, and the cancellations in time and too late of
-  `RouteDayTotals` depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores the settings of
-  its build. A sum fails with `OtherSettingException` if a row has another value of a setting.
+  `RouteDayTotals` and `CancellationDayTotals` depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each
+  row stores the settings of its build. A sum fails with `OtherSettingException` if a row has another value of a setting.
   Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the four derived
   tables of the figures again in one transaction.
 - The totals that were built before the stop rows had a notice have the limit
@@ -430,8 +429,12 @@ can't be recalculated.
   cancellations would then show as "unknown" with no error. Thus `app:driving-data:rebuild-totals`
   builds nothing while a row has the mark. It shows a warning and succeeds, because each deploy
   runs it after the migrations, and the deploy must continue.
+- The `CancellationDayTotals` rows from before the counters of the notice (#193) also have the
+  limit -1. Their stop rows already have a notice, so a build is sufficient. The sum fails with
+  the message to run `app:driving-data:rebuild-totals`, as for another limit.
 - The notice limit must be 0 or more. `app:driving-data:rebuild-totals` stops before it changes
-  data, and `RouteDayTotalsBuilder` stops in an import or a read of the copies.
+  data, and `RouteDayTotalsBuilder` and `CancellationDayTotalsBuilder` stop in an import or a
+  read of the copies.
 - `LocationDayTotals` keeps the location name of the stop rows, because the figures group by it.
   It has no person id, so a location is only a group of stops.
 - The citizens are distinct person ids, so the citizens of two days or two months cannot be
@@ -831,7 +834,8 @@ would only delete data. The batch has no user. The command does not delete the f
    - `CancellationDayTotalsBuilder` then replaces the `CancellationDayTotals` rows for the range,
      one per route, date, channel and category. `StopRowRepository::countCancellationDayTotals()`
      counts the cancelled pickups, as the cancelled trips of `countDayTotals()`. Thus a trip that
-     is cancelled at the pickup and at the drop-off counts one time. It also counts all routes.
+     is cancelled at the pickup and at the drop-off counts one time. It counts the trips in time
+     and too late with the same limit and rule as `countDayTotals()`. It also counts all routes.
    - `MonthCitizensBuilder` then replaces the `MonthCitizens` rows of the full months of the
      range: from the first day of the month of the first date to the last day of the month of the
      last date. It counts each month with `StopRowRepository::countCitizensByMonth()`, for all
@@ -1338,6 +1342,11 @@ sub-agreements.
   - the cancelled trips of each channel, and of each category
   - the share of all cancelled trips of the period. The panel counts the trips as the tiles do,
     so the counts of each table add up to the cancelled trips of the tile
+  - the column "Heraf for sent" (#193): the cancelled trips of the row that were cancelled too
+    late, with the rule and the limit of the tile "For sent aflyst". Thus the column of each
+    table adds up to the late cancellations of the supplier table. If no cancelled trip of the
+    period has a notice, the column shows "–", as the tile. The column has no share, as the
+    prototype
   - the most cancelled trips first. On the same number, the bytes of the value decide, and no
     value is last
   - the supplier filter applies, and the routes of an ignored sub-agreement are not counted
@@ -1353,9 +1362,7 @@ sub-agreements.
     collation `utf8mb4_bin`. Thus SQL groups the values by the bytes, as PHP compares them, and
     "Driver app" and "driver app" are two rows.
 - The panel has two tables, one for the channels and one for the categories, as the prototype.
-  One table that combines the channel and the category is longer, so #186 did not use it. The
-  tables have no column "Heraf for sent" yet. A later issue can add it with the notice limit of
-  #185.
+  One table that combines the channel and the category is longer, so #186 did not use it.
 - The page does not show where and when the cancellations come, and the no-shows of the
   prototype. See the open decisions "Cancellation places", "Cancellation notice" and "No-shows".
 

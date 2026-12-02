@@ -56,18 +56,24 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         self::assertInstanceOf(Route::class, $route);
         $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.toleranceMinutes = 10, totals.noticeMinutes = 30')->execute();
         $entityManager->createQuery('UPDATE '.LocationDayTotals::class.' totals SET totals.toleranceMinutes = 10')->execute();
+        $entityManager->createQuery('UPDATE '.CancellationDayTotals::class.' totals SET totals.noticeMinutes = 30')->execute();
         $entityManager->persist(new RouteDayTotals($route, new \DateTimeImmutable('2025-06-01'), 10, 30, DayTotalsDto::empty()));
         $entityManager->persist(new LocationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'Skole 1', 10, new PunctualityCountDto(1, 1)));
-        $entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'System', null, 4));
+        $entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'System', null, 4, 0, 0, 30));
         $entityManager->flush();
 
         $tester = $this->execute();
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('Built 3 totals of a route and a day, 3 totals of a location and a day, 1 totals of a cancellation cause and a day, and the citizens of each month.', self::display($tester));
+        $entityManager->clear();
         $causes = $entityManager->getRepository(CancellationDayTotals::class)->findAll();
         self::assertCount(1, $causes);
-        self::assertSame(['2026-01-05', 'Driver app'], [$causes[0]->getServiceDate()->format('Y-m-d'), $causes[0]->getChannel()]);
+        // P-006 cancels 30 minutes before the pickup, so the cancellation is too late.
+        self::assertSame(
+            ['2026-01-05', 'Driver app', 1, 0, 1, 60],
+            [$causes[0]->getServiceDate()->format('Y-m-d'), $causes[0]->getChannel(), $causes[0]->getCancelledTrips(), $causes[0]->getCancelledInTimeTrips(), $causes[0]->getCancelledLateTrips(), $causes[0]->getNoticeMinutes()],
+        );
         $entityManager->clear();
         $rows = $entityManager->getRepository(RouteDayTotals::class)->findAll();
         self::assertSame([5, 5, 5], array_map(static fn (RouteDayTotals $row): int => $row->getToleranceMinutes(), $rows));
@@ -108,7 +114,7 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         $route = new Route('R-01', $subAgreement);
         $entityManager->persist($subAgreement);
         $entityManager->persist($route);
-        $entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'System', null, 4));
+        $entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2025-06-01'), 'System', null, 4, 0, 0, 60));
         $entityManager->flush();
 
         $tester = $this->execute();

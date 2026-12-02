@@ -378,11 +378,14 @@ class StopRowRepository extends ServiceEntityRepository
      *
      * A cancelled trip is a cancelled pickup, as in countDayTotals(). Thus a trip that is
      * cancelled at the pickup and at the drop-off counts one time, and the counts add up to the
-     * cancelled trips of the totals.
+     * cancelled trips of the totals. The trips in time and too late have the rules of
+     * countDayTotals(), so they also add up to the counters of the totals.
      *
-     * @return list<array{route: int, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int}>
+     * @param int $lateSeconds the highest notice that is too late
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int, cancelledInTimeTrips: int, cancelledLateTrips: int}>
      */
-    public function countCancellationDayTotals(ImportRangeDto $range): array
+    public function countCancellationDayTotals(ImportRangeDto $range, int $lateSeconds): array
     {
         $builder = $this->createQueryBuilder('row')
             ->select(
@@ -391,15 +394,19 @@ class StopRowRepository extends ServiceEntityRepository
                 'row.cancellationChannel AS channel',
                 'row.cancellationCategory AS category',
                 'COUNT(row.id) AS cancelledTrips',
+                // A comparison with NULL is not true, so a pickup with no notice counts for neither.
+                'SUM(CASE WHEN row.cancellationNoticeSeconds > :late THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
+                'SUM(CASE WHEN row.cancellationNoticeSeconds <= :late THEN 1 ELSE 0 END) AS cancelledLateTrips',
             );
         $this->inRange($builder, $range)
             ->andWhere('row.stopType = :pickup')
             ->andWhere('row.stopStatus = :cancelled')
             ->groupBy('row.route, row.serviceDate, row.cancellationChannel, row.cancellationCategory')
             ->setParameter('pickup', StopType::Pickup)
-            ->setParameter('cancelled', StopStatus::Cancelled);
+            ->setParameter('cancelled', StopStatus::Cancelled)
+            ->setParameter('late', $lateSeconds);
 
-        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int|string}> $rows */
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int|string, cancelledInTimeTrips: int|string, cancelledLateTrips: int|string}> $rows */
         $rows = $builder->getQuery()->getArrayResult();
 
         return array_map(static fn (array $row): array => [
@@ -409,6 +416,8 @@ class StopRowRepository extends ServiceEntityRepository
             'channel' => $row['channel'],
             'category' => $row['category'],
             'cancelledTrips' => (int) $row['cancelledTrips'],
+            'cancelledInTimeTrips' => (int) $row['cancelledInTimeTrips'],
+            'cancelledLateTrips' => (int) $row['cancelledLateTrips'],
         ], $rows);
     }
 
