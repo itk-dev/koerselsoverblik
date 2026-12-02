@@ -64,7 +64,7 @@ feature that has an issue or an issue text.
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
 | Show the driver changes | Blocked | – | The rule for the fixed driver of a route ("Driver changes" in [Open decisions](../architecture.md#open-decisions)) | – |
-| Show the no-shows for each supplier | Blocked | – | The rule for a no-show ("No-shows" in [Open decisions](../architecture.md#open-decisions)) | – |
+| Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
 
 ### Activity page
 
@@ -72,7 +72,6 @@ feature that has an issue or an issue text.
 | --- | --- | --- | --- | --- |
 | Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 | Show the notice of the cancellations in bands | Blocked | – | The bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-| Show the no-shows | Blocked | – | The rule for a no-show ("No-shows" in [Open decisions](../architecture.md#open-decisions)) | – |
 
 ### Management page
 
@@ -178,3 +177,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Show who cancels and why on the activity page | [#186](https://github.com/itk-dev/koerselsoverblik/issues/186) | [#192](https://github.com/itk-dev/koerselsoverblik/pull/192) |
 | Show the late cancellations of each cancellation cause | [#193](https://github.com/itk-dev/koerselsoverblik/issues/193) | [#194](https://github.com/itk-dev/koerselsoverblik/pull/194) |
 | Use the colours of the prototype in the charts and the sparklines | [#195](https://github.com/itk-dev/koerselsoverblik/issues/195) | [#196](https://github.com/itk-dev/koerselsoverblik/pull/196) |
+| Show the no-shows on the activity page | [#197](https://github.com/itk-dev/koerselsoverblik/issues/197) | [#198](https://github.com/itk-dev/koerselsoverblik/pull/198) |

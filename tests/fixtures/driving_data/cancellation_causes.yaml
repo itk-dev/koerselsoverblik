@@ -7,6 +7,8 @@
 # - P-005 is driven, so the trip is not cancelled.
 # - With the limit of 60 minutes, two cancellations are too late: P-001 with 10 minutes of
 #   notice, and P-003 after the planned time. P-002 and P-004 cancel the day before or earlier.
+# - P-001 and P-002 have the category NoShow, but only P-001 is cancelled too late. Thus the
+#   period has 1 no-show.
 date: 2026-01-05
 routes:
   R-01:
