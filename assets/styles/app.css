@@ -612,8 +612,17 @@ body {
 .series-info {
   color: var(--itkaarhus-info-500);
 }
+/* The drop-off on the punctuality page. */
 .series-blue {
   color: var(--itkaarhus-blue-700);
+}
+/* The completed trips on the activity page. */
+.series-primary {
+  color: var(--itkaarhus-blue-500);
+}
+/* A sparkline with no colour of its own. */
+.series-spark {
+  color: var(--itkaarhus-blue-400);
 }
 .series-success {
   color: var(--itkaarhus-success-500);
@@ -623,6 +632,11 @@ body {
 }
 .series-coral {
   color: var(--itkaarhus-coral-500);
+}
+/* The cancellations in time on the activity page. The colour has low contrast against white, so
+   the legend and the data table give the label and the count of each part. */
+.series-coral-light {
+  color: var(--itkaarhus-coral-300);
 }
 .series-danger {
   color: var(--itkaarhus-danger-500);

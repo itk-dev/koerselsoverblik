@@ -1544,6 +1544,14 @@ issue adds the header.
   - The Content Security Policy does not allow `style` attributes. A series class, for example
     `series-info`, sets the colour, and the SVG parts use `currentColor`. The distribution bar is
     an SVG with one rectangle for each part, not HTML with a width in a `style` attribute.
+  - The series classes give the colours of the prototype (#195). `series-blue` (`blue-700`) is
+    the drop-off, and `series-info` (`info-500`) is the pickup, on the punctuality page and in
+    its chart on the overview. `series-primary` (`blue-500`) is the completed trips on the
+    activity page. `series-spark` (`blue-400`) is the default of a sparkline with no colour of
+    its own. `series-coral-light` (`coral-300`) is the cancellations in time. It has low contrast
+    against white, so the legend and the data table give the label and the count of each part.
+  - On the overview, the sparkline of the punctuality is green (`series-success`) for all
+    measures, and the sparkline of the real solo runs is coral, as in the prototype.
 - Help texts (**?**) use the native HTML `popover` attribute.
 - Icons are Lucide icons with Symfony UX Icons (`ux_icon('lucide:car')`). The SVG files are in
   `assets/icons/` and in git, so the application makes no calls to the Iconify API. To add an

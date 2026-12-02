@@ -116,8 +116,8 @@
        no notice is a part only when the period or a month has one, so that the parts add up to
        all trips. #}
     {% set outcomes = [
-        {name: 'activity.outcome.completed'|trans, cssClass: 'series-info', field: 'completedTrips'},
-        {name: 'activity.outcome.cancelled_in_time'|trans, cssClass: 'series-coral', field: 'cancelledInTimeTrips'},
+        {name: 'activity.outcome.completed'|trans, cssClass: 'series-primary', field: 'completedTrips'},
+        {name: 'activity.outcome.cancelled_in_time'|trans, cssClass: 'series-coral-light', field: 'cancelledInTimeTrips'},
         {name: 'activity.outcome.cancelled_late'|trans, cssClass: 'series-danger', field: 'cancelledLateTrips'},
     ] %}
     {% if page.hasCancelledWithNoNotice %}

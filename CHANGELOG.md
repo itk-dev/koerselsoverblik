@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#195](https://github.com/itk-dev/koerselsoverblik/issues/195)
+  Use the colours of the prototype in the charts and the sparklines. The completed trips on the
+  activity page are `blue-500`, and the cancellations in time are `coral-300`. A sparkline with no
+  colour of its own is `blue-400`, not `blue-700`. On the overview, the sparkline of the
+  punctuality is green, and the sparkline of the real solo runs is coral. The new classes are
+  `series-primary`, `series-spark` and `series-coral-light`.
 - [#193](https://github.com/itk-dev/koerselsoverblik/issues/193)
   Show the late cancellations of each cancellation cause. The tables of the panel "Hvem aflyser,
   og hvorfor?" get the column "Heraf for sent", with the rule and the limit of the tile "For sent
