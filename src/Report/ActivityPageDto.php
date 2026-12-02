@@ -16,6 +16,9 @@ final readonly class ActivityPageDto
      * @param DayTotalsDto                 $selected            the totals of the selected period
      * @param ?DayTotalsDto                $comparison          the totals of the comparison period, or null if it has no data
      * @param bool                         $comparisonIsPartial true if the comparison period starts before the data, so that its counts are not compared
+     * @param non-empty-list<int>          $monthNoShows        the no-shows of each month, in the order of the months
+     * @param int                          $selectedNoShows     the no-shows of the selected period
+     * @param ?int                         $comparisonNoShows   the no-shows of the comparison period, or null if it has no data
      */
     public function __construct(
         public array $months,
@@ -23,6 +26,9 @@ final readonly class ActivityPageDto
         public DayTotalsDto $selected,
         public ?DayTotalsDto $comparison,
         public bool $comparisonIsPartial,
+        public array $monthNoShows,
+        public int $selectedNoShows,
+        public ?int $comparisonNoShows,
     ) {
     }
 
@@ -62,6 +68,22 @@ final readonly class ActivityPageDto
     }
 
     /**
+     * The trips where the car came, but the citizen was not there. They are a part of the trips
+     * that were cancelled too late. Fewer no-shows are better.
+     */
+    public function noShows(): CountTrendDto
+    {
+        // The no-shows come from other totals, so a period with no trips has no value, as in trend().
+        $valueOf = static fn (?DayTotalsDto $totals, ?int $noShows): ?int => null === $totals || 0 === $totals->trips ? null : $noShows;
+
+        return $this->countTrend(
+            $valueOf($this->selected, $this->selectedNoShows),
+            $this->comparisonIsPartial ? null : $valueOf($this->comparison, $this->comparisonNoShows),
+            array_map($valueOf, $this->monthTotals, $this->monthNoShows),
+        );
+    }
+
+    /**
      * Tells if the selected period or a month has cancelled trips with no notice. Only then do
      * the bar and the columns show them as a part.
      */
@@ -95,14 +117,24 @@ final readonly class ActivityPageDto
     private function trend(\Closure $value): CountTrendDto
     {
         $valueOf = static fn (?DayTotalsDto $totals): ?int => null === $totals || 0 === $totals->trips ? null : $value($totals);
-        $current = $valueOf($this->selected);
-        $before = $this->comparisonIsPartial ? null : $valueOf($this->comparison);
 
+        return $this->countTrend(
+            $valueOf($this->selected),
+            $this->comparisonIsPartial ? null : $valueOf($this->comparison),
+            array_map($valueOf, $this->monthTotals),
+        );
+    }
+
+    /**
+     * @param list<?int> $history the count of each month, or null if the month has no data
+     */
+    private function countTrend(?int $current, ?int $before, array $history): CountTrendDto
+    {
         return new CountTrendDto(
             $current,
             null === $current || null === $before ? null : $current - $before,
             // No return type: then only the cast makes the values floats, and a test can see it.
-            array_map(static fn (DayTotalsDto $totals) => null === ($item = $valueOf($totals)) ? null : (float) $item, $this->monthTotals),
+            array_map(static fn (?int $item) => null === $item ? null : (float) $item, $history),
         );
     }
 }

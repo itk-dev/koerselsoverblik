@@ -89,13 +89,17 @@ final class ActivityPageTest extends WebTestCase
         self::assertSame('100 % af de aflyste ture', $crawler->filter('[data-test="cancelled-late"] .tile__note')->text());
         self::assertStringContainsString('60 minutter', $crawler->filter('#help-cancelled-late')->text());
         self::assertSame('4', self::value($crawler, 'runs'));
+        // The late cancellation has the category "Afbud ved dør", so it is not a no-show.
+        self::assertSame('0', self::value($crawler, 'no-shows'));
+        self::assertSame('Bilen kom, borgeren var der ikke', $crawler->filter('[data-test="no-shows"] .tile__note')->text());
+        self::assertStringContainsString('60 minutter', $crawler->filter('#help-no-shows')->text());
         // The volume is in the first row, and the cancellations in the second row.
         self::assertSame(
-            ['trips', 'completed', 'runs', 'cancelled', 'cancelled-late'],
+            ['trips', 'completed', 'runs', 'cancelled', 'cancelled-late', 'no-shows'],
             $crawler->filter('.tiles > [data-test]')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-test')),
         );
         // December 2025 has no data, so there is no change.
-        foreach (['trips', 'completed', 'cancelled', 'cancelled-late', 'runs'] as $tile) {
+        foreach (['trips', 'completed', 'cancelled', 'cancelled-late', 'runs', 'no-shows'] as $tile) {
             self::assertSame('ingen sammenligning', $crawler->filter(\sprintf('[data-test="%s-change"]', $tile))->text());
         }
 
@@ -139,7 +143,7 @@ final class ActivityPageTest extends WebTestCase
         );
 
         // Each tile has a "?".
-        self::assertCount(5, $crawler->filter('.tiles [popover]'));
+        self::assertCount(6, $crawler->filter('.tiles [popover]'));
         // Each chart has a hidden data table.
         self::assertCount(2, $crawler->filter('figure.chart .sr-only table'));
     }
@@ -162,7 +166,7 @@ final class ActivityPageTest extends WebTestCase
         $crawler = $client->request('GET', '/activity');
 
         self::assertSame(
-            ['trips' => 'spark series-spark', 'completed' => 'spark series-spark', 'runs' => 'spark series-spark', 'cancelled' => 'spark series-coral', 'cancelled-late' => 'spark series-danger'],
+            ['trips' => 'spark series-spark', 'completed' => 'spark series-spark', 'runs' => 'spark series-spark', 'cancelled' => 'spark series-coral', 'cancelled-late' => 'spark series-danger', 'no-shows' => 'spark series-coral'],
             array_combine(
                 $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-test')),
                 $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->filter('svg.spark')->attr('class')),
@@ -204,9 +208,11 @@ final class ActivityPageTest extends WebTestCase
             self::ensureKernelShutdown();
         }
 
-        $help = $crawler->filter('#help-cancelled-late')->text();
-        self::assertStringContainsString('45 minutter', $help);
-        self::assertStringNotContainsString('60 minutter', $help);
+        foreach (['#help-cancelled-late', '#help-no-shows'] as $popover) {
+            $help = $crawler->filter($popover)->text();
+            self::assertStringContainsString('45 minutter', $help);
+            self::assertStringNotContainsString('60 minutter', $help);
+        }
     }
 
     /**
@@ -291,7 +297,7 @@ final class ActivityPageTest extends WebTestCase
         $crawler = $this->page('viewer', '?d=2025-12-01', importBase: true);
 
         self::assertSame('december 2025', $crawler->filter('[data-test="period"]')->text());
-        foreach (['trips', 'completed', 'cancelled', 'cancelled-late', 'runs'] as $tile) {
+        foreach (['trips', 'completed', 'cancelled', 'cancelled-late', 'runs', 'no-shows'] as $tile) {
             self::assertSame('–', self::value($crawler, $tile));
             self::assertCount(0, $crawler->filter(\sprintf('[data-test="%s"] .tile__note', $tile)));
         }
@@ -316,6 +322,8 @@ final class ActivityPageTest extends WebTestCase
         $crawler = $client->request('GET', '/activity');
 
         self::assertSame('4 aflyste ture', $crawler->filter('[data-test="cancelled"] .tile__note')->text());
+        // Two trips have the category NoShow, but only P-001 is cancelled too late.
+        self::assertSame('1', self::value($crawler, 'no-shows'));
         self::assertSame([['Ukendt', '5', '1', '4', '80 %', '2', '40 %', '1', '1,0']], self::rows($crawler, 'activity-supplier-row'));
         self::assertSame([['Chaufførapp', '3', '75 %', '2'], ['Institutionsportal', '1', '25 %', '0']], self::rows($crawler, 'cause-channel-row'));
         self::assertSame(

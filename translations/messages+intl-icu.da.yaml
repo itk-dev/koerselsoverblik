@@ -267,7 +267,13 @@ activity:
     note: "{share} af de aflyste ture"
     help:
       title: For sent aflyst
-      body: Andelen af de bestilte ture, der blev aflyst for sent. En aflysning er for sent, når den kommer {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Varslet regnes fra tidspunktet for aflysningen, også når den kom en tidligere dag. Kørselskontoret har endnu ikke bekræftet, at det er reglen i kontrakten. Andelen er af alle bestilte ture, ligesom de aflyste ture, så de to tal kan læses mod hinanden. En lavere andel er bedre. Har ingen af periodens aflysninger et varsel, viser feltet "–".
+      body: Andelen af de bestilte ture, der blev aflyst for sent. En aflysning er for sent, når den kommer {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Varslet regnes fra tidspunktet for aflysningen, også når den kom en tidligere dag. Andelen er af alle bestilte ture, ligesom de aflyste ture, så de to tal kan læses mod hinanden. En lavere andel er bedre. Har ingen af periodens aflysninger et varsel, viser feltet "–".
+  no_shows:
+    label: Ture uden fremmøde
+    note: Bilen kom, borgeren var der ikke
+    help:
+      title: Ture uden fremmøde
+      body: De ture, hvor bilen kom, men borgeren ikke var der. En tur tæller med, når aflysningen har kategorien "NoShow" og er for sent, dvs. {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Turene er derfor en del af "For sent aflyst". Ture med kategorien "Afbud ved dør" tæller ikke med. Færre ture er bedre.
   runs:
     label: Vognløb
     note: Vognløb, der ikke er aflyst

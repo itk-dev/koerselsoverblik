@@ -10,6 +10,7 @@ use App\Report\CancellationCauseCountDto;
 use App\Report\DateRangeDto;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -23,6 +24,12 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 class CancellationDayTotalsRepository extends ServiceEntityRepository
 {
+    /**
+     * The category that a channel of the extract gives to a cancellation when the citizen was not
+     * there.
+     */
+    public const string NO_SHOW_CATEGORY = 'NoShow';
+
     /**
      * @param int $noticeMinutes the value of APP_CANCELLATION_NOTICE_MINUTES
      */
@@ -80,6 +87,49 @@ class CancellationDayTotalsRepository extends ServiceEntityRepository
     }
 
     /**
+     * Gives the no-shows in the range: the late cancellations with the category NO_SHOW. Thus the
+     * no-shows are a part of the trips that were cancelled too late. See "No-shows" in
+     * docs/architecture.md.
+     *
+     * @param ?int $supplierId the id of a supplier, or null for all suppliers
+     *
+     * @throws OtherSettingException if a row was built with another notice limit
+     */
+    public function sumNoShows(DateRangeDto $range, ?int $supplierId = null): int
+    {
+        /** @var array{noShows: int|string|null, otherNotice: int|string|null} $row */
+        $row = $this->noShowQuery($range, $supplierId)->getQuery()->getSingleResult();
+
+        return $this->noShowsOf($row);
+    }
+
+    /**
+     * Gives the no-shows of each month in the range. A month with no no-shows has no item.
+     *
+     * @param ?int $supplierId the id of a supplier, or null for all suppliers
+     *
+     * @return array<string, int> keyed by the month as YYYY-MM, as MonthDto::query()
+     *
+     * @throws OtherSettingException if a row was built with another notice limit
+     */
+    public function sumNoShowsByMonth(DateRangeDto $range, ?int $supplierId = null): array
+    {
+        /** @var list<array{noShows: int|string|null, otherNotice: int|string|null, month: string}> $rows */
+        $rows = $this->noShowQuery($range, $supplierId)
+            ->addSelect(MonthKey::of('totals.serviceDate').' AS month')
+            ->groupBy('month')
+            ->getQuery()
+            ->getArrayResult();
+
+        $sums = [];
+        foreach ($rows as $row) {
+            $sums[$row['month']] = $this->noShowsOf($row);
+        }
+
+        return $sums;
+    }
+
+    /**
      * Deletes the rows in the range.
      */
     public function deleteInRange(ImportRangeDto $range): void
@@ -99,5 +149,42 @@ class CancellationDayTotalsRepository extends ServiceEntityRepository
     public function deleteAll(): void
     {
         $this->createQueryBuilder('totals')->delete()->getQuery()->execute();
+    }
+
+    /**
+     * The query also counts the rows with another notice limit, so that the check needs no extra
+     * query.
+     */
+    private function noShowQuery(DateRangeDto $range, ?int $supplierId): QueryBuilder
+    {
+        $builder = $this->createQueryBuilder('totals')
+            ->select(
+                'SUM(totals.cancelledLateTrips) AS noShows',
+                'SUM(CASE WHEN totals.noticeMinutes = :notice THEN 0 ELSE 1 END) AS otherNotice',
+            )
+            ->where('totals.serviceDate BETWEEN :first AND :last')
+            ->andWhere('totals.category = :category')
+            ->setParameter('first', $range->firstDate, Types::DATE_IMMUTABLE)
+            ->setParameter('last', $range->lastDate, Types::DATE_IMMUTABLE)
+            ->setParameter('notice', $this->noticeMinutes)
+            ->setParameter('category', self::NO_SHOW_CATEGORY);
+
+        return $this->countedRoutes->apply($builder, 'totals.route', $supplierId);
+    }
+
+    /**
+     * MariaDB can give a sum as text, and a sum of no rows is null.
+     *
+     * @param array{noShows: int|string|null, otherNotice: int|string|null} $row
+     *
+     * @throws OtherSettingException if a row was built with another notice limit
+     */
+    private function noShowsOf(array $row): int
+    {
+        if (0 !== (int) $row['otherNotice']) {
+            throw new OtherSettingException(OtherSettingException::NOTICE, $this->noticeMinutes);
+        }
+
+        return (int) $row['noShows'];
     }
 }

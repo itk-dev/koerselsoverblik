@@ -64,7 +64,7 @@ feature that has an issue or an issue text.
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
 | Show the driver changes | Blocked | – | The rule for the fixed driver of a route ("Driver changes" in [Open decisions](../architecture.md#open-decisions)) | – |
-| Show the no-shows for each supplier | Blocked | – | The rule for a no-show ("No-shows" in [Open decisions](../architecture.md#open-decisions)) | – |
+| Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
 
 ### Activity page
 
@@ -72,7 +72,7 @@ feature that has an issue or an issue text.
 | --- | --- | --- | --- | --- |
 | Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 | Show the notice of the cancellations in bands | Blocked | – | The bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-| Show the no-shows | Blocked | – | The rule for a no-show ("No-shows" in [Open decisions](../architecture.md#open-decisions)) | – |
+| Show the no-shows | In progress | [#197](https://github.com/itk-dev/koerselsoverblik/issues/197) | – | [activity-no-shows.md](activity-no-shows.md) |
 
 ### Management page
 

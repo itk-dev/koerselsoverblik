@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#197](https://github.com/itk-dev/koerselsoverblik/issues/197)
+  Show the no-shows on the activity page. The new tile "Ture uden fremmøde" counts the trips that
+  were cancelled too late with the category `NoShow`. Thus the no-shows are a part of "For sent
+  aflyst". The tile reads the existing cause totals, so no migration and no build are necessary.
+  The help texts of the two tiles do not tell that the transport office has not confirmed the
+  rule. The open decisions in `docs/architecture.md` keep the questions.
 - [#195](https://github.com/itk-dev/koerselsoverblik/issues/195)
   Use the colours of the prototype in the charts and the sparklines. The completed trips on the
   activity page are `blue-500`, and the cancellations in time are `coral-300`. A sparkline with no

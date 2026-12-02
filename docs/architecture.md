@@ -1096,8 +1096,9 @@ the period and the comparison (see "Periods" above). `PunctualityPageBuilder` ca
 selected period, the comparison period and the 12 months up to the period, for the sparklines
 and the charts. `PunctualityPageDto` gives the change of each measure from the comparison
 period. The page does not show the driver changes and the no-shows of the prototype. The copy of
-a row keeps their columns, but the rules are open (see "Driver changes" and "No-shows" in
-[open decisions](#open-decisions)).
+a row keeps their columns. The rule for the driver changes is open (see "Driver changes" in
+[open decisions](#open-decisions)). The no-shows have a temporary rule, which the activity page
+uses (see "No-shows").
 
 The figures do not include the routes of an ignored sub-agreement (see "Data model"). The page
 does not name the ignored sub-agreements. A list of many references made the page difficult to
@@ -1304,7 +1305,20 @@ sub-agreements.
 - The first row of tiles has the volume, and the second row the cancellations.
 - A period with no trips has no data. The tiles then show "–" and have no note.
 - A change of a count has no tone, because more volume is not better or worse. A lower share of
-  cancelled trips is better.
+  cancelled trips is better. Fewer no-shows are better.
+- The tile "Ture uden fremmøde" (#197) shows the no-shows: the trips that were cancelled too late
+  with the category `NoShow` (`CancellationDayTotalsRepository::NO_SHOW_CATEGORY`). See
+  "No-shows" in [open decisions](#open-decisions).
+  - The no-shows are a part of the late cancellations, so the tile is never more than the late
+    cancellations of the same period. A `NoShow` that is cancelled in time, or with no time of
+    the cancellation, is not counted.
+  - `ActivityPageBuilder` reads them from the cause totals with
+    `CancellationDayTotalsRepository::sumNoShowsByMonth()` and `sumNoShows()`, by the same rule
+    for the months as the other totals. Thus the tile needs no extra column.
+  - The category column has the collation `utf8mb4_bin`, so only the value `NoShow` with these
+    capital letters counts.
+  - A period with no trips shows "–", as the other count tiles, also if the cause totals have
+    rows. A row of the cause totals with another notice limit asks for a build.
 - A comparison period that starts before the data gives no change of a count. The share is still
   compared, as on the overview.
 - The route runs come from the counter `notCancelledRuns` of `RouteDayTotals`: the runs that are
@@ -1363,12 +1377,13 @@ sub-agreements.
     "Driver app" and "driver app" are two rows.
 - The panel has two tables, one for the channels and one for the categories, as the prototype.
   One table that combines the channel and the category is longer, so #186 did not use it.
-- The page does not show where and when the cancellations come, and the no-shows of the
-  prototype. See the open decisions "Cancellation places", "Cancellation notice" and "No-shows".
+- The page does not show where and when the cancellations come. See the open decisions
+  "Cancellation places" and "Cancellation notice".
 
 **Cost:** a request runs the query of the 12 months, one `sum()` for each period that is not a
-month of the history, the sum of each route, the routes with their suppliers, the sum of each
-cancellation cause, and the counted routes of each sum.
+month of the history, the no-shows of the 12 months, one `sumNoShows()` for each period that is
+not a month of the history, the sum of each route, the routes with their suppliers, the sum of
+each cancellation cause, and the counted routes of each sum.
 
 ## Security
 
@@ -1751,16 +1766,16 @@ coverage gate and mutation testing on the production code.
   count: as no change, or as a case of its own? The application never shows a driver id. The
   product owner in the transport office answers before the punctuality page can show the driver
   changes.
-- **No-shows.** The prototype shows, for each supplier, the trips where the car came but the
+- **No-shows (temporary rule).** The prototype shows the trips where the car came but the
   citizen was not there. The copy of a row keeps the type of a cancellation (#177), and the
-  import reads the category (#186). The category `NoShow` comes from the driver app, the office portal and the institution
-  portal. The type `Passenger did not show up` comes from the driver app, and it also has the
-  category `Afbud ved dør`. Is a no-show the category `NoShow`, the type
-  `Passenger did not show up`, or both? A driver registers a no-show at the door, near or after
-  the planned time. Is a cancellation after the planned time a no-show, "too late", or a group of
-  its own (see "Cancellation notice")? The panel of #186 shows the category `NoShow` as one
-  category of many, but it does not call it a no-show. The product owner in the transport office
-  answers before the pages can show the no-shows.
+  import reads the category (#186). The category `NoShow` comes from the driver app, the office
+  portal and the institution portal. The type `Passenger did not show up` comes from the driver
+  app, and it also has the category `Afbud ved dør`.
+  - The rule for now (#197): a no-show is a trip that was cancelled too late with the category
+    `NoShow`. The type is not a part of the rule. A no-show stays a part of "For sent aflyst",
+    and is not a group of its own. The activity page shows the no-shows with this rule.
+  - Open: the product owner in the transport office must confirm the rule. Is a cancellation with
+    the category `Afbud ved dør` also a no-show? Is a `NoShow` with a long notice a no-show?
 - **Cancellation notice.** The application calculates the notice of a cancellation itself (#185):
   - The notice is from the date and the time of the cancellation (`aflysningstidspunkt`) to the
     date and the planned departure of the stop. A cancellation after the planned time has a

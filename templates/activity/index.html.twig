@@ -110,6 +110,25 @@
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
+        {# The no-shows are a part of the late cancellations. Fewer no-shows are better. #}
+        {% set no_shows = page.noShows %}
+        <twig:Tile
+            :label="'activity.no_shows.label'|trans"
+            :value="no_shows.current is null ? '–' : no_shows.current|number_format"
+            :change="no_shows.change is null ? null : no_shows.change|signed_number"
+            :changeTone="trend_tone(no_shows.change, false)"
+            :changeIcon="trend_icon(no_shows.change)"
+            :spark="no_shows.history"
+            sparkClass="series-coral"
+            :note="no_shows.current is null ? null : 'activity.no_shows.note'|trans"
+            test="no-shows"
+        >
+            <twig:block name="help">
+                <twig:HelpPopover id="help-no-shows" :title="'activity.no_shows.help.title'|trans">
+                    <p>{{ 'activity.no_shows.help.body'|trans({minutes: notice_minutes}) }}</p>
+                </twig:HelpPopover>
+            </twig:block>
+        </twig:Tile>
     </div>
 
     {# One colour for each status, the same in the bar and in the columns. A cancelled trip with

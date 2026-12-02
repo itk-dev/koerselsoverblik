@@ -98,9 +98,34 @@ final class ActivityPageDtoTest extends TestCase
     }
 
     /**
-     * The selected period is the last month of the history. The month before it has no data.
+     * The no-shows come from the totals of the causes. They have the change from the comparison
+     * period and the history of the months, as the other counts.
      */
-    private static function page(DayTotalsDto $selected, ?DayTotalsDto $comparison, bool $comparisonIsPartial = false): ActivityPageDto
+    public function testNoShowsHaveTheChangeAndTheHistory(): void
+    {
+        $page = self::page(self::totals(10, 6, 3, 1, 4), self::totals(8, 7, 2, 0, 5), noShows: [0, 3], selectedNoShows: 1, comparisonNoShows: 3);
+
+        self::assertEquals(new CountTrendDto(1, -2, [null, 3.0]), $page->noShows());
+        self::assertSame([null, 3.0], $page->noShows()->history);
+    }
+
+    /**
+     * A period with no trips has no no-shows, also when the totals of the causes have a value. A
+     * comparison period that starts before the data gives no change.
+     */
+    public function testNoShowsFollowTheRulesOfTheCounts(): void
+    {
+        self::assertEquals(new CountTrendDto(null, null, [null, 3.0]), self::page(DayTotalsDto::empty(), self::totals(8, 7, 2, 0, 5), noShows: [2, 3], selectedNoShows: 0, comparisonNoShows: 3)->noShows());
+        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4), null, selectedNoShows: 1)->noShows()->change);
+        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4), self::totals(8, 7, 2, 0, 5), comparisonIsPartial: true, selectedNoShows: 1, comparisonNoShows: 3)->noShows()->change);
+    }
+
+    /**
+     * The selected period is the last month of the history. The month before it has no data.
+     *
+     * @param non-empty-list<int> $noShows the no-shows of each month
+     */
+    private static function page(DayTotalsDto $selected, ?DayTotalsDto $comparison, bool $comparisonIsPartial = false, array $noShows = [0, 0], int $selectedNoShows = 0, ?int $comparisonNoShows = null): ActivityPageDto
     {
         return new ActivityPageDto(
             [MonthDto::of(new \DateTimeImmutable('2025-12-01')), MonthDto::of(new \DateTimeImmutable('2026-01-01'))],
@@ -108,6 +133,9 @@ final class ActivityPageDtoTest extends TestCase
             $selected,
             $comparison,
             $comparisonIsPartial,
+            $noShows,
+            $selectedNoShows,
+            $comparisonNoShows,
         );
     }
 
