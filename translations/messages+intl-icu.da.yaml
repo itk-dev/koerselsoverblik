@@ -300,6 +300,7 @@ activity:
     category_head: Årsag
     cancelled: Aflysninger
     share: Andel
+    late: Heraf for sent
     no_channel: Ukendt
     no_category: Ingen kategori
     channel:
@@ -308,7 +309,7 @@ activity:
       office_portal: Kørselskontorets portal
       institution_portal: Institutionsportal
       system: System
-    source: "Kilde: kørselsdata. En aflyst tur tæller én gang, ved afhentningen. Kanal og årsag er udtrækkets egne værdier."
+    source: 'Kilde: kørselsdata. En aflyst tur tæller én gang, ved afhentningen. Kanal og årsag er udtrækkets egne værdier. "Heraf for sent" er aflysningerne med {minutes} minutters varsel eller mindre, som i "For sent aflyst".'
   sub_agreements:
     title: Ture pr. delaftale
     subtitle: De bestilte ture i perioden fordelt på delaftaler. Flest ture først.

@@ -12,6 +12,7 @@ use App\Report\CancellationCauseCalculator;
 use App\Report\CancellationCauseRowDto;
 use App\Report\CancellationCausesDto;
 use App\Report\DateRangeDto;
+use App\Repository\OtherSettingException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -140,6 +141,74 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
         self::assertSame([['Driver app', 1, 100.0]], self::rows($this->calculate()->channels));
     }
 
+    /**
+     * Each row has the sum of its late cancellations, also a row with none. A row with only
+     * cancellations with no notice has 0, because other rows of the period have a notice.
+     */
+    public function testLateCancellationsOfEachRow(): void
+    {
+        $first = $this->route('A');
+        $second = $this->route('B');
+        $this->totals($first, '2026-01-05', 'Driver app', 'NoShow', 4, 1, 2);
+        $this->totals($second, '2026-01-06', 'Driver app', 'Sick', 2, 0, 1);
+        $this->totals($first, '2026-01-05', 'System', 'NoShow', 3, 3, 0);
+        $this->totals($first, '2026-01-05', 'Office portal', null, 1);
+
+        $causes = $this->calculate();
+
+        self::assertSame(
+            [['Driver app', 6, 3], ['System', 3, 0], ['Office portal', 1, 0]],
+            array_map(static fn (CancellationCauseRowDto $row): array => [$row->value, $row->cancelledTrips, $row->cancelledLateTrips], $causes->channels),
+        );
+        self::assertSame(
+            [['NoShow', 7, 2], ['Sick', 2, 1], [null, 1, 0]],
+            array_map(static fn (CancellationCauseRowDto $row): array => [$row->value, $row->cancelledTrips, $row->cancelledLateTrips], $causes->categories),
+        );
+    }
+
+    /**
+     * As the tile "For sent aflyst": with no notice in the period, the late cancellations are not
+     * known. A notice in another period does not count.
+     */
+    public function testLateCancellationsAreNotKnownWithNoNoticeInThePeriod(): void
+    {
+        $route = $this->route('A');
+        $this->totals($route, '2026-01-05', 'Driver app', 'NoShow', 2);
+        $this->totals($route, '2026-02-05', 'Driver app', 'NoShow', 2, 1, 1);
+
+        $causes = $this->calculate();
+
+        self::assertSame([null], array_map(static fn (CancellationCauseRowDto $row): ?int => $row->cancelledLateTrips, $causes->channels));
+        self::assertSame([null], array_map(static fn (CancellationCauseRowDto $row): ?int => $row->cancelledLateTrips, $causes->categories));
+    }
+
+    /**
+     * A row that was built with another limit, or before the counters of the notice (-1), asks
+     * for a build of the totals. A row outside the range does not.
+     */
+    public function testRowWithAnotherLimitAsksForABuild(): void
+    {
+        $route = $this->route('A');
+        $this->totals($route, '2026-01-05', 'Driver app', 'NoShow', 2, 1, 1);
+        $this->totals($route, '2026-02-05', 'Driver app', 'NoShow', 2, 1, 1, 30);
+        self::assertCount(1, $this->calculate()->channels);
+
+        foreach ([30, -1] as $noticeMinutes) {
+            $this->totals($route, '2026-01-06', 'System', null, 1, 0, 0, $noticeMinutes);
+            try {
+                $this->calculate();
+                self::fail(\sprintf('A row with the limit %d gave no error.', $noticeMinutes));
+            } catch (OtherSettingException $exception) {
+                self::assertSame(OtherSettingException::NOTICE, $exception->setting);
+                self::assertSame(60, $exception->minutes);
+                self::assertFalse($exception->needsReadOfCopies());
+            }
+            $this->entityManager->createQuery('DELETE FROM '.CancellationDayTotals::class.' totals WHERE totals.noticeMinutes = :notice')
+                ->setParameter('notice', $noticeMinutes)
+                ->execute();
+        }
+    }
+
     public function testRangeWithNoCancelledTripsHasNoRows(): void
     {
         $causes = $this->calculate();
@@ -168,9 +237,12 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
         return $route;
     }
 
-    private function totals(Route $route, string $date, ?string $channel, ?string $category, int $cancelledTrips): void
+    /**
+     * @param int $noticeMinutes the limit of the build. The test environment has 60 minutes.
+     */
+    private function totals(Route $route, string $date, ?string $channel, ?string $category, int $cancelledTrips, int $inTime = 0, int $late = 0, int $noticeMinutes = 60): void
     {
-        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable($date), $channel, $category, $cancelledTrips));
+        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable($date), $channel, $category, $cancelledTrips, $inTime, $late, $noticeMinutes));
     }
 
     /**

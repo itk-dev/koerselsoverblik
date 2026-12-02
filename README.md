@@ -955,7 +955,12 @@ itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-to
 
 Each deploy to staging and production runs this command after the migrations
 (`.woodpecker/stg.yml` and `.woodpecker/prod.yml`). Thus a release that changes the totals needs no
-manual build. Run the command manually after a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`.
+manual build. Run the command manually after a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES` or
+`APP_CANCELLATION_NOTICE_MINUTES`.
+
+The late cancellations of each cancellation cause (#193) need only this build. The migration
+gives the stored totals of the causes the notice limit -1, so the activity page asks for the
+build until the deploy has run it.
 
 Use `--no-debug` also on a local machine. With debug, the build of all dates uses more memory
 than the container has.

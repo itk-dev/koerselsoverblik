@@ -15,6 +15,7 @@ use App\Import\ImportRangeDto;
 use App\Import\Mapping\StopStatus;
 use App\Import\Mapping\StopType;
 use App\Repository\CancellationDayTotalsRepository;
+use App\Repository\StopRowRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -85,6 +86,56 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
     }
 
     /**
+     * The rule of the tile "For sent aflyst" with the limit of 60 minutes in the test
+     * environment: a notice of more than 60 minutes is in time, and a notice of 60 minutes or
+     * less is too late. A cancellation after the planned time is too late. A pickup with no time
+     * of the cancellation counts for neither. Each row keeps the limit.
+     */
+    public function testCancelledTripsInTimeAndTooLate(): void
+    {
+        $route = $this->route('A-01');
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'Driver app', null, '2026-01-05 05:59');
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'Driver app', null, '2026-01-05 06:00');
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'Driver app', null, '2026-01-05 07:10');
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'Driver app', null);
+        $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'System', null, '2026-01-04 18:00');
+
+        self::assertSame(2, $this->builder()->rebuild(self::range('2026-01-05', '2026-01-05')));
+
+        $this->entityManager->clear();
+        $rows = [];
+        foreach ($this->entityManager->getRepository(CancellationDayTotals::class)->findAll() as $row) {
+            $rows[(string) $row->getChannel()] = [$row->getCancelledTrips(), $row->getCancelledInTimeTrips(), $row->getCancelledLateTrips(), $row->getNoticeMinutes()];
+        }
+        ksort($rows);
+        self::assertSame(['Driver app' => [4, 1, 2, 60], 'System' => [1, 1, 0, 60]], $rows);
+    }
+
+    /**
+     * A negative limit makes a cancellation after the planned time count as in time, and -1 is
+     * the limit of the rows from before the counters of the notice. The builder changes no rows.
+     */
+    public function testNegativeLimitIsRefused(): void
+    {
+        $totals = self::getContainer()->get(CancellationDayTotalsRepository::class);
+        $stopRows = self::getContainer()->get(StopRowRepository::class);
+        self::assertInstanceOf(CancellationDayTotalsRepository::class, $totals);
+        self::assertInstanceOf(StopRowRepository::class, $stopRows);
+        $route = $this->route('A-01');
+        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2026-01-05'), 'System', null, 1, 0, 0, 60));
+        $this->entityManager->flush();
+        $builder = new CancellationDayTotalsBuilder($totals, $stopRows, $this->entityManager, -1);
+
+        try {
+            $builder->rebuild(self::range('2026-01-05', '2026-01-05'));
+            self::fail('The builder accepted a negative limit.');
+        } catch (\LogicException $exception) {
+            self::assertSame('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not -1.', $exception->getMessage());
+        }
+        self::assertCount(1, $this->rows());
+    }
+
+    /**
      * A rebuild deletes and builds the rows of its range only. A date with no cancelled trips
      * gets no row.
      */
@@ -92,7 +143,7 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
     {
         $route = $this->route('A-01');
         $this->stop($route, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'System', null);
-        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2026-01-06'), 'System', null, 1));
+        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2026-01-06'), 'System', null, 1, 0, 0, 60));
         $this->entityManager->flush();
 
         self::assertSame(1, $this->builder()->rebuild(self::range('2026-01-05', '2026-01-05')));
@@ -138,8 +189,8 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
     public function testDeleteAllDeletesAllRows(): void
     {
         $route = $this->route('A-01');
-        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2026-01-05'), 'System', null, 1));
-        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2027-06-01'), null, null, 1));
+        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2026-01-05'), 'System', null, 1, 0, 0, 60));
+        $this->entityManager->persist(new CancellationDayTotals($route, new \DateTimeImmutable('2027-06-01'), null, null, 1, 0, 0, 60));
         $this->entityManager->flush();
         $totals = $this->entityManager->getRepository(CancellationDayTotals::class);
         self::assertInstanceOf(CancellationDayTotalsRepository::class, $totals);
@@ -191,8 +242,10 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
 
     /**
      * Stores one stop. The planned time is 07:00 on the date.
+     *
+     * @param ?string $cancelledAt the date and the time of the cancellation, or null for none
      */
-    private function stop(Route $route, string $date, StopType $type, StopStatus $status, ?string $channel, ?string $category): void
+    private function stop(Route $route, string $date, StopType $type, StopStatus $status, ?string $channel, ?string $category, ?string $cancelledAt = null): void
     {
         $serviceDate = new \DateTimeImmutable($date);
         $row = new StopRowDto(
@@ -211,6 +264,7 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
             actualTime: null,
             plannedSolo: null,
             locationName: null,
+            cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt),
             cancellationChannel: $channel,
             cancellationCategory: $category,
         );

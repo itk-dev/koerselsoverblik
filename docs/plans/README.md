@@ -176,3 +176,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Keep the vehicle type, driver type and operator columns of the extract | [#181](https://github.com/itk-dev/koerselsoverblik/issues/181) | [#182](https://github.com/itk-dev/koerselsoverblik/pull/182) |
 | Calculate the late cancellations with a notice limit from the configuration | [#185](https://github.com/itk-dev/koerselsoverblik/issues/185) | [#191](https://github.com/itk-dev/koerselsoverblik/pull/191) |
 | Show who cancels and why on the activity page | [#186](https://github.com/itk-dev/koerselsoverblik/issues/186) | [#192](https://github.com/itk-dev/koerselsoverblik/pull/192) |
+| Show the late cancellations of each cancellation cause | [#193](https://github.com/itk-dev/koerselsoverblik/issues/193) | – |

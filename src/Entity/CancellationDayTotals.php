@@ -24,9 +24,12 @@ class CancellationDayTotals
     private ?int $id = null;
 
     /**
-     * @param ?string $channel        the channel that gave the cancellation, as in the extract, or null if the stop has none
-     * @param ?string $category       the reason of the cancellation, as in the extract, or null if the stop has none
-     * @param int     $cancelledTrips the cancelled pickups
+     * @param ?string $channel              the channel that gave the cancellation, as in the extract, or null if the stop has none
+     * @param ?string $category             the reason of the cancellation, as in the extract, or null if the stop has none
+     * @param int     $cancelledTrips       the cancelled pickups
+     * @param int     $cancelledInTimeTrips the cancelled pickups with a notice of more than the limit
+     * @param int     $cancelledLateTrips   the cancelled pickups with a notice of the limit or less
+     * @param int     $noticeMinutes        the value of APP_CANCELLATION_NOTICE_MINUTES when the counters were built
      */
     public function __construct(
         #[ORM\ManyToOne]
@@ -41,6 +44,12 @@ class CancellationDayTotals
         private ?string $category,
         #[ORM\Column]
         private int $cancelledTrips,
+        #[ORM\Column]
+        private int $cancelledInTimeTrips,
+        #[ORM\Column]
+        private int $cancelledLateTrips,
+        #[ORM\Column]
+        private int $noticeMinutes,
     ) {
     }
 
@@ -72,5 +81,20 @@ class CancellationDayTotals
     public function getCancelledTrips(): int
     {
         return $this->cancelledTrips;
+    }
+
+    public function getCancelledInTimeTrips(): int
+    {
+        return $this->cancelledInTimeTrips;
+    }
+
+    public function getCancelledLateTrips(): int
+    {
+        return $this->cancelledLateTrips;
+    }
+
+    public function getNoticeMinutes(): int
+    {
+        return $this->noticeMinutes;
     }
 }
