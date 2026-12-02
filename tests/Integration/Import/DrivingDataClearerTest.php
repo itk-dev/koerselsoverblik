@@ -17,6 +17,7 @@ use App\Import\ImportRangeDto;
 use App\Import\Mapping\MappingProvider;
 use App\Import\MonthCitizensBuilder;
 use App\Import\StopRowRangeDeleter;
+use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RejectedStopRowRepository;
 use App\Repository\RouteDayTotalsRepository;
@@ -80,7 +81,7 @@ final class DrivingDataClearerTest extends KernelTestCase
         $cleared = $this->clearer()->clear(self::range('2025-12-05'), 'admin@example.com');
 
         self::assertEquals(new ClearedRowsDto(14, 4, 0), $cleared);
-        foreach (['stop_row', 'route_run', 'route_day_totals', 'location_day_totals'] as $table) {
+        foreach (['stop_row', 'route_run', 'route_day_totals', 'location_day_totals', 'cancellation_day_totals'] as $table) {
             self::assertSame(0, $this->countRows($table, '2025-12-05'), $table);
             self::assertGreaterThan(0, $this->countRows($table, '2026-01-05'), $table);
         }
@@ -156,7 +157,7 @@ final class DrivingDataClearerTest extends KernelTestCase
     public function testFailedClearLeavesTheDataAsItWas(): void
     {
         $this->importBaseOn('2026-01-05');
-        $tables = ['stop_row', 'source_row', 'route_run', 'route_day_totals', 'location_day_totals', 'month_citizens', 'import_batch'];
+        $tables = ['stop_row', 'source_row', 'route_run', 'route_day_totals', 'location_day_totals', 'cancellation_day_totals', 'month_citizens', 'import_batch'];
         $before = array_map($this->countRows(...), $tables);
         $this->entityManager->getEventManager()->addEventListener([Events::onFlush], new class {
             public function onFlush(): never
@@ -190,6 +191,8 @@ final class DrivingDataClearerTest extends KernelTestCase
         self::assertInstanceOf(RouteDayTotalsRepository::class, $routeTotals);
         $locationTotals = self::getContainer()->get(LocationDayTotalsRepository::class);
         self::assertInstanceOf(LocationDayTotalsRepository::class, $locationTotals);
+        $cancellationTotals = self::getContainer()->get(CancellationDayTotalsRepository::class);
+        self::assertInstanceOf(CancellationDayTotalsRepository::class, $cancellationTotals);
         $monthCitizens = self::getContainer()->get(MonthCitizensBuilder::class);
         self::assertInstanceOf(MonthCitizensBuilder::class, $monthCitizens);
 
@@ -200,6 +203,7 @@ final class DrivingDataClearerTest extends KernelTestCase
             $rejectedRows,
             $routeTotals,
             $locationTotals,
+            $cancellationTotals,
             $monthCitizens,
             $this->entityManager,
             new Logger('driving_data_audit', [$this->log]),

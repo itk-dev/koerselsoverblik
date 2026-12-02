@@ -136,22 +136,24 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
     }
 
     /**
-     * The preview hides the location name. The code of a late cancellation comes after it, as
-     * "yes" or "no".
+     * The preview hides the location name. The time, the channel and the category of a
+     * cancellation come after it.
      */
     public function testPreviewHidesTheLocationName(): void
     {
         $values = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows[0]->values;
         $values['location_name'] = 'Skole 7';
         $values['cancelled_at'] = new \DateTimeImmutable('2026-01-04 14:05');
+        $values['cancellation_channel'] = 'Office portal';
+        $values['cancellation_category'] = 'Afbestilt tidligt';
         new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($values)]);
 
         $result = $this->validate();
 
         self::assertSame(Command::SUCCESS, $result->getStatusCode(), $result->getDisplay());
         $display = $result->getDisplay();
-        // The time of the cancellation is the last value.
-        self::assertMatchesRegularExpression('/no\s+\(hidden\)\s+2026-01-04 14:05:00\s*$/m', $display);
+        // The category of the cancellation is the last value.
+        self::assertMatchesRegularExpression('/no\s+\(hidden\)\s+2026-01-04 14:05:00\s+Office portal\s+Afbestilt tidligt\s*$/m', $display);
         self::assertStringNotContainsString('Skole 7', $display);
     }
 

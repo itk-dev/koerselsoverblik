@@ -126,6 +126,15 @@ final class ActivityPageTest extends WebTestCase
             self::rows($crawler, 'activity-supplier-row'),
         );
 
+        // The driver app gave the one cancelled trip, with a category.
+        self::assertSame([['Chaufførapp', '1', '100 %']], self::rows($crawler, 'cause-channel-row'));
+        self::assertSame([['Afbud ved dør', '1', '100 %']], self::rows($crawler, 'cause-category-row'));
+        // The panel of the causes comes after the panel of the cancellations.
+        self::assertSame(
+            ['outcome', 'cancellations', 'cancellation-causes', 'sub-agreements', 'activity-suppliers'],
+            $crawler->filter('.panel[data-test]')->each(static fn (Crawler $panel): string => (string) $panel->attr('data-test')),
+        );
+
         // Each tile has a "?".
         self::assertCount(5, $crawler->filter('.tiles [popover]'));
         // Each chart has a hidden data table.
@@ -238,7 +247,83 @@ final class ActivityPageTest extends WebTestCase
         }
         self::assertSame([], self::rows($crawler, 'sub-agreement-row'));
         self::assertSame([], self::rows($crawler, 'activity-supplier-row'));
-        self::assertCount(2, $crawler->filter('[data-test="no-data"]'));
+        self::assertSame([], self::rows($crawler, 'cause-channel-row'));
+        self::assertSame('Ingen data i perioden.', $crawler->filter('[data-test="cancellation-causes"] [data-test="no-data"]')->text());
+        self::assertCount(3, $crawler->filter('[data-test="no-data"]'));
+    }
+
+    /**
+     * The panel shows the channels and the categories of the extract, the most first, with the
+     * share of all cancelled trips. A trip that is cancelled at the pickup and at the drop-off
+     * counts one time. A cancelled trip with no category has its own row.
+     */
+    public function testCancellationCauses(): void
+    {
+        $client = $this->client('viewer');
+        $this->import(new ScenarioLoader()->load(self::SCENARIOS.'/cancellation_causes.yaml')->rows);
+
+        $crawler = $client->request('GET', '/activity');
+
+        self::assertSame('4 aflyste ture', $crawler->filter('[data-test="cancelled"] .tile__note')->text());
+        self::assertSame([['Chaufførapp', '3', '75 %'], ['Institutionsportal', '1', '25 %']], self::rows($crawler, 'cause-channel-row'));
+        self::assertSame(
+            [['NoShow', '2', '50 %'], ['Afbestilt tidligt', '1', '25 %'], ['Ingen kategori', '1', '25 %']],
+            self::rows($crawler, 'cause-category-row'),
+        );
+        self::assertSame(
+            ['Aflyst af', 'Aflysninger', 'Andel', 'Årsag', 'Aflysninger', 'Andel'],
+            $crawler->filter('[data-test="cancellation-causes"] thead th')->each(static fn (Crawler $cell): string => $cell->text()),
+        );
+    }
+
+    /**
+     * A channel that is not in the list shows its value. A cancelled trip with no channel shows
+     * as "Ukendt".
+     */
+    public function testChannelThatIsNotInTheListShowsItsValue(): void
+    {
+        $client = $this->client('viewer');
+        $rows = new ScenarioLoader()->load(self::SCENARIOS.'/cancellation_causes.yaml')->rows;
+        $this->import(array_map(static fn (ExtractRow $row): ExtractRow => match ($row->values['person_id']) {
+            'P-002' => new ExtractRow(['cancellation_channel' => 'Telefon'] + $row->values, $row->rowId, $row->raw, $row->kept),
+            'P-004' => new ExtractRow(['cancellation_channel' => null] + $row->values, $row->rowId, $row->raw, $row->kept),
+            default => $row,
+        }, $rows));
+
+        $crawler = $client->request('GET', '/activity');
+
+        self::assertSame(
+            [['Chaufførapp', '2', '50 %'], ['Telefon', '1', '25 %'], ['Ukendt', '1', '25 %']],
+            self::rows($crawler, 'cause-channel-row'),
+        );
+    }
+
+    /**
+     * The supplier filter and the ignored sub-agreements apply to the panel. The routes of the
+     * scenario are in the sub-agreement "R".
+     */
+    public function testCancellationCausesFollowTheFilters(): void
+    {
+        $client = $this->client('viewer');
+        $this->import(new ScenarioLoader()->load(self::SCENARIOS.'/cancellation_causes.yaml')->rows);
+        $supplier = $this->supplier('Vognmand A');
+        $entityManager = $this->entityManager();
+        $subAgreement = $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'R']);
+        self::assertInstanceOf(SubAgreement::class, $subAgreement);
+        $subAgreement->setSupplier($supplier);
+        $entityManager->flush();
+
+        self::assertCount(2, self::rows($client->request('GET', '/activity?s='.$supplier->getId()), 'cause-channel-row'));
+        self::assertSame([], self::rows($client->request('GET', '/activity?s='.$this->supplier('Vognmand B')->getId()), 'cause-channel-row'));
+
+        // The client boots a new kernel for each request, so the sub-agreement is read again.
+        $entityManager = $this->entityManager();
+        $subAgreement = $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'R']);
+        self::assertInstanceOf(SubAgreement::class, $subAgreement);
+        $subAgreement->setIgnored(true);
+        $entityManager->flush();
+
+        self::assertSame([], self::rows($client->request('GET', '/activity'), 'cause-channel-row'));
     }
 
     /**
@@ -323,6 +408,16 @@ final class ActivityPageTest extends WebTestCase
                 $rows,
             );
         }
+        $this->import($rows);
+    }
+
+    /**
+     * Imports the rows for 5 January 2026 through the default mapping.
+     *
+     * @param list<ExtractRow> $rows
+     */
+    private function import(array $rows): void
+    {
         $path = sys_get_temp_dir().'/'.uniqid('extract_', true).'.xlsx';
         $provider = self::getContainer()->get(MappingProvider::class);
         self::assertInstanceOf(MappingProvider::class, $provider);

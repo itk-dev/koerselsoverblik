@@ -90,12 +90,14 @@ routes:
           km: 3.0
           min: 7
         # P-006 cancels 30 minutes before the pickup, so the cancellation
-        # is too late.
+        # is too late. The driver gives the cancellation, with a category.
         - person: P-006
           type: pickup
           status: cancelled
           planned: "24:05"
           cancelled_at: "2026-01-05 23:35"
+          channel: Driver app
+          category: Afbud ved dør
           passengers_after: 2
           location: Skole B
         - person: P-004
@@ -111,6 +113,8 @@ routes:
           status: cancelled
           planned: "24:25"
           cancelled_at: "2026-01-05 23:35"
+          channel: Driver app
+          category: Afbud ved dør
           passengers_after: 1
           location: Skole B
         - person: P-005

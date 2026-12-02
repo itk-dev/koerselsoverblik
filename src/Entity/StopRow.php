@@ -89,6 +89,21 @@ class StopRow
     #[ORM\Column(nullable: true)]
     private ?int $cancellationNoticeSeconds;
 
+    /**
+     * The channel that gave the cancellation, as in the extract. The figures read it only for a
+     * cancelled stop. The binary collation makes SQL group the values as PHP compares them: by the
+     * bytes, so "Driver app" and "driver app" are two values.
+     */
+    #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
+    private ?string $cancellationChannel;
+
+    /**
+     * The reason of the cancellation, as in the extract. The list of reasons is not fixed. The
+     * collation is binary, as for the channel.
+     */
+    #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
+    private ?string $cancellationCategory;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $personId;
 
@@ -126,6 +141,8 @@ class StopRow
         $this->plannedSolo = $row->plannedSolo;
         $this->locationName = $row->locationName;
         $this->cancellationNoticeSeconds = $row->cancellationNoticeSeconds;
+        $this->cancellationChannel = $row->cancellationChannel;
+        $this->cancellationCategory = $row->cancellationCategory;
         $this->personId = $row->personId;
         $this->sourceRow = new SourceRow($row->sourceValues);
     }
@@ -218,6 +235,16 @@ class StopRow
     public function getCancellationNoticeSeconds(): ?int
     {
         return $this->cancellationNoticeSeconds;
+    }
+
+    public function getCancellationChannel(): ?string
+    {
+        return $this->cancellationChannel;
+    }
+
+    public function getCancellationCategory(): ?string
+    {
+        return $this->cancellationCategory;
     }
 
     public function getPersonId(): ?string

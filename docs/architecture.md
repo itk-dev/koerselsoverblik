@@ -161,7 +161,7 @@ flowchart TB
         parser["StopRowParser"]
         replacer["StopRowReplacer<br/>StopRowRangeDeleter"]
         builder["RouteBuilder"]
-        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder"]
+        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder"]
         clearer["DrivingDataClearer"]
     end
 
@@ -292,6 +292,8 @@ erDiagram
         bool planned_solo
         string location_name "the institution, never shown with person_id"
         int cancellation_notice_seconds "planned_time minus the time of the cancellation, null = not known"
+        string cancellation_channel "who cancelled, as in the extract"
+        string cancellation_category "why, as in the extract"
         string person_id "from the extract (ADR 004)"
         int source_row_id FK "unique, the copy of the row (ADR 006)"
         int import_batch_id FK
@@ -380,6 +382,7 @@ erDiagram
 | `RouteRun` | Derived: one route run with its first pickup and its last drop-off, each with the planned time, the actual time and the delay, and the peak passengers. A later feature adds the distances and the durations. See [open decisions](#open-decisions) |
 | `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance and the notice limit of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
 
@@ -405,18 +408,20 @@ the request can become old when the flag changes. With all suppliers, the list h
 routes. This is sufficient for some hundreds of routes. Check it again if the routes become
 thousands.
 
-**Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals` and `LocationDayTotals`
-are rebuilt from `StopRow` for the dates an import touched, and `MonthCitizens` for the full
-months of those dates. The derived tables hold no information that can't be recalculated.
+**Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals`, `LocationDayTotals`
+and `CancellationDayTotals` are rebuilt from `StopRow` for the dates an import touched, and
+`MonthCitizens` for the full months of those dates. The derived tables hold no information that
+can't be recalculated.
 
 - A change of the supplier or the ignored flag of a sub-agreement needs no rebuild of
-  `RouteDayTotals` and `LocationDayTotals`, because the queries apply them with
-  `CountedRouteFilter`.
+  `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`, because the queries apply
+  them with `CountedRouteFilter`.
+- No setting changes the counts of `CancellationDayTotals`, so its rows store no setting.
 - The counts on time of `RouteDayTotals` and `LocationDayTotals` depend on
   `APP_PUNCTUALITY_TOLERANCE_MINUTES`, and the cancellations in time and too late of
   `RouteDayTotals` depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores the settings of
   its build. A sum fails with `OtherSettingException` if a row has another value of a setting.
-  Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the three derived
+  Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the four derived
   tables of the figures again in one transaction.
 - The totals that were built before the stop rows had a notice have the limit
   `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
@@ -497,6 +502,7 @@ sequenceDiagram
     C->>A: rebuild(range)
     A->>DB: replace RouteDayTotals rows in the range
     C->>DB: replace LocationDayTotals rows in the range
+    C->>DB: replace CancellationDayTotals rows in the range
     C->>DB: replace MonthCitizens rows of the months of the range
     C->>DB: update ImportBatch counts, commit
     C->>C: delete the file
@@ -651,6 +657,8 @@ permitted, for example "7 of 80 runs".
 | `planned_solo` | `kørselstype` | text code | Two codes: solo and shared. |
 | `location_name` | `Placename` | text | The institution of a trip. Empty in the reference extract. Never shown with a person id, or written to a log or to the output of a command. |
 | `cancelled_at` | `aflysningstidspunkt` | Excel date and time | The date and the time of the cancellation. Empty when the stop is not cancelled. The import calculates the notice from it (see [Times](#times)). Optional. |
+| `cancellation_channel` | `afbestillingskanal` | text | Who gave the cancellation, for example `Driver app`. Empty when the stop is not cancelled. Optional. |
+| `cancellation_category` | `aflysningskategori` | text | Why the trip was cancelled. The list of categories is not fixed, and the institution portal often gives no category. Optional. |
 
 **Why the planned time comes from `PlannedDeparture`:** the planning system has a planned arrival
 (`PlannedArrival`) and a planned departure (`PlannedDeparture`) for each stop. The current report
@@ -675,10 +683,8 @@ report first. The kept columns are:
   fixed limit of 60 minutes. The application does not use them. They are in the copy, so that
   the notice of the report and the notice of the application can be compared (see "Cancellation
   notice" in [open decisions](#open-decisions))
-- the channel (`afbestillingskanal`), the type (`aflysningstype`) and the category
-  (`aflysningskategori`) of a cancellation. They are empty when the stop is not cancelled. The type
-  follows from the channel. The list of categories is not fixed, and the institution portal often
-  gives no category
+- the type of a cancellation (`aflysningstype`). It is empty when the stop is not cancelled, and
+  it follows from the channel
 - `chauffør`, the id of the driver of the route in the planning system. It is personal data about
   the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never show it, or write it to
   a log or to the output of a command. The mapping names it in `hidden_columns`, so the detail
@@ -822,6 +828,10 @@ would only delete data. The batch has no user. The command does not delete the f
    - `LocationDayTotalsBuilder` then replaces the `LocationDayTotals` rows for the range, one per
      location, route and date. `StopRowRepository::countLocationDayTotals()` counts the
      completed pickups and drop-offs with a delay and a location name. It also counts all routes.
+   - `CancellationDayTotalsBuilder` then replaces the `CancellationDayTotals` rows for the range,
+     one per route, date, channel and category. `StopRowRepository::countCancellationDayTotals()`
+     counts the cancelled pickups, as the cancelled trips of `countDayTotals()`. Thus a trip that
+     is cancelled at the pickup and at the drop-off counts one time. It also counts all routes.
    - `MonthCitizensBuilder` then replaces the `MonthCitizens` rows of the full months of the
      range: from the first day of the month of the first date to the last day of the month of the
      last date. It counts each month with `StopRowRepository::countCitizensByMonth()`, for all
@@ -915,7 +925,8 @@ wrong upload.
      `SourceRow` copies. A rejected row with no date belongs to the range when the whole range of
      its batch is in the range, as for an import. The page clears one date, so such a row of a
      batch of more than one date needs the command.
-   - It deletes the `RouteRun`, `RouteDayTotals` and `LocationDayTotals` rows of the date.
+   - It deletes the `RouteRun`, `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`
+     rows of the date.
    - `MonthCitizensBuilder` builds the `MonthCitizens` rows of the month again.
 4. After the commit, the clearer writes who cleared which range, and the deleted counts, to the
    `driving_data_audit` log channel. The channel has its own file, so the error threshold of the
@@ -1321,13 +1332,36 @@ sub-agreements.
     cancelled trips, the late cancellations and their share, the route runs, and the completed
     trips for each run. The order is as in the supplier table of the overview. This table always
     shows all suppliers.
-- The page does not show where and when the cancellations come, who cancels, and the no-shows of
-  the prototype. See the open decisions "Cancellation places", "Cancellation notice" and
-  "No-shows", and #186.
+- The panel "Hvem aflyser, og hvorfor?" shows who cancels and why (#186).
+  `CancellationCauseCalculator` reads one sum of each channel and category with
+  `CancellationDayTotalsRepository::sumOfEachCause()`, and adds it into two tables:
+  - the cancelled trips of each channel, and of each category
+  - the share of all cancelled trips of the period. The panel counts the trips as the tiles do,
+    so the counts of each table add up to the cancelled trips of the tile
+  - the most cancelled trips first. On the same number, the bytes of the value decide, and no
+    value is last
+  - the supplier filter applies, and the routes of an ignored sub-agreement are not counted
+  - a period with no cancelled trips shows "Ingen data i perioden."
+- The panel shows the values of the extract, and puts no channels into groups. See
+  "Cancellation cause" in [open decisions](#open-decisions).
+  - `CancellationChannel` has the fixed list of channels, and gives each one a Danish label.
+  - A channel that is not in the list shows its value. A cancelled trip with no channel shows
+    as "Ukendt".
+  - A category always shows its value, because the list is not fixed. A cancelled trip with no
+    category shows as "Ingen kategori".
+  - The channel and the category columns of `stop_row` and `cancellation_day_totals` have the
+    collation `utf8mb4_bin`. Thus SQL groups the values by the bytes, as PHP compares them, and
+    "Driver app" and "driver app" are two rows.
+- The panel has two tables, one for the channels and one for the categories, as the prototype.
+  One table that combines the channel and the category is longer, so #186 did not use it. The
+  tables have no column "Heraf for sent" yet. A later issue can add it with the notice limit of
+  #185.
+- The page does not show where and when the cancellations come, and the no-shows of the
+  prototype. See the open decisions "Cancellation places", "Cancellation notice" and "No-shows".
 
 **Cost:** a request runs the query of the 12 months, one `sum()` for each period that is not a
-month of the history, the sum of each route, the routes with their suppliers, and the counted
-routes of each sum.
+month of the history, the sum of each route, the routes with their suppliers, the sum of each
+cancellation cause, and the counted routes of each sum.
 
 ## Security
 
@@ -1703,8 +1737,8 @@ coverage gate and mutation testing on the production code.
   product owner in the transport office answers before the punctuality page can show the driver
   changes.
 - **No-shows.** The prototype shows, for each supplier, the trips where the car came but the
-  citizen was not there. The copy of a row keeps the type and the category of a cancellation
-  (#177). The category `NoShow` comes from the driver app, the office portal and the institution
+  citizen was not there. The copy of a row keeps the type of a cancellation (#177), and the
+  import reads the category (#186). The category `NoShow` comes from the driver app, the office portal and the institution
   portal. The type `Passenger did not show up` comes from the driver app, and it also has the
   category `Afbud ved dør`. Is a no-show the category `NoShow`, the type
   `Passenger did not show up`, or both? A driver registers a no-show at the door, near or after
@@ -1748,13 +1782,23 @@ coverage gate and mutation testing on the production code.
 
   The product owner in the transport office answers before the activity page can show where the
   cancellations come.
-- **Cancellation cause.** The prototype shows who cancelled a trip (for example the citizen, the
-  institution, the transport office or the supplier), and why. The copy of a row keeps the
-  channel, the type and the category of a cancellation (#177). The channels are `Passenger app`,
-  `Driver app`, `Office portal`, `Institution portal` and `System`. The map from the channels to
-  the groups of the prototype is not known. Decided in #186: the page shows the original
-  channels and categories, not the groups. #186 changes this entry into a description of the
-  rule.
+- **Cancellation cause (answered).** The prototype puts the channels of a cancellation into
+  groups, for example the citizen, the institution, the transport office and the supplier. The
+  map from the channels to the groups is not known. Thus the activity page shows the values of
+  the extract, with no groups (#186):
+  - The channel (`afbestillingskanal`) tells who cancels. The list is fixed: `Passenger app`,
+    `Driver app`, `Office portal`, `Institution portal` and `System`. Each channel has a Danish
+    label. A channel that is not in the list shows its value.
+  - The category (`aflysningskategori`) tells why. The list is not fixed, so the page shows the
+    value.
+  - The type (`aflysningstype`) follows from the channel, so it stays in the copy only.
+
+  See [Activity](#activity). A later issue can put the channels into groups, if the transport
+  office gives the map. Open: is the category a fixed list in the planning system? The report
+  reads it from the category of the cancellation, not from its comment, and the report does not
+  export the comment. If a user can type the category as free text, it can hold personal data,
+  and the page must not show it as it is. The product owner in the transport office answers
+  before go-live.
 - **Number of vehicles.** "Biler" on the management page shows the number of vehicles that drive
   each day, for each supplier. The sources are `vogn`, `vogntype`, `chauffør`, `chaufførtype` and
   `operatør` (#177, #181):

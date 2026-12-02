@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Report\ActivityPageBuilder;
 use App\Report\ActivityTableCalculator;
+use App\Report\CancellationCauseCalculator;
 use App\Report\PeriodSelector;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -33,6 +34,7 @@ final class ActivityController extends AbstractController
         Request $request,
         ActivityPageBuilder $builder,
         ActivityTableCalculator $tables,
+        CancellationCauseCalculator $causes,
         PeriodSelector $periods,
         #[Autowire(param: 'app.cancellation_notice_minutes')]
         int $noticeMinutes,
@@ -54,6 +56,7 @@ final class ActivityController extends AbstractController
             'selection' => $selection,
             'page' => $builder->build($selection),
             'tables' => $tables->calculate($selection->selectedRange, $selection->filter->supplier),
+            'causes' => $causes->calculate($selection->selectedRange, $selection->filter->supplier),
             'notice_minutes' => $noticeMinutes,
         ]);
     }

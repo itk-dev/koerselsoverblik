@@ -30,14 +30,14 @@ final class DefaultMappingTest extends KernelTestCase
         self::assertSame(['RouteStopID'], $mapping->rowId);
         // The copy of a row keeps the other columns, but never the personal data (ADR 004).
         // The list has only the columns of the current report.
-        self::assertCount(20, $mapping->keepColumns);
+        self::assertCount(18, $mapping->keepColumns);
         self::assertContains('TripID', $mapping->keepColumns);
         self::assertContains('blokstart', $mapping->keepColumns);
         self::assertNotContains('PlannedArrival', $mapping->keepColumns);
         // No feature uses these columns of the prototype yet, so they are not fields. The vehicle
         // id, the vehicle type, the driver type and the operator are for the number of vehicles
         // (#181).
-        foreach (['passengers', 'prisprminut', 'aflysningsvarsel', 'RettidigAflysningsvarsel', 'afbestillingskanal', 'aflysningstype', 'aflysningskategori', 'chauffør', 'vogn', 'vogntype', 'chaufførtype', 'operatør'] as $column) {
+        foreach (['passengers', 'prisprminut', 'aflysningsvarsel', 'RettidigAflysningsvarsel', 'aflysningstype', 'chauffør', 'vogn', 'vogntype', 'chaufførtype', 'operatør'] as $column) {
             self::assertContains($column, $mapping->keepColumns);
         }
         // The driver id is personal data, so the pages never show it. ADR 006 tells why the
@@ -49,6 +49,13 @@ final class DefaultMappingTest extends KernelTestCase
         self::assertSame('aflysningstidspunkt', $mapping->field(FieldName::CancelledAt)->column);
         self::assertSame(FieldType::DateTime, $mapping->field(FieldName::CancelledAt)->type);
         self::assertFalse($mapping->field(FieldName::CancelledAt)->required);
+        // The channel and the category of a cancellation are optional text fields, so they are
+        // not also kept columns.
+        foreach ([FieldName::CancellationChannel->value => 'afbestillingskanal', FieldName::CancellationCategory->value => 'aflysningskategori'] as $name => $column) {
+            $field = $mapping->field(FieldName::from($name));
+            self::assertSame([$column, FieldType::String, false], [$field->column, $field->type, $field->required]);
+            self::assertNotContains($column, $mapping->keepColumns);
+        }
         // The mapping names the personal columns that it leaves out on purpose.
         self::assertSame(['PersonName', 'Adresse', 'Post-nr', 'By', 'Labels', 'Comment'], $mapping->excludeColumns);
         self::assertFalse($mapping->field(FieldName::PlannedSolo)->required);

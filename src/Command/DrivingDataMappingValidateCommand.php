@@ -158,6 +158,8 @@ final readonly class DrivingDataMappingValidateCommand
             self::yesNo($row->plannedSolo),
             null === $row->locationName ? null : self::HIDDEN,
             $row->cancelledAt?->format('Y-m-d H:i:s'),
+            $row->cancellationChannel,
+            $row->cancellationCategory,
         ];
     }
 

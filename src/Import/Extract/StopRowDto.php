@@ -28,6 +28,8 @@ use App\Import\Mapping\StopType;
  *     planned_solo: ?bool,
  *     location_name: ?string,
  *     cancelled_at: ?\DateTimeImmutable,
+ *     cancellation_channel: ?string,
+ *     cancellation_category: ?string,
  * }
  *
  * @phpstan-import-type SourceValue from SourceCells
@@ -50,12 +52,14 @@ final readonly class StopRowDto
     public ?int $cancellationNoticeSeconds;
 
     /**
-     * @param int                           $rowNumber    the 1-based row number in the sheet
-     * @param ?string                       $rowKey       the values of the row id columns, or null if the mapping has no row id
-     * @param ?string                       $locationName the institution of the trip, never the address of a citizen
-     * @param array<array-key, SourceValue> $sourceValues the copy of the row, keyed by the column name
-     * @param list<FieldWarningDto>         $warnings     the optional fields with a value that the parser cannot read
-     * @param ?\DateTimeImmutable           $cancelledAt  the date and the time of the cancellation, or null if the stop has none
+     * @param int                           $rowNumber            the 1-based row number in the sheet
+     * @param ?string                       $rowKey               the values of the row id columns, or null if the mapping has no row id
+     * @param ?string                       $locationName         the institution of the trip, never the address of a citizen
+     * @param array<array-key, SourceValue> $sourceValues         the copy of the row, keyed by the column name
+     * @param list<FieldWarningDto>         $warnings             the optional fields with a value that the parser cannot read
+     * @param ?\DateTimeImmutable           $cancelledAt          the date and the time of the cancellation, or null if the stop has none
+     * @param ?string                       $cancellationChannel  the channel that gave the cancellation, as in the extract
+     * @param ?string                       $cancellationCategory the reason of the cancellation, as in the extract
      */
     public function __construct(
         public int $rowNumber,
@@ -76,6 +80,8 @@ final readonly class StopRowDto
         public array $sourceValues = [],
         public array $warnings = [],
         public ?\DateTimeImmutable $cancelledAt = null,
+        public ?string $cancellationChannel = null,
+        public ?string $cancellationCategory = null,
     ) {
         $this->delaySeconds = null === $actualTime ? null : $actualTime->getTimestamp() - $plannedTime->getTimestamp();
         $this->cancellationNoticeSeconds = null === $cancelledAt ? null : $plannedTime->getTimestamp() - $cancelledAt->getTimestamp();
@@ -112,6 +118,8 @@ final readonly class StopRowDto
             sourceValues: $sourceValues,
             warnings: $warnings,
             cancelledAt: null === $values['cancelled_at'] ? null : self::moment($values['cancelled_at'], $serviceDate),
+            cancellationChannel: $values['cancellation_channel'],
+            cancellationCategory: $values['cancellation_category'],
         );
     }
 

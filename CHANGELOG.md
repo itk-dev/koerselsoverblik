@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#186](https://github.com/itk-dev/koerselsoverblik/issues/186)
+  Show who cancels and why on the activity page. The import reads the channel
+  (`afbestillingskanal`) and the category (`aflysningskategori`) of a cancellation as the optional
+  fields `cancellation_channel` and `cancellation_category`, and the two columns are no longer
+  kept columns. The new derived table `CancellationDayTotals` holds the cancelled trips of each
+  route, date, channel and category. The import, the read of the copies, the clear of a date and
+  `app:driving-data:rebuild-totals` build it. The panel "Hvem aflyser, og hvorfor?" shows the
+  cancelled trips of each channel and of each category, with the share of all cancelled trips. It
+  shows the values of the extract, and a Danish label for each known channel. Run the migration,
+  and then run `app:driving-data:read-copies` for all stored dates. Until then, the stored rows
+  have no channel and no category.
+
 - [#185](https://github.com/itk-dev/koerselsoverblik/issues/185)
   Calculate the late cancellations with a notice limit from the configuration. The import reads
   the time of a cancellation (`aflysningstidspunkt`) as the field `cancelled_at`, and calculates

@@ -43,6 +43,8 @@ final class StopRowDtoTest extends TestCase
         self::assertLocal('2026-01-04 14:00:00', $row->cancelledAt);
         // 17 hours and 10 minutes from 14:00 the day before to 07:10.
         self::assertSame(61_800, $row->cancellationNoticeSeconds);
+        self::assertSame('Driver app', $row->cancellationChannel);
+        self::assertSame('NoShow', $row->cancellationCategory);
     }
 
     public function testEmptyValuesGiveNull(): void
@@ -56,6 +58,8 @@ final class StopRowDtoTest extends TestCase
         $values['planned_solo'] = null;
         $values['location_name'] = null;
         $values['cancelled_at'] = null;
+        $values['cancellation_channel'] = null;
+        $values['cancellation_category'] = null;
 
         $row = self::fromValues($values);
 
@@ -70,6 +74,8 @@ final class StopRowDtoTest extends TestCase
         self::assertNull($row->locationName);
         self::assertNull($row->cancelledAt);
         self::assertNull($row->cancellationNoticeSeconds);
+        self::assertNull($row->cancellationChannel);
+        self::assertNull($row->cancellationCategory);
     }
 
     /**
@@ -333,6 +339,8 @@ final class StopRowDtoTest extends TestCase
             'planned_solo' => true,
             'location_name' => 'Skole 1',
             'cancelled_at' => new \DateTimeImmutable('2026-01-04 14:00'),
+            'cancellation_channel' => 'Driver app',
+            'cancellation_category' => 'NoShow',
         ];
     }
 }

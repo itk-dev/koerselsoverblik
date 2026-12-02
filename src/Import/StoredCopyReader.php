@@ -47,6 +47,7 @@ final readonly class StoredCopyReader
         private RouteBuilder $routeBuilder,
         private RouteDayTotalsBuilder $totalsBuilder,
         private LocationDayTotalsBuilder $locationTotalsBuilder,
+        private CancellationDayTotalsBuilder $cancellationTotalsBuilder,
         private MonthCitizensBuilder $monthCitizens,
         private ClockInterface $clock,
         private StopRowRepository $stopRows,
@@ -167,6 +168,7 @@ final readonly class StoredCopyReader
                 // The totals read the route runs, so they come after them.
                 $this->totalsBuilder->rebuild($day);
                 $this->locationTotalsBuilder->rebuild($day);
+                $this->cancellationTotalsBuilder->rebuild($day);
                 $this->monthCitizens->rebuild(DateRangeDto::create($day->firstDate, $day->lastDate));
 
                 return $batch;

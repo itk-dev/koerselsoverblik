@@ -78,7 +78,7 @@ final class MappingLoaderTest extends TestCase
         );
 
         self::assertSame(
-            ['Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'CancelledAt'],
+            ['Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'CancelledAt', 'Channel', 'Category'],
             $columns,
         );
     }

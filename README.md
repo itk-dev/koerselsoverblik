@@ -500,6 +500,8 @@ required, because each stop row needs them:
 | `planned_solo` | `bool` | Optional |
 | `location_name` | `string` | Optional |
 | `cancelled_at` | `datetime` | Optional |
+| `cancellation_channel` | `string` | Optional |
+| `cancellation_category` | `string` | Optional |
 
 A mapping with a `time` field must have a `service_date` with the type `date`.
 
@@ -535,6 +537,8 @@ fields:
   planned_solo:      { column: <COLUMN_NAME>, type: bool, true_values: [<SOLO_VALUE>], false_values: [<SHARED_VALUE>] }
   location_name:     { column: <COLUMN_NAME>, type: string }
   cancelled_at:      { column: <COLUMN_NAME>, type: datetime, format: excel }
+  cancellation_channel:  { column: <COLUMN_NAME>, type: string }
+  cancellation_category: { column: <COLUMN_NAME>, type: string }
 ```
 
 The parser reads the rows of an extract through the mapping. It rejects a row with a value that
@@ -932,7 +936,8 @@ runs the cron jobs in `crontab` in the phpfpm container:
   hold personal data.
 
 Each import builds the totals of each route and day of its range, the totals of each location
-and day, and the citizens of its months. Build them for all dates again in these cases:
+and day, the cancelled trips of each channel and category, and the citizens of its months. Build
+them for all dates again in these cases:
 
 - After the first deploy of the totals (#136), of the citizens of each month (#138) and of the
   totals of each location (#87). Until then, the pages show no figures for the dates that were
@@ -968,6 +973,11 @@ In these cases, a build is not enough. Read the stored copies again with
   `app:driving-data:read-copies`. `app:driving-data:rebuild-totals` builds nothing until then,
   also in the deploy, and shows a warning with the same message. A build alone would show all old
   cancellations as "Aflyst, varsel ukendt".
+- After the deploy of the channel and the category of a cancellation (#186), and its migration.
+  The stop rows that were imported before have no channel and no category. Until then, the panel
+  "Hvem aflyser, og hvorfor?" shows their cancelled trips as "Ukendt" and "Ingen kategori". On a
+  server that has not read the copies after #185, the activity page shows the message of #185
+  first. Then one read is enough for both.
 
 To set up a new server:
 

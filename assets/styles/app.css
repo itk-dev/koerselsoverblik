@@ -1329,6 +1329,17 @@ body {
 .data-table {
   min-width: 560px;
 }
+/* A table with few columns, for example two tables side by side in a .grid-2. */
+.data-table--narrow {
+  min-width: 0;
+}
+/* A visible title of a table, when a panel has more than one table. */
+.data-table__caption {
+  text-align: left;
+  font-weight: 600;
+  color: var(--itkaarhus-gray-900);
+  padding-bottom: var(--itkaarhus-space-2);
+}
 .data-table th[scope="row"] {
   font-weight: 600;
   color: var(--itkaarhus-gray-900);
