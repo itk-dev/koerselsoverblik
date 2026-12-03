@@ -1225,10 +1225,11 @@ body {
   opacity: 0.82;
 }
 /* A month with no data in a column chart: a light column with a dashed line, so that it does not
-   look as a month with values of 0. */
+   look as a month with values of 0. The line is gray-500, so that it has a contrast of 3:1 or more
+   against the panel and the fill (WCAG 1.4.11). */
 .ch-nodata {
   fill: var(--itkaarhus-gray-100);
-  stroke: var(--itkaarhus-gray-400);
+  stroke: var(--itkaarhus-gray-500);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
@@ -1280,7 +1281,7 @@ body {
   height: 10px;
   border-radius: 0;
   background: var(--itkaarhus-gray-100);
-  border: 1px dashed var(--itkaarhus-gray-400);
+  border: 1px dashed var(--itkaarhus-gray-500);
 }
 
 /* Distribution bar */

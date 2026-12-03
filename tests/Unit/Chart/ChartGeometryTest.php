@@ -215,8 +215,9 @@ final class ChartGeometryTest extends TestCase
     /**
      * A label where no series has a value has no data. It gets a mark over the plot height, at the
      * place of its column, so that it does not look as a label with values of 0. Each of 3 labels
-     * has 254 units, and the mark fills 62 % of it, as a column. A label with a value of 0, or with
-     * a value in one series, has no mark.
+     * has 254 units, and the mark fills 62 % of it, as a column. A label with values of 0 has no
+     * mark. A label with no value in only some series has no mark either, also when the other
+     * value is 0: the missing value counts as 0.
      */
     public function testColumnChartMarksALabelWithNoData(): void
     {
@@ -224,6 +225,10 @@ final class ChartGeometryTest extends TestCase
             new ChartSeriesDto('S1', 'series-warning', [null, 0.0, 1.0]),
             new ChartSeriesDto('S2', 'series-coral', [null, 0.0, null]),
         ]);
+        self::assertSame([], ColumnChartGeometry::build(['a'], [
+            new ChartSeriesDto('S1', 'series-warning', [0.0]),
+            new ChartSeriesDto('S2', 'series-coral', [null]),
+        ])->noData);
 
         self::assertCount(1, $geometry->noData);
         $mark = $geometry->noData[0];

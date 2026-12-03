@@ -35,7 +35,8 @@ final readonly class ColumnChartGeometry
 
     /**
      * Stacks the series in their order, the first at the bottom. A value of 0 has no bar. A label
-     * where no series has a value has no data, and gets a mark.
+     * where no series has a value has no data, and gets a mark. A label where only some series
+     * have no value gets no mark: the missing values count as 0, as in the stack.
      *
      * @param list<string>         $labels the labels of the horizontal axis
      * @param list<ChartSeriesDto> $series
