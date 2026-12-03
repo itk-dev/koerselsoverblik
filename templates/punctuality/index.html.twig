@@ -72,6 +72,11 @@
 
     <div class="grid-2">
         <twig:Panel :title="'punctuality.split.title'|trans">
+            <twig:block name="help">
+                <twig:HelpPopover id="help-bands" :title="'punctuality.split.help.title'|trans">
+                    <p>{{ 'punctuality.split.help.body'|trans }}</p>
+                </twig:HelpPopover>
+            </twig:block>
             <div data-test="bands">
                 <twig:DistributionBar
                     id="split"
@@ -111,6 +116,11 @@
         {% set shares = page.lateBandShares %}
         {% set counts = page.lateBandCounts %}
         <twig:Panel :title="'punctuality.severity.title'|trans" :subtitle="'punctuality.severity.subtitle'|trans">
+            <twig:block name="help">
+                <twig:HelpPopover id="help-severity" :title="'punctuality.severity.help.title'|trans">
+                    <p>{{ 'punctuality.severity.help.body'|trans }}</p>
+                </twig:HelpPopover>
+            </twig:block>
             <twig:ColumnChart
                 id="severity"
                 :width="constant('App\\Chart\\Scale::HALF_WIDTH')"
@@ -128,6 +138,11 @@
     </div>
 
     <twig:Panel :title="'punctuality.suppliers.title'|trans" :subtitle="'punctuality.suppliers.subtitle'|trans" data-test="suppliers">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-suppliers" :title="'punctuality.suppliers.help.title'|trans">
+                <p>{{ 'punctuality.suppliers.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         {% if report.suppliers is empty %}
             <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
         {% else %}
@@ -220,6 +235,11 @@
     </twig:Panel>
 
     <twig:Panel :title="'punctuality.routes.title'|trans" :subtitle="'punctuality.routes.subtitle'|trans" data-test="worst-routes">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-routes" :title="'punctuality.routes.help.title'|trans">
+                <p>{{ 'punctuality.routes.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         {% if report.worstRoutes is empty %}
             {# With measured runs, the period has data, but no run is late. #}
             <p class="empty" data-test="no-data">{{ figures.dropOffPerRun.measured > 0 ? 'punctuality.routes.none_late'|trans : 'punctuality.no_data'|trans }}</p>

@@ -6,6 +6,11 @@ twig:
         decimals: 0
         decimal_point: ','
         thousands_separator: '.'
+    # The limits of the punctuality, for the dialog "Om tallene" of the base layout.
+    globals:
+        punctuality_tolerance_minutes: '%app.punctuality_tolerance_minutes%'
+        punctuality_target: '%app.punctuality_target%'
+        punctuality_warning_limit: '%app.punctuality_warning_limit%'
 
 when@test:
     twig:

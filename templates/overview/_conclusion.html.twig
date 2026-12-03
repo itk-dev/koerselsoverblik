@@ -27,6 +27,10 @@
         {% endif %}
     {% endif %}
     </span>
+    {# The "?" is at the right end of the callout, as in the head of a panel. #}
+    <twig:HelpPopover id="help-conclusion" :title="'overview.conclusion.help.title'|trans">
+        <p>{{ 'overview.conclusion.help.body'|trans }}</p>
+    </twig:HelpPopover>
 </div>
 
 {# The settings are in the query string, so the form needs no script. A details element opens and

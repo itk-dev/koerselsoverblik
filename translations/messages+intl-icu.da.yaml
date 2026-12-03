@@ -18,7 +18,23 @@ menu:
 about:
   title: Om tallene
   close: Luk
-  placeholder: Her kommer en forklaring af tallene og deres kilder.
+  data:
+    title: Hvilke data indgår
+    body: Tallene kommer fra kørselsdata fra planlægningssystemet. Ruterne i en ignoreret delaftale indgår ikke i nogen tal. En administrator kan se, hvilke delaftaler der er ignoreret. Vælger du en leverandør i filteret, viser tallene kun leverandørens ruter. Tabellerne pr. leverandør viser altid alle leverandører, så de kan sammenlignes, og fremhæver den valgte leverandør. Ruterne i en delaftale uden leverandør står som "Ukendt".
+  words:
+    title: Ord
+    route: En rute er et navngivet forløb i planlægningssystemet, for eksempel "AB-CD-01".
+    run: Et vognløb er én kørsel på en rute på én dag, fra den første borger stiger ind, til bilen er tom igen. En rute kan have flere vognløb på en dag.
+    trip: Én tur er én borgers tur fra afhentning til afsætning. Kører to borgere sammen, er det to ture. Status for afhentningen giver status for turen.
+  punctuality:
+    title: Rettidighed
+    body: "Et stop er til tiden, når bilen kommer højst {minutes} minutter efter det planlagte tidspunkt. Kommer bilen før tid, er stoppet også til tiden. Kun gennemførte stop med en indtastet tid bliver målt. Aflyste stop og stop uden registrering indgår ikke i rettidigheden. Servicemålet er {target} % rettidighed."
+  colours:
+    title: Farver
+    body: "Rettidigheden er grøn på eller over målet på {target} %, gul under målet men mindst {limit} %, og rød under {limit} %. En ændring er grøn, når den er en forbedring, og rød, når den er en forværring. For reelt solo og aflyste ture er en lavere andel en forbedring. Andelene har ingen farve, fordi de ikke har et mål. En ændring af antallet af ture, borgere og vognløb har ingen farve, fordi mere kørsel hverken er bedre eller dårligere."
+  months:
+    title: Måneder
+    body: Kurverne, søjlerne og de små kurver i felterne viser de 12 måneder op til den valgte periode, også når perioden er kortere end en måned, for eksempel en uge. En måned uden data giver et hul i kurven.
 
 overview:
   title: Overblik
@@ -51,12 +67,15 @@ overview:
     at_least: "Mindst {threshold, number} pct.point"
     any_change_note: Enhver ændring tæller med.
     threshold_note: "Ændringer under {threshold, number} pct.point tæller som uændret."
+    help:
+      title: Konklusionen
+      body: Konklusionen sammenligner de valgte mål med sammenligningsperioden. Rettidighed er afsætning pr. vognløb. Et mål er bedre eller dårligere, når ændringen er mindst den valgte grænse i procentpoint. En mindre ændring tæller som uændret. Ændringen rundes af til én decimal, som i felterne. Et mål uden værdi i en af perioderne indgår ikke, og konklusionen nævner det. Under "Tilpas konklusion" vælger du målene og grænsen.
   trips:
     label: Bestilte ture
     note: "{completed, number} gennemført · {cancelled, number} aflyst{pending, plural, =0 {} other { · # uden registrering}}"
     help:
       title: Bestilte ture
-      body: Alle ture, der var bestilt i perioden, også de aflyste ture og de ture, hvor chaufføren ikke har registreret afhentningen. Én tur er én borgers tur fra afhentning til afsætning. Kører to borgere sammen i samme bil, tæller det som to ture. Status for afhentningen giver status for turen.
+      body: Alle ture, der var bestilt i perioden, også de aflyste ture og de ture, hvor chaufføren ikke har registreret afhentningen. Kører to borgere sammen i samme bil, tæller det som to ture.
   citizens:
     label: Unikke borgere
     note: Forskellige borgere, uanset antal ture
@@ -72,6 +91,9 @@ overview:
     caption: Nøgletal pr. leverandør
     cancelled: Aflyst
     source: "Kilde: kørselsdata"
+    help:
+      title: Leverandørerne side om side
+      body: Tallene fra felterne øverst for hver leverandør. Rettidighed er afsætning pr. vognløb. Reelt solo er andelen af vognløbene med én borger i bilen ad gangen. Aflyst er andelen af de bestilte ture, der blev aflyst.
   real_solo:
     label: Reelt solo
     note: "{count, number} vognløb med én borger ad gangen"
@@ -157,34 +179,40 @@ punctuality:
   help:
     pickup_per_citizen:
       title: Rettidig afhentning pr. borger
-      body: Andelen af borgerne, der blev hentet højst {minutes} minutter efter det planlagte tidspunkt. Hver afhentning tæller for sig. Målingen sammenligner chaufførens indtastning med den planlagte afgangstid. Kommer bilen før tid, tæller det som til tiden. Aflyste stop og stop uden indtastning indgår ikke.
+      body: Andelen af alle målte afhentninger, der var til tiden. Hver afhentning tæller for sig, så to borgere i samme bil tæller som to afhentninger.
     drop_off_per_citizen:
       title: Rettidig afsætning pr. borger
-      body: Andelen af borgerne, der blev sat af højst {minutes} minutter efter det planlagte tidspunkt. Hver afsætning tæller for sig. Det er det tal, der ligger tættest på, hvad den enkelte borger oplever. Aflyste stop og stop uden indtastning indgår ikke.
+      body: Andelen af alle målte afsætninger, der var til tiden. Hver afsætning tæller for sig, så to borgere i samme bil tæller som to afsætninger. Det er det tal, der ligger tættest på, hvad den enkelte borger oplever.
     pickup_per_run:
       title: Rettidig afhentning pr. vognløb
-      body: Andelen af vognløb, hvor den første borger blev hentet højst {minutes} minutter efter det planlagte tidspunkt. Et vognløb er en blok i udtrækket. Den første afhentning er afhentningen med det tidligste planlagte tidspunkt, som ikke er aflyst. Målingen viser, om bilen kommer af sted til tiden.
+      body: Andelen af vognløbene, hvor den første afhentning var til tiden. Den første afhentning er afhentningen med det tidligste planlagte tidspunkt, som ikke er aflyst. Har den ingen indtastet tid, tæller vognløbet ikke med. Målingen viser, om bilen kommer af sted til tiden.
     drop_off_per_run:
       title: Rettidig afsætning pr. vognløb
-      body: Andelen af vognløb, hvor den sidste borger i bilen blev sat af højst {minutes} minutter efter det planlagte tidspunkt. Den sidste afsætning er afsætningen med det seneste planlagte tidspunkt, som ikke er aflyst. Forsinkelser tidligere i vognløbet tæller ikke med her. Dem viser rettidigheden pr. borger.
+      body: Andelen af vognløbene, hvor den sidste afsætning var til tiden. Den sidste afsætning er afsætningen med det seneste planlagte tidspunkt, som ikke er aflyst. Har den ingen indtastet tid, tæller vognløbet ikke med, også når andre stop i vognløbet har en tid. Forsinkelser tidligere i vognløbet tæller ikke med her. Dem viser rettidigheden pr. borger.
   late_runs: Forsinkede afsætninger
   late_share_note: "{share} af {runs, number} vognløb"
   late_runs_help:
     title: Forsinkede afsætninger
-    body: Antallet af vognløb, hvor den sidste borger i bilen blev sat af mere end {minutes} minutter efter det planlagte tidspunkt. Det er de vognløb, der trækker rettidigheden ved afsætning pr. vognløb ned. Den sidste afsætning er afsætningen med det seneste planlagte tidspunkt, som ikke er aflyst. Har den ingen indtastning, tæller vognløbet ikke med.
+    body: Antallet af vognløb, hvor den sidste afsætning var mere end {minutes} minutter forsinket. Det er de vognløb, der trækker afsætning pr. vognløb ned. Den sidste afsætning er afsætningen med det seneste planlagte tidspunkt, som ikke er aflyst. Har den ingen indtastet tid, tæller vognløbet ikke med. Feltet viser et antal, men ændringen, den lille kurve og noten viser andelen af de målte vognløb, så perioder med forskellig volumen kan sammenlignes.
   over_30: Over 30 minutter
   over_30_help:
     title: Over 30 minutter
-    body: Antallet af vognløb, hvor den sidste borger i bilen blev sat af mere end 30 minutter efter det planlagte tidspunkt. Vognløbene er en del af de forsinkede afsætninger og måles på samme måde.
+    body: Antallet af vognløb, hvor den sidste afsætning var mere end 30 minutter forsinket. Vognløbene er en del af de forsinkede afsætninger og måles på samme måde. Feltet er grønt ved 0 og rødt ved 1 eller flere, fordi hver forsinkelse på over 30 minutter er en alvorlig hændelse. Ændringen, den lille kurve og noten viser andelen af de målte vognløb.
   trend:
     title: Rettidighed måned for måned
     subtitle: Afhentning og afsætning, pr. borger og pr. vognløb, mod servicemålet. Stiplet er pr. vognløb.
     caption: Rettidighed pr. måned ved afhentning og afsætning, pr. borger og pr. vognløb
+    help:
+      title: Rettidighed måned for måned
+      body: De fire målinger for hver måned. De stiplede linjer er målingerne pr. vognløb, og den grønne vandrette linje er servicemålet. Hjælpen til hver måling står ved felterne under servicemålet.
   split:
     title: Afsætning pr. vognløb
     caption: Sidste afsætning pr. vognløb i perioden
     total: "{count, number} vognløb"
     foot: Afsætninger inden for {minutes} minutter tælles som til tiden og udgør den grønne andel.
+    help:
+      title: Afsætning pr. vognløb
+      body: Alle vognløb med en målt sidste afsætning, fordelt efter, hvor mange minutter forsinket den sidste afsætning var. Hvert vognløb tæller én gang, uanset antallet af borgere. En forsinkelse på grænsen mellem to intervaller tæller i det laveste interval. Den grønne andel er det samme tal som afsætning pr. vognløb.
   citizen_split:
     title: Afsætning pr. borger
     caption: Afsætninger pr. borger i perioden
@@ -192,7 +220,7 @@ punctuality:
     foot: Hver afsætning tæller for sig. Afsætninger inden for {minutes} minutter tælles som til tiden og udgør den grønne andel.
     help:
       title: Afsætning pr. borger
-      body: Alle afsætninger i perioden, fordelt efter, hvor mange minutter efter det planlagte tidspunkt borgeren blev sat af. Hver afsætning tæller for sig, også når flere borgere sidder i samme bil. Til tiden er højst {minutes} minutter. En forsinkelse på grænsen mellem to intervaller tæller i det laveste interval. Aflyste stop og stop uden indtastning indgår ikke.
+      body: Alle målte afsætninger i perioden, fordelt efter, hvor mange minutter efter det planlagte tidspunkt borgeren blev sat af. Hver afsætning tæller for sig, også når flere borgere sidder i samme bil. En forsinkelse på grænsen mellem to intervaller tæller i det laveste interval. Den grønne andel er det samme tal som afsætning pr. borger.
   band:
     on_time: Til tiden (inden for {minutes} min.)
     up_to_10: "{minutes}–10 min. forsinket"
@@ -206,6 +234,9 @@ punctuality:
     up_to_10: "{minutes}–10 min"
     up_to_30: 10–30 min
     over_30: Over 30 min
+    help:
+      title: Forsinkelser fordelt på intervaller
+      body: For hver måned andelen af de målte vognløb, hvor den sidste afsætning var forsinket, fordelt på tre intervaller. Vognløbene til tiden har ingen søjle. Andelen gør det muligt at sammenligne måneder med forskellig volumen. En måned med en stiplet markering har ingen data. En måned uden søjler og uden markering har data, men ingen forsinkede vognløb.
   suppliers:
     title: Rettidighed pr. leverandør
     subtitle: Det tal en kontraktopfølgning kan tages på.
@@ -214,6 +245,9 @@ punctuality:
     runs: Vognløb
     unknown: Ukendt
     note: Kolonnerne med forsinkelser fordeler vognløbene efter forsinkelsen ved den sidste afsætning, som i fordelingen "Afsætning pr. vognløb". De øvrige vognløb er til tiden.
+    help:
+      title: Rettidighed pr. leverandør
+      body: De fire målinger for hver leverandør. Kolonnen Vognløb tæller kun vognløb med en målt sidste afsætning, ikke alle vognløb. Kolonnerne med forsinkelser fordeler de samme vognløb efter forsinkelsen ved den sidste afsætning. Over 30 min. er rød, når den er mere end 0.
   locations:
     title: De ti lokationer med lavest rettidighed
     subtitle: Institutionen, turen går til eller fra. Afhentninger og afsætninger pr. borger tæller sammen.
@@ -227,7 +261,7 @@ punctuality:
     left_out: "{left, plural, one {# lokation} other {# lokationer}} med færre end {count, number} målte stop indgår ikke."
     help:
       title: Lokationer med lavest rettidighed
-      body: "Lokationen er institutionen, som turen går til eller fra. Rettidigheden er andelen af afhentninger og afsætninger, der var højst {minutes} minutter efter det planlagte tidspunkt. Afhentninger og afsætninger tæller sammen, som i målingerne pr. borger. Aflyste stop og stop uden indtastning indgår ikke. En lokation skal have mindst {count, number} målte stop i perioden for at komme på listen. Få stop viser ikke et mønster."
+      body: "Lokationen er institutionen, som turen går til eller fra. Rettidigheden er andelen af de målte afhentninger og afsætninger på lokationen, der var til tiden. Afhentninger og afsætninger tæller sammen, som i målingerne pr. borger. Et stop uden lokation indgår ikke. En lokation skal have mindst {count, number} målte stop i perioden for at komme på listen. Få stop viser ikke et mønster."
   routes:
     title: De ti ruter med flest forsinkede sidste afsætninger
     subtitle: Ruterne med flest forsinkede sidste afsætninger i perioden. Ved samme antal står ruten med lavest rettidighed først.
@@ -239,18 +273,21 @@ punctuality:
     punctuality: Rettidighed
     late: Forsinkede
     foot: Rettidighed ved sidste afsætning.
+    help:
+      title: Ruter med flest forsinkede sidste afsætninger
+      body: De ti ruter med flest vognløb, hvor den sidste afsætning var forsinket. Vognløb kørt tæller kun vognløb med en målt sidste afsætning, ikke alle vognløb. Ved samme antal står ruten med lavest rettidighed først. Derfor kommer en rute med ét forsinket vognløb ikke over en rute med mange. Ruter uden forsinkede vognløb er ikke på listen.
   source: "Kilde: chaufførens indtastning mod planlagt tid, kun gennemførte stop"
   no_data: Ingen data i perioden.
 
 activity:
   title: Kørselsaktivitet
-  lede: "Bestilte ture, aflysninger og vognløb for {period}, sammenlignet med {comparison}. Ignorerede delaftaler indgår ikke i tallene."
+  lede: "Bestilte ture, aflysninger og vognløb for {period}, sammenlignet med {comparison}."
   trips:
     label: Bestilte ture
     note: "{pending, plural, =0 {Også de aflyste ture} other {Også de aflyste ture · # uden registrering}}"
     help:
       title: Bestilte ture
-      body: Alle ture, der var bestilt i perioden, også de aflyste ture og de ture, hvor chaufføren ikke har registreret afhentningen. Én tur er én borgers tur fra afhentning til afsætning. Kører to borgere sammen i samme bil, tæller det som to ture. Status for afhentningen giver status for turen.
+      body: Alle ture, der var bestilt i perioden, også de aflyste ture og de ture, hvor chaufføren ikke har registreret afhentningen. Kører to borgere sammen i samme bil, tæller det som to ture.
   completed:
     label: Gennemførte ture
     note: "{share} af de bestilte ture"
@@ -262,13 +299,13 @@ activity:
     note: "{count, number} aflyste ture"
     help:
       title: Aflyste ture
-      body: Andelen af de bestilte ture, der blev aflyst, både rettidigt og for sent. Andelen er af alle bestilte ture, så perioder med forskellig volumen kan sammenlignes. Ændringen er i procentpoint, og en lavere andel er bedre.
+      body: Andelen af de bestilte ture, der blev aflyst, både rettidigt, for sent og uden kendt varsel. Andelen er af alle bestilte ture, så perioder med forskellig volumen kan sammenlignes. Ændringen er i procentpoint.
   cancelled_late:
     label: For sent aflyst
     note: "{share} af de aflyste ture"
     help:
       title: For sent aflyst
-      body: Andelen af de bestilte ture, der blev aflyst for sent. En aflysning er for sent, når den kommer {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Varslet regnes fra tidspunktet for aflysningen, også når den kom en tidligere dag. Andelen er af alle bestilte ture, ligesom de aflyste ture, så de to tal kan læses mod hinanden. En lavere andel er bedre. Har ingen af periodens aflysninger et varsel, viser feltet "–".
+      body: Andelen af de bestilte ture, der blev aflyst for sent. En aflysning er for sent, når den kommer {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Varslet regnes fra tidspunktet for aflysningen, også når den kom en tidligere dag. Andelen er af alle bestilte ture, ligesom de aflyste ture, så de to tal kan læses mod hinanden. Har ingen af periodens aflysninger et varsel, viser feltet "–".
   no_shows:
     label: Ture uden fremmøde
     note: Bilen kom, borgeren var der ikke
@@ -280,7 +317,7 @@ activity:
     note: Vognløb, der ikke er aflyst
     help:
       title: Vognløb
-      body: Antallet af vognløb, der ikke er aflyst. Et vognløb er en kæde af afhentninger og afsætninger, fra den første borger stiger ind, til bilen er tom igen. Et vognløb er aflyst, når alle dets stop er aflyst. Et vognløb uden borgere i bilen tæller også med.
+      body: Antallet af vognløb, der ikke er aflyst. Et vognløb er aflyst, når alle dets stop er aflyst. Et vognløb uden borgere i bilen tæller også med.
   outcome:
     title: Gennemført og aflyst
     subtitle: Alle bestilte ture, og hvordan de endte.
@@ -292,12 +329,18 @@ activity:
     cancelled_late: For sent aflyst
     cancelled_unknown: Aflyst, varsel ukendt
     pending: Uden registrering
+    help:
+      title: Gennemført og aflyst
+      body: Alle bestilte ture, fordelt efter, hvordan de endte. Delene giver tilsammen alle bestilte ture. Søjlerne viser det samme for hver måned. "Aflyst, varsel ukendt" er de aflyste ture uden et tidspunkt for aflysningen. Delen står kun, når perioden eller en af månederne har sådanne ture.
   cancellations:
     title: Aflysninger i forhold til alle bestilte ture
     subtitle: Begge kurver er andele af alle bestilte ture, så de kan læses mod hinanden. Afstanden mellem dem er de rettidige aflysninger og de aflysninger, hvor varslet ikke er kendt.
     caption: Andel aflyste og andel for sent aflyste af alle bestilte ture pr. måned
     all: Aflyst i alt
     late: For sent aflyst
+    help:
+      title: Aflysninger i forhold til alle bestilte ture
+      body: For hver måned andelen af de bestilte ture, der blev aflyst i alt, og andelen, der blev aflyst for sent. Det er de samme tal som i felterne. Har ingen af en måneds aflysninger et varsel, er der et hul i kurven for sent aflyst.
   causes:
     title: Hvem aflyser, og hvorfor?
     subtitle: Periodens aflysninger fordelt på, hvem der meldte aflysningen, og hvilken grund der blev givet.
@@ -317,6 +360,9 @@ activity:
       institution_portal: Institutionsportal
       system: System
     source: 'Kilde: kørselsdata. En aflyst tur tæller én gang, ved afhentningen. Kanal og årsag er udtrækkets egne værdier. "Heraf for sent" er aflysningerne med {minutes} minutters varsel eller mindre, som i "For sent aflyst".'
+    help:
+      title: Hvem aflyser, og hvorfor?
+      body: Periodens aflysninger fordelt på, hvem der meldte aflysningen, og på den årsag, der blev givet. Værdierne kommer fra udtrækket. Andelen er af alle aflyste ture, så hver tabel giver tilsammen de aflyste ture i feltet. Flest aflysninger står først. Har ingen af periodens aflysninger et varsel, viser "Heraf for sent" "–".
   sub_agreements:
     title: Ture pr. delaftale
     subtitle: De bestilte ture i perioden fordelt på delaftaler. Flest ture først.
@@ -325,6 +371,9 @@ activity:
     supplier: Leverandør
     trips: Bestilte ture
     share: Andel
+    help:
+      title: Ture pr. delaftale
+      body: De bestilte ture for hver delaftale i perioden. Andelen er af turene i tabellen. En delaftale uden ture står ikke i tabellen. Flest ture står først.
   suppliers:
     title: Volumen pr. leverandør
     subtitle: Alle leverandører i den valgte periode.
@@ -338,6 +387,9 @@ activity:
     runs: Vognløb
     per_run: Gennemførte ture pr. vognløb
     note: Vognløb tæller alle vognløb, der ikke er aflyst. Gennemførte ture pr. vognløb regner kun med vognløb med mindst én borger i bilen, ligesom Reelt solo.
+    help:
+      title: Volumen pr. leverandør
+      body: Tallene fra felterne øverst for hver leverandør. Aflyst % og For sent aflyst % er andele af de bestilte ture. Har ingen af en leverandørs aflysninger et varsel, viser For sent aflyst "–".
   source: "Kilde: kørselsdata. Status for afhentningen giver status for turen."
 
 upload:

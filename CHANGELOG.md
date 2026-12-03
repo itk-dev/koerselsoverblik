@@ -7,6 +7,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#128](https://github.com/itk-dev/koerselsoverblik/issues/128)
+  Explain each figure of the user interface. `docs/charts.md` has a section for each chart, tile
+  and table of the overview, the punctuality page and the activity page, with the common rules
+  first. The dialog "Om tallene" tells the rules that apply to all figures: the data, the words
+  "rute", "vognløb" and "tur", the punctuality, the colours and the months. The help texts of the
+  four measures follow one pattern, and no help text repeats a rule of the dialog. Each chart and
+  table, and the conclusion of the overview, has a help text. The lede of the activity page no
+  longer tells about the ignored sub-agreements, because the dialog tells it. `AGENTS.md` and
+  `docs/architecture.md` have the rule: a pull request that changes a figure updates its section
+  and its help text.
 - [#205](https://github.com/itk-dev/koerselsoverblik/issues/205)
   Use one word for the run and one for the route in the user interface. "Vognløb" is always the
   route run, and "rute" is always the route. The worst routes on the punctuality page are "De ti

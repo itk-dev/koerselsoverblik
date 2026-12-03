@@ -15,6 +15,8 @@ Read these documents before you start a task:
 - [docs/plans/](docs/plans/README.md): the features that remain, and a plan for each feature
   with the implementation details that are not in the issue.
 - [docs/architecture.md](docs/architecture.md): the design, the diagrams and the security rules.
+- [docs/charts.md](docs/charts.md): what each chart, tile and table counts, and which data it
+  leaves out.
 - [docs/adr/](docs/adr/): the architecture decisions.
 
 ## Commands
@@ -80,6 +82,12 @@ The project uses test-driven development. See "Development" in [README.md](READM
   `StopRowDto::moment()`. UTC has no change to summer time, so a time of 24:00 or more stays
   exact. Do not remove this UTC. It is an exception in ADR 005.
 - The user interface is in Danish. Code, comments and documentation are in English.
+- Each chart, tile and table in the user interface has a section in
+  [docs/charts.md](docs/charts.md). The section tells what the figure counts and which data it
+  leaves out. A pull request that adds or changes a figure, or changes a filter of its data,
+  updates the section and the help text of the figure.
+- A help text (**?**) tells only the rules of its own figure. The rules that apply to all figures
+  are in the dialog "Om tallene". Do not repeat them in a help text.
 
 ## Symfony conventions
 
