@@ -19,6 +19,12 @@
             comparison: comparison_phrase(selection)|e,
             clauses: sentence,
         })|raw }}</span>
+        {# A selected measure with no value in one of the periods is left out, so the conclusion
+           names it. A list of names has no comma before "og". #}
+        {% if conclusion.missing is not empty %}
+            {% set names = conclusion.missing|map(measure => ('overview.conclusion.measure.' ~ measure.value)|trans|lower) %}
+            <span class="ca-body" data-test="conclusion-missing">{{ 'overview.conclusion.missing'|trans({measures: names|join(', ', ' ' ~ 'overview.conclusion.and'|trans ~ ' ')}) }}</span>
+        {% endif %}
     {% endif %}
     </span>
 </div>

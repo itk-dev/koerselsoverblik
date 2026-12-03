@@ -213,6 +213,56 @@ final class OverviewPageTest extends WebTestCase
         self::assertSame('Enhver ændring tæller med.', $crawler->filter('[data-test="conclusion-threshold"]')->text());
         // The value of the selected period is in bold.
         self::assertSame(['75 %', '50 %', '14 %'], $crawler->filter('[data-test="conclusion-text"] strong')->each(static fn (Crawler $value): string => $value->text()));
+        // All measures have values, so no measure is missing.
+        self::assertCount(0, $crawler->filter('[data-test="conclusion-missing"]'));
+    }
+
+    /**
+     * No drop-off in December has a registration, so December has no punctuality. The conclusion
+     * leaves out the punctuality, tells that it is missing, and uses the other measures.
+     */
+    public function testConclusionLeavesOutAMeasureWithNoValue(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $this->importBase(31, 'BOOKED', registeredDropOffs: false);
+
+        $crawler = $client->request('GET', '/?m=punctuality,solo,cancelled&t=0');
+
+        self::assertSame('Blandet billede.', $crawler->filter('[data-test="conclusion-head"]')->text());
+        self::assertSame(
+            'I 1.–20. januar 2026 (til og med i dag) mod 1.–20. december 2025: 50 % af vognløbene kørte med én borger mod 33 %, og 14 % af turene blev aflyst mod 17 %.',
+            $crawler->filter('[data-test="conclusion-text"]')->text(),
+        );
+        self::assertSame('Ingen sammenligning for rettidighed.', $crawler->filter('[data-test="conclusion-missing"]')->text());
+    }
+
+    /**
+     * The sentence names only the missing measures of the selection. With no measure left, the
+     * conclusion has no comparison, and it does not name the measures.
+     */
+    public function testConclusionNamesOnlyTheMissingMeasures(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $this->importBase(31, 'BOOKED', registeredDropOffs: false);
+
+        $crawler = $client->request('GET', '/?m=punctuality,cancelled&t=0');
+        self::assertSame('Ingen sammenligning for rettidighed.', $crawler->filter('[data-test="conclusion-missing"]')->text());
+
+        // The punctuality alone is the default selection, so the query has no "m".
+        $crawler = $client->request('GET', '/?t=0');
+        self::assertSame('Ingen sammenligning for denne periode.', $crawler->filter('[data-test="conclusion-head"]')->text());
+        self::assertCount(0, $crawler->filter('[data-test="conclusion-missing"]'));
+    }
+
+    /**
+     * A higher share of real solo runs is worse in the conclusion, so the change on the tile has
+     * the same tone: 50 % in January against 33 % in December is worse.
+     */
+    public function testRealSoloChangeHasTheToneOfTheConclusion(): void
+    {
+        $crawler = $this->clientWithAComparison()->request('GET', '/');
+
+        self::assertStringContainsString('trend--down', (string) $crawler->filter('[data-test="real-solo"] .trend')->attr('class'));
     }
 
     /**
@@ -508,10 +558,11 @@ final class OverviewPageTest extends WebTestCase
     }
 
     /**
-     * @param int     $daysBefore the number of days to move the dates back, for data in a comparison period
-     * @param ?string $leaveOut   a route to leave out, so that the figures are not the same
+     * @param int     $daysBefore         the number of days to move the dates back, for data in a comparison period
+     * @param ?string $leaveOut           a route to leave out, so that the figures are not the same
+     * @param bool    $registeredDropOffs false to give the drop-offs no registration, so that no run has a measured last drop-off
      */
-    private function importBase(int $daysBefore = 0, ?string $leaveOut = null): void
+    private function importBase(int $daysBefore = 0, ?string $leaveOut = null, bool $registeredDropOffs = true): void
     {
         $rows = [];
         foreach (new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows as $row) {
@@ -519,6 +570,9 @@ final class OverviewPageTest extends WebTestCase
                 continue;
             }
             $values = $row->values;
+            if (!$registeredDropOffs && 'drop_off' === $values['stop_type'] && 'completed' === $values['stop_status']) {
+                $values = ['stop_status' => 'pending', 'actual_time' => null] + $values;
+            }
             foreach (['service_date', 'actual_time'] as $field) {
                 if ($values[$field] instanceof \DateTimeImmutable) {
                     $values[$field] = $values[$field]->modify(\sprintf('-%d days', $daysBefore));

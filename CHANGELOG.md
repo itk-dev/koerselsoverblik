@@ -7,6 +7,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#204](https://github.com/itk-dev/koerselsoverblik/issues/204)
+  Leave a measure with no value out of the conclusion, and give the real solo share a tone. A
+  selected measure with no value in the selected period or in the comparison period no longer
+  stops the conclusion. The other measures make the headline and the sentence, and the callout
+  adds "Ingen sammenligning for {measures}." With no measure left, the conclusion says "Ingen
+  sammenligning", as before. The change on the tile "Reelt solo" has the tone "lower is better",
+  as in the conclusion.
 - [#203](https://github.com/itk-dev/koerselsoverblik/issues/203)
   Read the warning limit of the punctuality from the configuration. The new variable
   `APP_PUNCTUALITY_WARNING_LIMIT` (default `70`) is the limit between the yellow and the red tone

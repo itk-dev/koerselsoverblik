@@ -74,13 +74,15 @@
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
-        {# A real solo run had exactly one citizen in the car at a time. The share has no target.
+        {# A real solo run had exactly one citizen in the car at a time. The share has no target. A
+           higher share is worse, as in the conclusion, so the change has the tone "lower is better".
            A month with no counted runs has no share, so the tile has no note. #}
         {% set solo = page.realSolo %}
         <twig:Tile
             :label="'overview.real_solo.label'|trans"
             :value="solo.current is null ? '–' : (solo.current|round)|number_format ~ ' %'"
             :change="solo.change is null ? null : 'punctuality.points'|trans({change: solo.change|percentage_points})"
+            :changeTone="trend_tone(solo.change, false)"
             :changeIcon="trend_icon(solo.change)"
             :spark="solo.history"
             sparkClass="series-coral"
