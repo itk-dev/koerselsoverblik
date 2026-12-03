@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#202](https://github.com/itk-dev/koerselsoverblik/issues/202)
+  Mark a month with no data in the chart of the late bands. A month with no measured runs gets a
+  light dashed mark over the plot height, with the title "Ingen data", and the legend shows the
+  mark. A month with measured runs and no late runs stays empty. The data table already showed
+  "–" for no data and "0 %" for no late runs. `ColumnChartGeometry` gives the marks
+  (`NoDataMarkDto`).
 - [#201](https://github.com/itk-dev/koerselsoverblik/issues/201)
   Show the unknown late cancellations as unknown, and count the trips per run with a citizen. When
   no cancelled trip of a period has a notice, the tile "Ture uden fremmøde" and the count "For

@@ -1134,7 +1134,11 @@ drop-offs, not as counts.
   `PunctualityPageDto::lateRuns()` and `over30()` give a `LateTrendDto`.
 - The chart "Forsinkelser fordelt på intervaller" shows the share of each late band in each
   month, on a percent axis (`lateBandShares()`). The title of each bar also gives the count
-  (`lateBandCounts()`). A month with no measured runs has no bar.
+  (`lateBandCounts()`). A month with no measured runs has no bar, but a light dashed mark over
+  the plot height, with the title "Ingen data", and the legend shows the mark. A month with
+  measured runs and no late runs stays empty. `ColumnChartGeometry` marks a label when no series
+  has a value there (`NoDataMarkDto`). The columns of the activity page are counts, so they always
+  have a value, and no mark.
 
 **Chart width:** the SVG of a chart scales to the width of its panel, and its text scales too.
 The chart of the delays is in a panel of half the width, so its viewBox has half the width

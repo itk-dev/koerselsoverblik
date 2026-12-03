@@ -209,6 +209,36 @@ final class ChartGeometryTest extends TestCase
 
         self::assertSame([], $geometry->xLabels);
         self::assertSame([], $geometry->bars);
+        self::assertSame([], $geometry->noData);
+    }
+
+    /**
+     * A label where no series has a value has no data. It gets a mark over the plot height, at the
+     * place of its column, so that it does not look as a label with values of 0. Each of 3 labels
+     * has 254 units, and the mark fills 62 % of it, as a column. A label with values of 0 has no
+     * mark. A label with no value in only some series has no mark either, also when the other
+     * value is 0: the missing value counts as 0.
+     */
+    public function testColumnChartMarksALabelWithNoData(): void
+    {
+        $geometry = ColumnChartGeometry::build(['a', 'b', 'c'], [
+            new ChartSeriesDto('S1', 'series-warning', [null, 0.0, 1.0]),
+            new ChartSeriesDto('S2', 'series-coral', [null, 0.0, null]),
+        ]);
+        self::assertSame([], ColumnChartGeometry::build(['a'], [
+            new ChartSeriesDto('S1', 'series-warning', [0.0]),
+            new ChartSeriesDto('S2', 'series-coral', [null]),
+        ])->noData);
+
+        self::assertCount(1, $geometry->noData);
+        $mark = $geometry->noData[0];
+        self::assertSame('a', $mark->label);
+        self::assertEqualsWithDelta(110.26, $mark->x, 0.001);
+        self::assertEqualsWithDelta(157.48, $mark->width, 0.001);
+        self::assertSame((float) Scale::TOP, $mark->y);
+        self::assertSame((float) (Scale::BOTTOM - Scale::TOP), $mark->height);
+        // A chart with no series has nothing to mark.
+        self::assertSame([], ColumnChartGeometry::build(['a'], [])->noData);
     }
 
     public function testSparkline(): void

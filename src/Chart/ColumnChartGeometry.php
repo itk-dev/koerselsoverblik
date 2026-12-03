@@ -16,11 +16,12 @@ final readonly class ColumnChartGeometry
     private const float COLUMN_SHARE = 0.62;
 
     /**
-     * @param list<GridLineDto>  $gridLines
-     * @param list<AxisLabelDto> $xLabels
-     * @param list<BarDto>       $bars
-     * @param int                $width     the width of the viewBox
-     * @param int                $right     the right edge of the plot area
+     * @param list<GridLineDto>   $gridLines
+     * @param list<AxisLabelDto>  $xLabels
+     * @param list<BarDto>        $bars
+     * @param int                 $width     the width of the viewBox
+     * @param int                 $right     the right edge of the plot area
+     * @param list<NoDataMarkDto> $noData    the marks of the labels with no data
      */
     private function __construct(
         public array $gridLines,
@@ -28,11 +29,14 @@ final readonly class ColumnChartGeometry
         public array $bars,
         public int $width,
         public int $right,
+        public array $noData,
     ) {
     }
 
     /**
-     * Stacks the series in their order, the first at the bottom. A value of 0 has no bar.
+     * Stacks the series in their order, the first at the bottom. A value of 0 has no bar. A label
+     * where no series has a value has no data, and gets a mark. A label where only some series
+     * have no value gets no mark: the missing values count as 0, as in the stack.
      *
      * @param list<string>         $labels the labels of the horizontal axis
      * @param list<ChartSeriesDto> $series
@@ -50,9 +54,13 @@ final readonly class ColumnChartGeometry
 
         $xLabels = [];
         $bars = [];
+        $noData = [];
         foreach ($labels as $index => $label) {
             $left = Scale::LEFT + $slot * $index;
             $xLabels[] = new AxisLabelDto($label, $left + $slot / 2);
+            if ([] !== $series && array_all($series, static fn (ChartSeriesDto $item): bool => null === ($item->values[$index] ?? null))) {
+                $noData[] = new NoDataMarkDto($left + ($slot - $columnWidth) / 2, Scale::TOP, $columnWidth, Scale::BOTTOM - Scale::TOP, $label);
+            }
             $stacked = 0.0;
             foreach ($series as $item) {
                 $value = $item->values[$index] ?? 0.0;
@@ -65,6 +73,6 @@ final readonly class ColumnChartGeometry
             }
         }
 
-        return new self(Scale::gridLines($top), $xLabels, $bars, $width, Scale::right($width));
+        return new self(Scale::gridLines($top), $xLabels, $bars, $width, Scale::right($width), $noData);
     }
 }

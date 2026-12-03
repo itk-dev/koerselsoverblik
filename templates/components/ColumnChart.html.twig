@@ -3,6 +3,10 @@
 <figure class="chart{{ geometry.width == constant('App\\Chart\\Scale::HALF_WIDTH') ? ' chart--half' }}" id="{{ id }}" role="group" aria-labelledby="{{ id }}-caption">
     <figcaption id="{{ id }}-caption" class="sr-only">{{ caption }}</figcaption>
     <svg class="chart__svg" viewBox="0 0 {{ geometry.width }} {{ constant('App\\Chart\\Scale::HEIGHT') }}" aria-hidden="true" focusable="false">
+        {# The marks of no data come before the axes, so that the grid lines stay visible on them. #}
+        {% for mark in geometry.noData %}
+            <rect class="ch-nodata" x="{{ mark.x }}" y="{{ mark.y }}" width="{{ mark.width }}" height="{{ mark.height }}"><title>{{ mark.label }}: {{ 'chart.no_data'|trans }}</title></rect>
+        {% endfor %}
         {{ include('components/_axes.html.twig') }}
         {% for bar in geometry.bars %}
             {% set value = unit == 'share'
@@ -12,6 +16,6 @@
         {% endfor %}
         {{ include('components/_x_labels.html.twig') }}
     </svg>
-    {{ include('components/_legend.html.twig') }}
+    {{ include('components/_legend.html.twig', {no_data: geometry.noData is not empty}) }}
     {{ include('components/_data_table.html.twig') }}
 </figure>

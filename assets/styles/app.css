@@ -1224,6 +1224,15 @@ body {
 .ch-bar:hover {
   opacity: 0.82;
 }
+/* A month with no data in a column chart: a light column with a dashed line, so that it does not
+   look as a month with values of 0. The line is gray-500, so that it has a contrast of 3:1 or more
+   against the panel and the fill (WCAG 1.4.11). */
+.ch-nodata {
+  fill: var(--itkaarhus-gray-100);
+  stroke: var(--itkaarhus-gray-500);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
 .ch-target {
   stroke: var(--itkaarhus-success-500);
   stroke-width: 1.5;
@@ -1265,6 +1274,14 @@ body {
   border-radius: 0;
   background: linear-gradient(90deg, currentColor 6px, transparent 6px);
   background-size: 11px 100%;
+}
+/* The mark of no data: a small light box with a dashed line, as the mark in the chart. */
+.legend__swatch--no-data {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--itkaarhus-gray-100);
+  border: 1px dashed var(--itkaarhus-gray-500);
 }
 
 /* Distribution bar */
