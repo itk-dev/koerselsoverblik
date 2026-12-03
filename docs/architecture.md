@@ -1582,7 +1582,9 @@ issue adds the header.
 - Help texts (**?**) use the native HTML `popover` attribute.
 - The dialog "Om tallene" (`templates/base.html.twig`) tells the rules that apply to all figures,
   for example the ignored sub-agreements, the tolerance and the tones. A help text tells only the
-  rules of its own figure, and does not repeat a rule of the dialog.
+  rules of its own figure, and does not repeat a rule of the dialog. The dialog reads the limits
+  with `punctuality_limits()` of `PunctualityExtension`, so the check of the warning limit applies
+  to all pages, also the pages with no tone.
 - Icons are Lucide icons with Symfony UX Icons (`ux_icon('lucide:car')`). The SVG files are in
   `assets/icons/` and in git, so the application makes no calls to the Iconify API. To add an
   icon, run `task console -- ux:icons:import lucide:<NAME>`.

@@ -31,7 +31,7 @@ about:
     body: "Et stop er til tiden, når bilen kommer højst {minutes} minutter efter det planlagte tidspunkt. Kommer bilen før tid, er stoppet også til tiden. Kun gennemførte stop med en indtastet tid bliver målt. Aflyste stop og stop uden registrering indgår ikke i rettidigheden. Servicemålet er {target} % rettidighed."
   colours:
     title: Farver
-    body: "Rettidigheden er grøn på eller over målet på {target} %, gul under målet men mindst {limit} %, og rød under {limit} %. En ændring er grøn, når den er en forbedring, og rød, når den er en forværring. For reelt solo og aflyste ture er en lavere andel en forbedring. Andelene har ingen farve, fordi de ikke har et mål. En ændring af antallet af ture, borgere og vognløb har ingen farve, fordi mere kørsel hverken er bedre eller dårligere."
+    body: "Rettidigheden er grøn på eller over målet på {target} %, gul under målet men mindst {limit} %, og rød under {limit} %. En ændring er grøn, når den er en forbedring, og rød, når den er en forværring. For aflysninger, forsinkede vognløb, ture uden fremmøde og reelt solo er et lavere tal en forbedring. Andelene har ingen farve, fordi de ikke har et mål. En ændring af antallet af ture, borgere og vognløb har ingen farve, fordi mere kørsel hverken er bedre eller dårligere."
   months:
     title: Måneder
     body: Kurverne, søjlerne og de små kurver i felterne viser de 12 måneder op til den valgte periode, også når perioden er kortere end en måned, for eksempel en uge. En måned uden data giver et hul i kurven.

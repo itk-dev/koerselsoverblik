@@ -96,7 +96,7 @@
         <twig:Panel :title="'punctuality.citizen_split.title'|trans" data-test="citizen-bands">
             <twig:block name="help">
                 <twig:HelpPopover id="help-citizen-bands" :title="'punctuality.citizen_split.help.title'|trans">
-                    <p>{{ 'punctuality.citizen_split.help.body'|trans({minutes: tolerance_minutes}) }}</p>
+                    <p>{{ 'punctuality.citizen_split.help.body'|trans }}</p>
                 </twig:HelpPopover>
             </twig:block>
             <twig:DistributionBar
@@ -193,7 +193,7 @@
     <twig:Panel :title="'punctuality.locations.title'|trans" :subtitle="'punctuality.locations.subtitle'|trans" data-test="worst-locations">
         <twig:block name="help">
             <twig:HelpPopover id="help-locations" :title="'punctuality.locations.help.title'|trans">
-                <p>{{ 'punctuality.locations.help.body'|trans({minutes: tolerance_minutes, count: locations.minStops}) }}</p>
+                <p>{{ 'punctuality.locations.help.body'|trans({count: locations.minStops}) }}</p>
             </twig:HelpPopover>
         </twig:block>
         {% if locations.locations is empty %}

@@ -70,7 +70,7 @@
         >
             <twig:block name="help">
                 <twig:HelpPopover id="help-punctuality" :title="('punctuality.help.' ~ measure.key ~ '.title')|trans">
-                    <p>{{ ('punctuality.help.' ~ measure.key ~ '.body')|trans({minutes: tolerance_minutes}) }}</p>
+                    <p>{{ ('punctuality.help.' ~ measure.key ~ '.body')|trans }}</p>
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>

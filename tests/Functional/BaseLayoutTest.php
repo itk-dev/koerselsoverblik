@@ -138,7 +138,9 @@ final class BaseLayoutTest extends WebTestCase
             '90 %',
             '70 %',
             'de 12 måneder',
-            'reelt solo',
+            // All figures where a lower value is better: the cancellations, the late runs, the
+            // no-shows and the real solo runs.
+            'aflysninger, forsinkede vognløb, ture uden fremmøde og reelt solo',
         ] as $rule) {
             self::assertStringContainsString($rule, $text);
         }

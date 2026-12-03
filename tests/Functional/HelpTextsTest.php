@@ -17,17 +17,29 @@ final class HelpTextsTest extends WebTestCase
     use LoginTrait;
 
     /**
-     * Texts of the rules that only the dialog "Om tallene" tells.
+     * Parts of the sentences of the dialog "Om tallene". Only the dialog tells these rules.
+     * testEachCommonRuleIsInTheDialog() keeps the list the same as the dialog.
      */
     private const array COMMON_RULES = [
-        'ignorere',
-        'før tid',
-        'uden indtastning indgår ikke',
-        'uden registrering indgår ikke',
+        'ignoreret delaftale',
+        'viser altid alle leverandører',
+        'En rute er',
+        'Et vognløb er én',
         'Én tur er',
-        'Et vognløb er en',
-        'Et vognløb er en blok',
+        'Status for afhentningen giver status for turen',
+        'før tid',
+        'uden registrering indgår ikke',
+        'er et lavere tal en forbedring',
     ];
+
+    public function testEachCommonRuleIsInTheDialog(): void
+    {
+        $dialog = $this->page('/')->filter('[data-test="about-dialog"]')->text();
+
+        foreach (self::COMMON_RULES as $rule) {
+            self::assertStringContainsString($rule, $dialog);
+        }
+    }
 
     /**
      * Each panel has a "?" in its head. The goal panel has no head of its own, because each of its

@@ -178,4 +178,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Read the warning limit of the punctuality from the configuration | [#203](https://github.com/itk-dev/koerselsoverblik/issues/203) | [#210](https://github.com/itk-dev/koerselsoverblik/pull/210) |
 | Leave a measure with no value out of the conclusion, and give the real solo share a tone | [#204](https://github.com/itk-dev/koerselsoverblik/issues/204) | [#211](https://github.com/itk-dev/koerselsoverblik/pull/211) |
 | Use one word for the run and one for the route in the user interface | [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | [#212](https://github.com/itk-dev/koerselsoverblik/pull/212) |
-| Explain each figure of the user interface | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | – |
+| Explain each figure of the user interface | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | [#213](https://github.com/itk-dev/koerselsoverblik/pull/213) |
