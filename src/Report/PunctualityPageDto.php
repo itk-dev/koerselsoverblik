@@ -72,7 +72,7 @@ final readonly class PunctualityPageDto
     {
         return \count(array_filter(
             $this->measures(),
-            fn (MeasureDto $measure): bool => PunctualityTone::Ok === PunctualityTone::fromPercent($measure->percent(), $this->target),
+            fn (MeasureDto $measure): bool => PunctualityTone::reachesTarget($measure->percent(), $this->target),
         ));
     }
 

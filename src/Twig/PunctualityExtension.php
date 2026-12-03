@@ -30,12 +30,20 @@ final readonly class PunctualityExtension
     private const float LARGE_CHANGE = 10.0;
 
     /**
-     * @param int $target the value of APP_PUNCTUALITY_TARGET
+     * @param int $target       the value of APP_PUNCTUALITY_TARGET
+     * @param int $warningLimit the value of APP_PUNCTUALITY_WARNING_LIMIT
+     *
+     * @throws \LogicException if the warning limit is above the target, so that no page shows wrong tones
      */
     public function __construct(
         #[Autowire(param: 'app.punctuality_target')]
         private int $target,
+        #[Autowire(param: 'app.punctuality_warning_limit')]
+        private int $warningLimit,
     ) {
+        if ($warningLimit > $target) {
+            throw new \LogicException(\sprintf('APP_PUNCTUALITY_WARNING_LIMIT (%d) must not be above APP_PUNCTUALITY_TARGET (%d).', $warningLimit, $target));
+        }
     }
 
     /**
@@ -113,7 +121,7 @@ final readonly class PunctualityExtension
     #[AsTwigFunction('punctuality_tone')]
     public function tone(?float $value): ?string
     {
-        return PunctualityTone::fromPercent($value, $this->target)?->value;
+        return PunctualityTone::fromPercent($value, $this->target, $this->warningLimit)?->value;
     }
 
     /**

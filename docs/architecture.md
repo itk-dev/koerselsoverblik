@@ -1201,8 +1201,10 @@ the count, as the bar titles do.
     left-out locations. If all locations are left out, the panel says that no location has the
     minimum, not that the period has no data.
   - The minimum applies when the page reads the totals, so a change needs no rebuild.
-- **Tone:** `PunctualityTone` is ok at or above `APP_PUNCTUALITY_TARGET`, warn at or above 70 %,
-  and danger below.
+- **Tone:** `PunctualityTone` is ok at or above `APP_PUNCTUALITY_TARGET`, warn at or above
+  `APP_PUNCTUALITY_WARNING_LIMIT` (default 70 %), and danger below. `PunctualityExtension` reads
+  both values, and stops with a `LogicException` if the warning limit is above the target. The
+  status of the goal panel only needs the target (`PunctualityTone::reachesTarget()`).
 
 ### Overview
 

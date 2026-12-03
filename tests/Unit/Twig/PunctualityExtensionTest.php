@@ -218,14 +218,36 @@ final class PunctualityExtensionTest extends TestCase
 
     public function testTargetComesFromTheSetting(): void
     {
-        $extension = new PunctualityExtension(80);
+        $extension = new PunctualityExtension(80, 70);
 
         self::assertSame('79,6 %', $extension->percent(79.6));
         self::assertSame('ok', $extension->tone(80.0));
     }
 
+    public function testWarningLimitComesFromTheSetting(): void
+    {
+        $extension = new PunctualityExtension(90, 60);
+
+        self::assertSame('warn', $extension->tone(60.0));
+        self::assertSame('danger', $extension->tone(59.9));
+    }
+
+    /**
+     * A warning limit above the target makes no sense, so the extension stops with an error, and
+     * no page shows wrong tones. A limit equal to the target is valid: then no measure is warn.
+     */
+    public function testWarningLimitAboveTheTargetIsAnError(): void
+    {
+        self::assertSame('danger', new PunctualityExtension(90, 90)->tone(89.9));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('APP_PUNCTUALITY_WARNING_LIMIT (91) must not be above APP_PUNCTUALITY_TARGET (90).');
+
+        new PunctualityExtension(90, 91);
+    }
+
     private static function extension(): PunctualityExtension
     {
-        return new PunctualityExtension(90);
+        return new PunctualityExtension(90, 70);
     }
 }

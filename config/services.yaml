@@ -19,6 +19,7 @@ parameters:
     # The punctuality rules. See "Configuration" in the README.
     app.punctuality_tolerance_minutes: '%env(int:APP_PUNCTUALITY_TOLERANCE_MINUTES)%'
     app.punctuality_target: '%env(int:APP_PUNCTUALITY_TARGET)%'
+    app.punctuality_warning_limit: '%env(int:APP_PUNCTUALITY_WARNING_LIMIT)%'
     app.punctuality_location_min_stops: '%env(int:APP_PUNCTUALITY_LOCATION_MIN_STOPS)%'
     # The notice limit of a cancellation. See "Configuration" in the README.
     app.cancellation_notice_minutes: '%env(int:APP_CANCELLATION_NOTICE_MINUTES)%'

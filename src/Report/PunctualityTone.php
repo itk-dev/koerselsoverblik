@@ -14,22 +14,30 @@ enum PunctualityTone: string
     case Danger = 'danger';
 
     /**
-     * Below the target, a measure at or above this percent is a warning. Below it, it is a danger.
-     */
-    private const float WARNING_LIMIT = 70.0;
-
-    /**
-     * Gives the tone of a percent, or null if the measure has no value.
+     * Gives the tone of a percent, or null if the measure has no value. At or above the target, a
+     * measure is ok. Below the target, a measure at or above the warning limit is a warning, and
+     * below it a danger.
      *
-     * @param float $target the value of APP_PUNCTUALITY_TARGET
+     * @param float $target       the value of APP_PUNCTUALITY_TARGET
+     * @param float $warningLimit the value of APP_PUNCTUALITY_WARNING_LIMIT
      */
-    public static function fromPercent(?float $percent, float $target): ?self
+    public static function fromPercent(?float $percent, float $target, float $warningLimit): ?self
     {
         return match (true) {
             null === $percent => null,
-            $percent >= $target => self::Ok,
-            $percent >= self::WARNING_LIMIT => self::Warn,
+            self::reachesTarget($percent, $target) => self::Ok,
+            $percent >= $warningLimit => self::Warn,
             default => self::Danger,
         };
+    }
+
+    /**
+     * Tells if a measure reaches the target. A measure with no value does not.
+     *
+     * @param float $target the value of APP_PUNCTUALITY_TARGET
+     */
+    public static function reachesTarget(?float $percent, float $target): bool
+    {
+        return null !== $percent && $percent >= $target;
     }
 }
