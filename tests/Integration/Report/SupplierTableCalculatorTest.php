@@ -65,21 +65,22 @@ final class SupplierTableCalculatorTest extends KernelTestCase
     }
 
     /**
-     * R has 6 trips (1 cancelled) and 3 runs (1 solo). BOOKED has 1 trip and 1 solo run.
+     * R has 6 trips (1 cancelled) and 3 runs (1 solo). BOOKED has 1 trip and 1 solo run. The
+     * suppliers are in the Danish order: "Aa" is "Å", so "Vognmand Aa" comes after "Vognmand B".
      */
     public function testEachSupplierHasTheCountsOfItsRoutes(): void
     {
-        $this->giveSupplier('R', 'Vognmand A');
+        $this->giveSupplier('R', 'Vognmand Aa');
         $this->giveSupplier('BOOKED', 'Vognmand B');
 
         $rows = $this->calculate([
-            new SupplierPunctualityDto('Vognmand A', self::lastDropOff(2, 3)),
+            new SupplierPunctualityDto('Vognmand Aa', self::lastDropOff(2, 3)),
             new SupplierPunctualityDto('Vognmand B', self::lastDropOff(1, 1)),
         ]);
 
         self::assertEquals([
-            new SupplierRowDto('Vognmand A', 6, 1, new SoloCountDto(3, 1), new PunctualityCountDto(2, 3)),
             new SupplierRowDto('Vognmand B', 1, 0, new SoloCountDto(1, 1), new PunctualityCountDto(1, 1)),
+            new SupplierRowDto('Vognmand Aa', 6, 1, new SoloCountDto(3, 1), new PunctualityCountDto(2, 3)),
         ], $rows);
     }
 

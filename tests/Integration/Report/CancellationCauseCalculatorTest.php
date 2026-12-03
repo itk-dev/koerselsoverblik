@@ -94,6 +94,19 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
     }
 
     /**
+     * On the same number, the values are in the Danish order, as the suppliers. Æ comes before
+     * Å, but the order of the bytes is the opposite.
+     */
+    public function testTiesAreInTheDanishOrder(): void
+    {
+        $route = $this->route('A');
+        $this->totals($route, '2026-01-05', 'System', 'Åben', 1);
+        $this->totals($route, '2026-01-05', 'System', 'Ændret', 1);
+
+        self::assertSame(['Ændret', 'Åben'], array_column(self::rows($this->calculate()->categories), 0));
+    }
+
+    /**
      * The sum groups the values by the bytes, as the labels do. A spelling with other capital
      * letters is not a known channel, so it shows its value.
      */
@@ -110,10 +123,10 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
     }
 
     /**
-     * Two values with only digits are in the order of their bytes, not of their numbers. Thus
-     * "10" comes before "9".
+     * Two values with only digits are compared as text, not as numbers. Thus "10" comes before
+     * "9".
      */
-    public function testValuesWithOnlyDigitsAreInTheOrderOfTheBytes(): void
+    public function testValuesWithOnlyDigitsAreComparedAsText(): void
     {
         $route = $this->route('A');
         $this->totals($route, '2026-01-05', 'System', '9', 1);

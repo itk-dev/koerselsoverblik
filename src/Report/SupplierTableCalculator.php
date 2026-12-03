@@ -50,13 +50,8 @@ final readonly class SupplierTableCalculator
             $dropOffs[$item->supplier ?? ''] = $item->figures->dropOffPerRun;
         }
 
-        // The order of the punctuality page: by the bytes of the name, with "Ukendt" last.
-        $names = array_map(strval(...), array_keys($bySupplier + $dropOffs));
-        $names = array_diff($names, ['']);
-        sort($names, \SORT_STRING);
-        if (isset($bySupplier['']) || isset($dropOffs[''])) {
-            $names[] = '';
-        }
+        // The order of the punctuality page: the Danish order of the name, with "Ukendt" last.
+        $names = DanishOrder::names(array_keys($bySupplier + $dropOffs));
 
         return array_map(static function (string $name) use ($bySupplier, $dropOffs): SupplierRowDto {
             $sum = $bySupplier[$name] ?? ['trips' => 0, 'cancelled' => 0, 'runs' => 0, 'soloRuns' => 0];

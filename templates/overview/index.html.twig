@@ -119,11 +119,12 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% set selected = selection.supplierName %}
                         {% for row in suppliers %}
                             {% set tone = punctuality_tone(row.dropOffPerRun.percent) %}
                             {% set solo = row.solo.percent %}
                             {% set cancelled = row.cancelledPercent %}
-                            <tr data-test="overview-supplier-row">
+                            <tr data-test="overview-supplier-row"{{ row.supplier is not null and row.supplier is same as(selected) ? ' aria-current="true"' }}>
                                 <th scope="row">{{ row.supplier ?? 'punctuality.suppliers.unknown'|trans }}</th>
                                 <td class="num">{{ row.trips|number_format }}</td>
                                 <td class="num{{ tone ? ' t-' ~ tone }}">{{ row.dropOffPerRun.percent|punctuality_percent }}</td>

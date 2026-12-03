@@ -269,9 +269,10 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% set selected = selection.supplierName %}
                         {% for row in tables.suppliers %}
                             {% set per_run = row.completedPerRun %}
-                            <tr data-test="activity-supplier-row">
+                            <tr data-test="activity-supplier-row"{{ row.supplier is not null and row.supplier is same as(selected) ? ' aria-current="true"' }}>
                                 <th scope="row">{{ row.supplier ?? 'punctuality.suppliers.unknown'|trans }}</th>
                                 <td class="num">{{ row.totals.trips|number_format }}</td>
                                 <td class="num">{{ row.totals.completedTrips|number_format }}</td>

@@ -1374,6 +1374,15 @@ body {
   color: var(--itkaarhus-danger-700);
   font-weight: 600;
 }
+/* The row of the supplier in the filter bar. The table shows all suppliers, so that the user can
+   compare. The line at the left is a border, so that it stays in the forced colours mode, which
+   removes the background and the box shadows. */
+.data-table tr[aria-current="true"] > * {
+  background: var(--itkaarhus-blue-50);
+}
+.data-table tr[aria-current="true"] > th {
+  border-left: 4px solid var(--itkaarhus-primary);
+}
 
 @media print {
   .panel {

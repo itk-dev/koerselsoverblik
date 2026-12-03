@@ -247,7 +247,8 @@ final class ActivityPageTest extends WebTestCase
 
     /**
      * With a supplier, the figures and the table of the sub-agreements only have the routes of
-     * the supplier. The table of the suppliers has all suppliers.
+     * the supplier. The table of the suppliers has all suppliers, and highlights the row of the
+     * selected supplier.
      */
     public function testSupplierFilter(): void
     {
@@ -264,6 +265,7 @@ final class ActivityPageTest extends WebTestCase
         self::assertSame('1', self::value($crawler, 'trips'));
         self::assertSame([['BOOKED', 'Vognmand A', '1', '100 %']], self::rows($crawler, 'sub-agreement-row'));
         self::assertSame(['Vognmand A', 'Ukendt'], array_map(static fn (array $row): string => $row[0], self::rows($crawler, 'activity-supplier-row')));
+        self::assertSame(['Vognmand A'], $crawler->filter('[data-test="activity-supplier-row"][aria-current="true"] th')->each(static fn (Crawler $cell): string => $cell->text()));
     }
 
     /**

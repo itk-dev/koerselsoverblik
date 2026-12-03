@@ -7,9 +7,12 @@ namespace App\Tests\Functional;
 use App\DataFixtures\DrivingData\ExtractRow;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
+use App\Entity\SubAgreement;
+use App\Entity\Supplier;
 use App\Import\DrivingDataImporter;
 use App\Import\ImportRangeDto;
 use App\Import\Mapping\MappingProvider;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -196,6 +199,51 @@ final class PunctualityPageTest extends WebTestCase
         self::assertSame([], self::rows($crawler, 'worst-location-row'));
         self::assertSame('Ingen lokation har mindst 2 målte stop i perioden.', $crawler->filter('[data-test="worst-locations"] [data-test="no-data"]')->text());
         self::assertSame('1 lokation med færre end 2 målte stop indgår ikke.', $crawler->filter('[data-test="locations-left-out"]')->text());
+    }
+
+    /**
+     * The sub-agreement R has the supplier, and BOOKED has no supplier. The supplier table shows
+     * all suppliers, and highlights the row of the selected supplier. With no supplier in the
+     * filter, no row is highlighted.
+     */
+    public function testSupplierTableHighlightsTheSelectedSupplier(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $supplier = new Supplier()->setName('Vognmand A');
+        $entityManager->persist($supplier);
+        $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'R'])?->setSupplier($supplier);
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/punctuality?s='.$supplier->getId());
+
+        self::assertSame(['Vognmand A', 'Ukendt'], array_map(static fn (array $row): string => $row[0], self::rows($crawler, 'supplier-row')));
+        self::assertSame(['Vognmand A'], $crawler->filter('[data-test="supplier-row"][aria-current="true"] th')->each(static fn (Crawler $cell): string => $cell->text()));
+        self::assertCount(0, $client->request('GET', '/punctuality')->filter('[data-test="supplier-row"][aria-current]'));
+    }
+
+    /**
+     * A loose comparison sees "10" and "10.0" as the same number. The highlight compares the
+     * names as text, so only the selected supplier has it.
+     */
+    public function testHighlightComparesTheNamesAsText(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $selected = new Supplier()->setName('10');
+        $other = new Supplier()->setName('10.0');
+        $entityManager->persist($selected);
+        $entityManager->persist($other);
+        $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'R'])?->setSupplier($selected);
+        $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'BOOKED'])?->setSupplier($other);
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/punctuality?s='.$selected->getId());
+
+        self::assertCount(2, self::rows($crawler, 'supplier-row'));
+        self::assertSame(['10'], $crawler->filter('[data-test="supplier-row"][aria-current="true"] th')->each(static fn (Crawler $cell): string => $cell->text()));
     }
 
     /**
