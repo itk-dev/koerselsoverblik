@@ -125,6 +125,8 @@ final class PunctualityPageTest extends WebTestCase
             self::rows($crawler, 'supplier-row'),
         );
         self::assertStringContainsString('sidste afsætning', $crawler->filter('[data-test="suppliers-note"]')->text());
+        // The note names the bar by its title.
+        self::assertStringContainsString('som i fordelingen "Afsætning pr. vognløb"', $crawler->filter('[data-test="suppliers-note"]')->text());
         // The routes with the most late runs are first. The punctuality is the last column, because it comes from the counts.
         // A route is a "rute". The runs of the route are "vognløb".
         self::assertStringContainsString('De ti ruter med flest forsinkede sidste afsætninger', $crawler->filter('[data-test="worst-routes"]')->text());
