@@ -218,15 +218,24 @@ final class PunctualityExtensionTest extends TestCase
 
     public function testTargetComesFromTheSetting(): void
     {
-        $extension = new PunctualityExtension(80, 70);
+        $extension = new PunctualityExtension(80, 70, 5);
 
         self::assertSame('79,6 %', $extension->percent(79.6));
         self::assertSame('ok', $extension->tone(80.0));
     }
 
+    /**
+     * The dialog "Om tallene" reads the limits through the extension, so that the check of the
+     * warning limit also applies to the pages with no tone.
+     */
+    public function testLimitsForTheDialog(): void
+    {
+        self::assertSame(['tolerance' => 5, 'target' => 90, 'warning' => 70], new PunctualityExtension(90, 70, 5)->limits());
+    }
+
     public function testWarningLimitComesFromTheSetting(): void
     {
-        $extension = new PunctualityExtension(90, 60);
+        $extension = new PunctualityExtension(90, 60, 5);
 
         self::assertSame('warn', $extension->tone(60.0));
         self::assertSame('danger', $extension->tone(59.9));
@@ -238,16 +247,16 @@ final class PunctualityExtensionTest extends TestCase
      */
     public function testWarningLimitAboveTheTargetIsAnError(): void
     {
-        self::assertSame('danger', new PunctualityExtension(90, 90)->tone(89.9));
+        self::assertSame('danger', new PunctualityExtension(90, 90, 5)->tone(89.9));
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains('APP_PUNCTUALITY_WARNING_LIMIT (91) must not be above APP_PUNCTUALITY_TARGET (90).');
 
-        new PunctualityExtension(90, 91);
+        new PunctualityExtension(90, 91, 5);
     }
 
     private static function extension(): PunctualityExtension
     {
-        return new PunctualityExtension(90, 70);
+        return new PunctualityExtension(90, 70, 5);
     }
 }

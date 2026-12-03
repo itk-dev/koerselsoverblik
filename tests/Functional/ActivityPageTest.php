@@ -296,9 +296,9 @@ final class ActivityPageTest extends WebTestCase
     }
 
     /**
-     * The figures do not include the routes of an ignored sub-agreement. The lede tells this for
-     * all figures of the page, so the panel of the sub-agreements does not tell it again. The
-     * page does not name the ignored sub-agreements.
+     * The figures do not include the routes of an ignored sub-agreement. The dialog "Om tallene"
+     * tells this for all pages, so the lede and the panel of the sub-agreements do not tell it
+     * again. The page does not name the ignored sub-agreements.
      */
     public function testIgnoredSubAgreementIsNotCounted(): void
     {
@@ -311,7 +311,8 @@ final class ActivityPageTest extends WebTestCase
 
         $crawler = $client->request('GET', '/activity');
 
-        self::assertStringEndsWith('Ignorerede delaftaler indgår ikke i tallene.', $crawler->filter('[data-test="lede"]')->text());
+        self::assertStringNotContainsString('Ignorerede', $crawler->filter('[data-test="lede"]')->text());
+        self::assertStringContainsString('ignoreret delaftale', $crawler->filter('[data-test="about-dialog"]')->text());
         self::assertStringNotContainsString('BOOKED', $crawler->filter('.page-head')->text());
         self::assertStringNotContainsString('Ignorerede', $crawler->filter('[data-test="sub-agreements"] .panel__foot')->text());
         self::assertSame('6', self::value($crawler, 'trips'));

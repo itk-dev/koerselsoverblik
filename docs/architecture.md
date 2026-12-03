@@ -1162,56 +1162,41 @@ that a small share does not show as "0 %". A share above 0 that rounds to 0 show
 decimals, for example "1,25 %". The hidden data table of a chart of shares gives the share and
 the count, as the bar titles do.
 
-| Measure (Danish label) | Measured rows |
-| --- | --- |
-| Afhentning pr. borger | All completed pickups with a delay |
-| Afsætning pr. borger | All completed drop-offs with a delay |
-| Afhentning pr. vognløb | The first pickup of each route run, if it is measured |
-| Afsætning pr. vognløb | The last drop-off of each route run, if it is measured |
+**Figures:** [charts.md](charts.md) tells what each figure of the page counts and leaves out: the
+four measures, the delay bands, the worst locations, the worst routes and the tones. This section
+keeps the rules of the queries and the design.
 
-- **On time:** a delay of at most `APP_PUNCTUALITY_TOLERANCE_MINUTES` × 60 seconds. An early stop
-  is on time. Each measure is on time ÷ measured × 100. No measured rows give no value, not 0 %.
 - **No delay in SQL:** the import calculates `delay_seconds` in PHP ([Times](#times)). The queries
   of `RouteDayTotalsBuilder` and `LocationDayTotalsBuilder` only compare it with the limits, and
   count.
 - **Ignored sub-agreements:** the queries do not count the stops and the runs of the routes of an
   ignored sub-agreement.
-- **Delay bands:** on time, more than the tolerance to 10 minutes, more than 10 to 30 minutes, and
-  more than 30 minutes. A delay on the edge is in the lower band. The bands per vognløb count the
-  measured last drop-offs. The bands per borger count all measured drop-offs. See
-  [charts.md](charts.md).
+- **Delay bands:** the import counts the bands with the limits of `RouteDayTotalsBuilder`, so a
+  change of a limit needs a build of the totals.
 - **Supplier:** `RouteDayTotalsRepository::sumOfEachRoute()` adds the rows of each route.
   `RouteRepository::findWithSuppliers()` then gives the supplier of the sub-agreement of each
   route. The routes of a sub-agreement with no supplier count as "Unknown". The suppliers are in
   the Danish order of the name (`DanishOrder`), with "Unknown" last. Æ, Ø and Å come after Z, and
   "Aa" is the same letter as "Å". The three supplier tables use the same order.
-- **Worst routes:** the 10 routes with the most late runs at the last drop-off. On the same
-  number, the route with the lower punctuality is first, and then the route name decides. Thus a
-  route with one late run (0 %) is not above a route with many late runs. A route with no late
-  run is not in the list. If the period has measured runs, but none is late, the panel tells this,
-  and not "no data". The list has no minimum of runs, because the period can be one day.
-- **Worst locations:** the 10 locations with the lowest punctuality of the pickups and the
-  drop-offs together, with the rule of the measures "pr. borger". On the same punctuality, the
-  location with more measured stops is first, and then the name decides. A stop with no location
-  name is not counted. The panel is after the supplier table and before the worst routes. It
-  shows a location only as a group of stops, never with a person id. The supplier filter applies.
-  - A location needs at least `APP_PUNCTUALITY_LOCATION_MIN_STOPS` measured stops in the period
-    to be ranked. Otherwise a location with one late stop (0 %) is above a location with many
-    late stops. `WorstLocationsDto` gives the ranked locations, the number of left-out locations
-    and the minimum.
-  - The "?" help of the panel gives the rule and the minimum. The panel foot gives the number of
-    left-out locations. If all locations are left out, the panel says that no location has the
-    minimum, not that the period has no data.
-  - The minimum applies when the page reads the totals, so a change needs no rebuild.
-- **Tone:** `PunctualityTone` is ok at or above `APP_PUNCTUALITY_TARGET`, warn at or above
-  `APP_PUNCTUALITY_WARNING_LIMIT` (default 70 %), and danger below. `PunctualityExtension` reads
-  both values, and stops with a `LogicException` if the warning limit is above the target. The
-  status of the goal panel only needs the target (`PunctualityTone::reachesTarget()`).
+- **Worst routes:** the list ranks by the number of late runs, not by the punctuality, so that a
+  route with one late run (0 %) is not above a route with many late runs. The list has no minimum
+  of runs, because the period can be one day.
+- **Worst locations:** the panel is after the supplier table and before the worst routes. It
+  shows a location only as a group of stops, never with a person id. A location needs at least
+  `APP_PUNCTUALITY_LOCATION_MIN_STOPS` measured stops in the period, because otherwise a location
+  with one late stop (0 %) is above a location with many late stops. `WorstLocationsDto` gives
+  the ranked locations, the number of left-out locations and the minimum. The minimum applies
+  when the page reads the totals, so a change needs no rebuild.
+- **Tone:** `PunctualityExtension` reads `APP_PUNCTUALITY_TARGET` and
+  `APP_PUNCTUALITY_WARNING_LIMIT`, and stops with a `LogicException` if the warning limit is above
+  the target. The status of the goal panel only needs the target
+  (`PunctualityTone::reachesTarget()`).
 
 ### Overview
 
 The overview (`/`, `OverviewController`, `ROLE_VIEW_OVERVIEW`) shows the figures of the selected
 period before `KpiCalculator` above exists. It has the same filter bar as the punctuality page.
+[charts.md](charts.md#overview) tells what each figure of the page counts and leaves out.
 
 - The trips come from `RouteDayTotals`. A trip is a pickup with any status.
 - `StopRowRepository::countCitizens()` counts the citizens who were driven: the distinct person
@@ -1307,8 +1292,9 @@ approximately 15 to 38 seconds.
 The page "Kørselsaktivitet" (`/activity`, `ActivityController`, `ROLE_VIEW_OVERVIEW`) shows the
 volume of the driving and the cancellations. It has the same filter bar as the punctuality page.
 As on the punctuality page, the figures do not include the routes of an ignored sub-agreement.
-The lede tells this for all figures of the page, but it does not name the ignored
-sub-agreements.
+The dialog "Om tallene" tells this for all pages, but it does not name the ignored
+sub-agreements. [charts.md](charts.md#activity-page) tells what each figure of the page counts
+and leaves out.
 
 - `ActivityPageBuilder` reads the totals of the 12 months with
   `RouteDayTotalsRepository::sumByMonth()`. A selected period or a comparison period that has the
@@ -1594,6 +1580,11 @@ issue adds the header.
   - On the overview, the sparkline of the punctuality is green (`series-success`) for all
     measures, and the sparkline of the real solo runs is coral, as in the prototype.
 - Help texts (**?**) use the native HTML `popover` attribute.
+- The dialog "Om tallene" (`templates/base.html.twig`) tells the rules that apply to all figures,
+  for example the ignored sub-agreements, the tolerance and the tones. A help text tells only the
+  rules of its own figure, and does not repeat a rule of the dialog. The dialog reads the limits
+  with `punctuality_limits()` of `PunctualityExtension`, so the check of the warning limit applies
+  to all pages, also the pages with no tone.
 - Icons are Lucide icons with Symfony UX Icons (`ux_icon('lucide:car')`). The SVG files are in
   `assets/icons/` and in git, so the application makes no calls to the Iconify API. To add an
   icon, run `task console -- ux:icons:import lucide:<NAME>`.
@@ -1622,6 +1613,12 @@ The menu has these items:
 `FormatExtension` formats numbers, percentages, percentage points, deltas and period labels.
 
 **Filters:** all state is in the URL, so every view can be bookmarked and shared.
+
+**Figures:** each chart, tile and table in the user interface has a section in
+[charts.md](charts.md). The section tells what the figure counts and which data it leaves out. A
+pull request that adds or changes a figure, or changes a filter of its data, updates the section
+and the help text of the figure. This document keeps the design: the queries, the cost and the
+format.
 
 ## Testing
 

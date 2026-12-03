@@ -70,7 +70,7 @@
         >
             <twig:block name="help">
                 <twig:HelpPopover id="help-punctuality" :title="('punctuality.help.' ~ measure.key ~ '.title')|trans">
-                    <p>{{ ('punctuality.help.' ~ measure.key ~ '.body')|trans({minutes: tolerance_minutes}) }}</p>
+                    <p>{{ ('punctuality.help.' ~ measure.key ~ '.body')|trans }}</p>
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
@@ -105,6 +105,11 @@
     }, with_context: false) }}
 
     <twig:Panel :title="'overview.suppliers.title'|trans" :subtitle="'overview.suppliers.subtitle'|trans" data-test="overview-suppliers">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-overview-suppliers" :title="'overview.suppliers.help.title'|trans">
+                <p>{{ 'overview.suppliers.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         {% if suppliers is empty %}
             <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
         {% else %}

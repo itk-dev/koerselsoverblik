@@ -30,8 +30,9 @@ final readonly class PunctualityExtension
     private const float LARGE_CHANGE = 10.0;
 
     /**
-     * @param int $target       the value of APP_PUNCTUALITY_TARGET
-     * @param int $warningLimit the value of APP_PUNCTUALITY_WARNING_LIMIT
+     * @param int $target           the value of APP_PUNCTUALITY_TARGET
+     * @param int $warningLimit     the value of APP_PUNCTUALITY_WARNING_LIMIT
+     * @param int $toleranceMinutes the value of APP_PUNCTUALITY_TOLERANCE_MINUTES
      *
      * @throws \LogicException if the warning limit is above the target, so that no page shows wrong tones
      */
@@ -40,6 +41,8 @@ final readonly class PunctualityExtension
         private int $target,
         #[Autowire(param: 'app.punctuality_warning_limit')]
         private int $warningLimit,
+        #[Autowire(param: 'app.punctuality_tolerance_minutes')]
+        private int $toleranceMinutes,
     ) {
         if ($warningLimit > $target) {
             throw new \LogicException(\sprintf('APP_PUNCTUALITY_WARNING_LIMIT (%d) must not be above APP_PUNCTUALITY_TARGET (%d).', $warningLimit, $target));
@@ -113,6 +116,18 @@ final readonly class PunctualityExtension
         }
 
         return self::number(round(($this->target - $this->shown($value)) * 10) / 10);
+    }
+
+    /**
+     * Gives the limits of the punctuality for the dialog "Om tallene" of the base layout. The
+     * dialog is on all pages, so the check of the constructor applies to all pages.
+     *
+     * @return array{tolerance: int, target: int, warning: int}
+     */
+    #[AsTwigFunction('punctuality_limits')]
+    public function limits(): array
+    {
+        return ['tolerance' => $this->toleranceMinutes, 'target' => $this->target, 'warning' => $this->warningLimit];
     }
 
     /**

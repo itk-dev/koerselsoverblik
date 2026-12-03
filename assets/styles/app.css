@@ -270,8 +270,17 @@ body {
   font-size: var(--itkaarhus-text-sm);
   line-height: 1.6;
 }
-.about__body p {
+.about__body p,
+.about__body ul {
   margin: 0 0 var(--itkaarhus-space-4);
+}
+.about__body ul {
+  padding-left: var(--itkaarhus-space-5);
+}
+.about__body h3 {
+  margin: 0 0 var(--itkaarhus-space-2);
+  font-size: var(--itkaarhus-text-sm);
+  font-weight: 600;
 }
 
 /* ----------------------------------------------------------- responsive */
@@ -673,6 +682,11 @@ body {
   display: inline;
   font-size: inherit;
   margin: 0;
+}
+/* The callout is a flex row, so the "?" goes to the right end. */
+.conclusion > .help {
+  flex: none;
+  margin-left: auto;
 }
 /* The settings are close to the conclusion, so the gap of the content is smaller here. */
 .conclusion-settings {
