@@ -80,7 +80,6 @@ feature that has an issue or an issue text.
 | --- | --- | --- | --- | --- |
 | Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 | Show the notice of the cancellations in bands | Blocked | – | The bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-| Show the unknown late cancellations as unknown, and count the trips per run with a citizen | Ready | [#201](https://github.com/itk-dev/koerselsoverblik/issues/201) | – | [activity-unknown-late.md](activity-unknown-late.md) |
 
 ### All pages
 
@@ -194,3 +193,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Use the colours of the prototype in the charts and the sparklines | [#195](https://github.com/itk-dev/koerselsoverblik/issues/195) | [#196](https://github.com/itk-dev/koerselsoverblik/pull/196) |
 | Show the no-shows on the activity page | [#197](https://github.com/itk-dev/koerselsoverblik/issues/197) | [#198](https://github.com/itk-dev/koerselsoverblik/pull/198) |
 | Highlight the selected supplier in the supplier tables, and sort in Danish order | [#200](https://github.com/itk-dev/koerselsoverblik/issues/200) | [#207](https://github.com/itk-dev/koerselsoverblik/pull/207) |
+| Show the unknown late cancellations as unknown, and count the trips per run with a citizen | [#201](https://github.com/itk-dev/koerselsoverblik/issues/201) | [#208](https://github.com/itk-dev/koerselsoverblik/pull/208) |

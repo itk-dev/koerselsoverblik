@@ -273,7 +273,7 @@ activity:
     note: Bilen kom, borgeren var der ikke
     help:
       title: Ture uden fremmøde
-      body: De ture, hvor bilen kom, men borgeren ikke var der. En tur tæller med, når aflysningen har kategorien "NoShow" og er for sent, dvs. {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Turene er derfor en del af "For sent aflyst". Ture med kategorien "Afbud ved dør" tæller ikke med. Færre ture er bedre.
+      body: De ture, hvor bilen kom, men borgeren ikke var der. En tur tæller med, når aflysningen har kategorien "NoShow" og er for sent, dvs. {minutes} minutter eller mindre før den planlagte afgang fra afhentningen, eller efter den. Turene er derfor en del af "For sent aflyst". Ture med kategorien "Afbud ved dør" tæller ikke med. Færre ture er bedre. Har ingen af periodens aflysninger et varsel, viser feltet "–", fordi det ikke vides, hvilke aflysninger der kom for sent.
   runs:
     label: Vognløb
     note: Vognløb, der ikke er aflyst
@@ -336,6 +336,7 @@ activity:
     cancelled_late_share: For sent aflyst %
     runs: Vognløb
     per_run: Gennemførte ture pr. vognløb
+    note: Vognløb tæller alle vognløb, der ikke er aflyst. Gennemførte ture pr. vognløb regner kun med vognløb med mindst én borger i bilen, ligesom Reelt solo.
   source: "Kilde: kørselsdata. Status for afhentningen giver status for turen."
 
 upload:

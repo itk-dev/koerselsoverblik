@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#201](https://github.com/itk-dev/koerselsoverblik/issues/201)
+  Show the unknown late cancellations as unknown, and count the trips per run with a citizen. When
+  no cancelled trip of a period has a notice, the tile "Ture uden fremmøde" and the count "For
+  sent aflyst" of the supplier table show "–", not 0, as the tile "For sent aflyst". The change
+  and the sparkline of the no-shows have no value for such a period or month, and the help of the
+  tile tells this. The supplier column "Gennemførte ture pr. vognløb" divides by the runs with a
+  citizen in the car, the base of "Reelt solo". A note under the supplier table tells that the
+  column "Vognløb" counts all runs that are not cancelled.
 - [#200](https://github.com/itk-dev/koerselsoverblik/issues/200)
   Highlight the selected supplier in the supplier tables, and sort in Danish order. The three
   supplier tables still show all suppliers, so that the user can compare. The row of the supplier

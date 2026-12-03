@@ -135,6 +135,18 @@ final class DayTotalsDtoTest extends TestCase
     }
 
     /**
+     * The late count has the rule of the late share: if no cancelled trip has a notice, the count
+     * is not known, so it is null, not 0. No cancelled trips gives 0, because then no trip is late.
+     */
+    public function testKnownCancelledLateTrips(): void
+    {
+        self::assertSame(1, self::cancellations(trips: 8, cancelled: 2, inTime: 1, late: 1)->knownCancelledLateTrips());
+        self::assertSame(0, self::cancellations(trips: 8, cancelled: 2, inTime: 2, late: 0)->knownCancelledLateTrips());
+        self::assertSame(0, self::cancellations(trips: 8, cancelled: 0, inTime: 0, late: 0)->knownCancelledLateTrips());
+        self::assertNull(self::cancellations(trips: 8, cancelled: 2, inTime: 0, late: 0)->knownCancelledLateTrips());
+    }
+
+    /**
      * The note of the tile gives the late cancellations as a share of the cancelled trips. No
      * cancelled trips gives no value.
      */

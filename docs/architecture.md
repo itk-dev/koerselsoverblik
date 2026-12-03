@@ -1323,6 +1323,10 @@ sub-agreements.
     capital letters counts.
   - A period with no trips shows "–", as the other count tiles, also if the cause totals have
     rows. A row of the cause totals with another notice limit asks for a build.
+  - A no-show is late. If no cancelled trip of a period or a month has a notice, the late
+    cancellations are not known (`DayTotalsDto::knownCancelledLateTrips()` gives null). Then the
+    no-shows are not known either: the tile shows "–", and the change and the sparkline have no
+    value for that period or month. The help of the tile tells this.
 - A comparison period that starts before the data gives no change of a count. The share is still
   compared, as on the overview.
 - The route runs come from the counter `notCancelledRuns` of `RouteDayTotals`: the runs that are
@@ -1354,6 +1358,12 @@ sub-agreements.
     cancelled trips, the late cancellations and their share, the route runs, and the completed
     trips for each run. The order is as in the supplier table of the overview. This table always
     shows all suppliers.
+  - The column "Vognløb" counts `notCancelledRuns`, as the tile. The completed trips for each
+    run divide by `runs`, the runs with a citizen in the car, so that a run with no citizen does
+    not make the value lower (`ActivitySupplierRowDto::completedPerRun()`). A note under the
+    table tells the difference, as the note of the supplier table of the punctuality page.
+  - If no cancelled trip of a supplier has a notice, the late cancellations and their share show
+    "–", not 0.
 - The panel "Hvem aflyser, og hvorfor?" shows who cancels and why (#186).
   `CancellationCauseCalculator` reads one sum of each channel and category with
   `CancellationDayTotalsRepository::sumOfEachCause()`, and adds it into two tables:

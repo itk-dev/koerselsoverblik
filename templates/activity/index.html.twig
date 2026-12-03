@@ -278,7 +278,9 @@
                                 <td class="num">{{ row.totals.completedTrips|number_format }}</td>
                                 <td class="num">{{ row.totals.cancelledTrips|number_format }}</td>
                                 <td class="num">{{ row.totals.cancelledPercent|share_percent }}</td>
-                                <td class="num">{{ row.totals.cancelledLateTrips|number_format }}</td>
+                                {# As the share next to it: with no notice, the late cancellations are not known. #}
+                                {% set late_trips = row.totals.knownCancelledLateTrips %}
+                                <td class="num">{{ late_trips is null ? '–' : late_trips|number_format }}</td>
                                 <td class="num">{{ row.totals.cancelledLatePercent|share_percent }}</td>
                                 <td class="num">{{ row.totals.notCancelledRuns|number_format }}</td>
                                 <td class="num">{{ per_run is null ? '–' : per_run|number_format(1) }}</td>
@@ -288,6 +290,12 @@
                 </table>
             </div>
         {% endif %}
-        <twig:block name="foot">{{ 'activity.source'|trans }}</twig:block>
+        {# As the supplier table of the punctuality page: the note tells how the columns differ. #}
+        <twig:block name="foot">
+            {% if tables.suppliers is not empty %}
+                <span data-test="activity-suppliers-note">{{ 'activity.suppliers.note'|trans }}</span>
+            {% endif %}
+            {{ 'activity.source'|trans }}
+        </twig:block>
     </twig:Panel>
 {% endblock %}
