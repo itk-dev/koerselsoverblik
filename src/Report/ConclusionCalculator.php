@@ -10,18 +10,27 @@ namespace App\Report;
  *
  * A measure is better or worse only if its change from the comparison period is at least the
  * threshold, in percentage points. A smaller change is noise, so it counts as unchanged.
+ *
+ * A measure with no value in one of the periods is left out, and the conclusion tells that it is
+ * missing. The other measures still make the conclusion. With no measure left, there is no
+ * comparison.
  */
 final readonly class ConclusionCalculator
 {
     public function calculate(PeriodFilter $filter, OverviewPageDto $page, PunctualityPageDto $punctuality): ConclusionDto
     {
         $readings = [];
+        $missing = [];
         foreach ($filter->measures as $measure) {
             [$now, $before] = self::values($measure, $page, $punctuality);
             if (null === $now || null === $before) {
-                return new ConclusionDto(ConclusionTone::NoComparison, []);
+                $missing[] = $measure;
+                continue;
             }
             $readings[] = new ConclusionReadingDto($measure, $now, $before, self::compare($measure, $now, $before, $filter->threshold));
+        }
+        if ([] === $readings) {
+            return new ConclusionDto(ConclusionTone::NoComparison, [], $missing);
         }
 
         $tones = array_map(static fn (ConclusionReadingDto $reading): ConclusionTone => $reading->tone, $readings);
@@ -33,7 +42,7 @@ final readonly class ConclusionCalculator
             $better => ConclusionTone::Better,
             $worse => ConclusionTone::Worse,
             default => ConclusionTone::Unchanged,
-        }, $readings);
+        }, $readings, $missing);
     }
 
     /**

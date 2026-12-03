@@ -91,8 +91,9 @@ final class ConclusionCalculatorTest extends TestCase
     }
 
     /**
-     * A selected measure with no value in the comparison period gives no comparison. So does a
-     * selected measure with no value in the selected period.
+     * With no selected measure that has a value in both periods, there is no comparison. A measure
+     * has no value when the comparison period or the selected period has no data for it. All
+     * selected measures are then missing.
      *
      * @param Counts  $now
      * @param ?Counts $before
@@ -104,6 +105,28 @@ final class ConclusionCalculatorTest extends TestCase
 
         self::assertSame(ConclusionTone::NoComparison, $conclusion->tone);
         self::assertSame([], $conclusion->readings);
+        self::assertSame(array_map(ConclusionMeasure::from(...), explode(',', $measures)), $conclusion->missing);
+    }
+
+    /**
+     * A measure with no value is left out. The other measures make the conclusion, and the
+     * conclusion tells which measure is missing. The measures keep their order.
+     */
+    public function testMeasureWithNoValueIsLeftOut(): void
+    {
+        $conclusion = self::calculate('punctuality,solo,cancelled', '1', ['solo' => [40, 100]] + self::SAME, ['punctuality' => [0, 0]] + self::SAME);
+
+        self::assertSame(ConclusionTone::Better, $conclusion->tone);
+        self::assertSame([ConclusionMeasure::RealSolo, ConclusionMeasure::Cancelled], array_map(static fn (ConclusionReadingDto $reading): ConclusionMeasure => $reading->measure, $conclusion->readings));
+        self::assertSame([ConclusionMeasure::Punctuality], $conclusion->missing);
+    }
+
+    /**
+     * With values for all measures, no measure is missing.
+     */
+    public function testNoMeasureIsMissing(): void
+    {
+        self::assertSame([], self::calculate('punctuality,solo', '1', self::SAME, self::SAME)->missing);
     }
 
     /**
@@ -119,8 +142,7 @@ final class ConclusionCalculatorTest extends TestCase
         yield 'no trips before' => ['cancelled', self::SAME, ['cancelled' => [0, 0]] + self::SAME];
         yield 'no measured runs now' => ['punctuality', ['punctuality' => [0, 0]] + self::SAME, self::SAME];
         yield 'no trips now' => ['cancelled', ['cancelled' => [0, 0]] + self::SAME, self::SAME];
-        // One measure with no value is sufficient.
-        yield 'one of more measures' => ['punctuality,cancelled', self::SAME, ['cancelled' => [0, 0]] + self::SAME];
+        yield 'no value for any of more measures' => ['punctuality,cancelled', self::SAME, ['punctuality' => [0, 0], 'cancelled' => [0, 0]] + self::SAME];
     }
 
     /**

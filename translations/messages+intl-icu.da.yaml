@@ -33,6 +33,7 @@ overview:
       no_comparison: Ingen sammenligning for denne periode.
     no_comparison: Vælg en anden periode eller et andet sammenligningsgrundlag for at se en retning.
     sentence: "I {period} mod {comparison}: {clauses}."
+    missing: "Ingen sammenligning for {measures}."
     clause:
       punctuality: "{now} af vognløbene blev afsluttet til tiden mod {before}"
       solo: "{now} af vognløbene kørte med én borger mod {before}"

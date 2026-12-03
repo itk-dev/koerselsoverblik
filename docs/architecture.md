@@ -1231,8 +1231,10 @@ period before `KpiCalculator` above exists. It has the same filter bar as the pu
   runs that are not cancelled and have a peak of 1 or more, and the real solo runs: the runs with
   a peak of 1. A run with a peak of 0 had no citizen in the car, so it is neither solo nor shared,
   and it does not count. The sums do not count the runs of an ignored sub-agreement.
-- The tile "Reelt solo" shows the share, with no tone, because the share has no target. A month
-  with no counted runs has no share. The tile then shows "–" and has no note.
+- The tile "Reelt solo" shows the share, with no tone, because the share has no target. The
+  change has the tone "lower is better" (`trend_tone(change, false)`), because the conclusion
+  counts a higher share as worse. A month with no counted runs has no share. The tile then shows
+  "–" and has no note.
 - A route run that was imported before the peak existed has no peak until the next import.
 - `SupplierTableCalculator` gives the table "Leverandørerne side om side". It sums the trips,
   the cancelled trips and the real solo runs of each route, and adds the routes of each supplier,
@@ -1266,8 +1268,10 @@ has, so it adds no query.
   trips, it is even more sensitive.
 - The headline (`ConclusionTone`): only better measures give "Servicen er blevet bedre.", only
   worse measures give "Servicen er blevet dårligere.", both give "Blandet billede.", and none give
-  "Stort set uændret.". A selected measure with no value in one of the two periods gives "Ingen
-  sammenligning for denne periode.".
+  "Stort set uændret.". A selected measure with no value in one of the two periods is left out
+  (`ConclusionDto::$missing`). The other measures make the headline and the sentence, and the
+  callout adds "Ingen sammenligning for {measures}." With no measure left, the headline is "Ingen
+  sammenligning for denne periode.", and the callout does not name the measures.
 - The sentence has the two periods and one clause for each measure. The values are escaped before
   they go into the translation, so the translation can put the value of the period in bold.
 - "Tilpas konklusion" is a `<details>` element with a GET form, so it needs no script. The
