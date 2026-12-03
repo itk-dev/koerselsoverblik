@@ -218,8 +218,8 @@ final class ActivityPageTest extends WebTestCase
     /**
      * A cancelled trip with no time of the cancellation was cancelled neither in time nor too
      * late. The bar and the columns then show it in its own part, so that the parts add up to all
-     * trips. No cancelled trip has a time, so the share of the late cancellations is not known,
-     * and not 0 %.
+     * trips. No cancelled trip has a time, so the late cancellations are not known, and not 0.
+     * A no-show is late, so the no-shows are not known either.
      */
     public function testCancelledTripWithNoNoticeHasItsOwnPart(): void
     {
@@ -230,7 +230,9 @@ final class ActivityPageTest extends WebTestCase
 
         self::assertSame('–', self::value($crawler, 'cancelled-late'));
         self::assertCount(0, $crawler->filter('[data-test="cancelled-late"] .tile__note'));
-        self::assertSame([['Ukendt', '7', '5', '1', '14 %', '0', '–', '4', '1,3']], self::rows($crawler, 'activity-supplier-row'));
+        self::assertSame('–', self::value($crawler, 'no-shows'));
+        self::assertCount(0, $crawler->filter('[data-test="no-shows"] .tile__note'));
+        self::assertSame([['Ukendt', '7', '5', '1', '14 %', '–', '–', '4', '1,3']], self::rows($crawler, 'activity-supplier-row'));
         self::assertSame(
             ['Gennemført', 'Rettidigt aflyst', 'For sent aflyst', 'Aflyst, varsel ukendt', 'Uden registrering'],
             $crawler->filter('#outcome-months .legend li')->each(static fn (Crawler $item): string => $item->text()),

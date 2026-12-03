@@ -73,8 +73,9 @@ final readonly class ActivityPageDto
      */
     public function noShows(): CountTrendDto
     {
-        // The no-shows come from other totals, so a period with no trips has no value, as in trend().
-        $valueOf = static fn (?DayTotalsDto $totals, ?int $noShows): ?int => null === $totals || 0 === $totals->trips ? null : $noShows;
+        // The no-shows come from other totals, so a period with no trips has no value, as in
+        // trend(). A no-show is late, so a period with unknown late cancellations has no value.
+        $valueOf = static fn (?DayTotalsDto $totals, ?int $noShows): ?int => null === $totals || 0 === $totals->trips || null === $totals->knownCancelledLateTrips() ? null : $noShows;
 
         return $this->countTrend(
             $valueOf($this->selected, $this->selectedNoShows),

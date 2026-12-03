@@ -204,6 +204,15 @@ final readonly class DayTotalsDto
     }
 
     /**
+     * Gives the trips that were cancelled too late, or null if no cancelled trip has a notice,
+     * because then the count is not known. No cancelled trips gives 0.
+     */
+    public function knownCancelledLateTrips(): ?int
+    {
+        return $this->hasNoNotices() ? null : $this->cancelledLateTrips;
+    }
+
+    /**
      * Tells if there are cancelled trips, but none of them has a notice.
      */
     private function hasNoNotices(): bool

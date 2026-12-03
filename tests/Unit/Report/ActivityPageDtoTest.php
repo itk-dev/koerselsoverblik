@@ -103,7 +103,7 @@ final class ActivityPageDtoTest extends TestCase
      */
     public function testNoShowsHaveTheChangeAndTheHistory(): void
     {
-        $page = self::page(self::totals(10, 6, 3, 1, 4), self::totals(8, 7, 2, 0, 5), noShows: [0, 3], selectedNoShows: 1, comparisonNoShows: 3);
+        $page = self::page(self::totals(10, 6, 3, 1, 4, late: 3), self::totals(8, 7, 2, 0, 5, late: 2), noShows: [0, 3], selectedNoShows: 1, comparisonNoShows: 3);
 
         self::assertEquals(new CountTrendDto(1, -2, [null, 3.0]), $page->noShows());
         self::assertSame([null, 3.0], $page->noShows()->history);
@@ -115,9 +115,26 @@ final class ActivityPageDtoTest extends TestCase
      */
     public function testNoShowsFollowTheRulesOfTheCounts(): void
     {
-        self::assertEquals(new CountTrendDto(null, null, [null, 3.0]), self::page(DayTotalsDto::empty(), self::totals(8, 7, 2, 0, 5), noShows: [2, 3], selectedNoShows: 0, comparisonNoShows: 3)->noShows());
-        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4), null, selectedNoShows: 1)->noShows()->change);
-        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4), self::totals(8, 7, 2, 0, 5), comparisonIsPartial: true, selectedNoShows: 1, comparisonNoShows: 3)->noShows()->change);
+        self::assertEquals(new CountTrendDto(null, null, [null, 3.0]), self::page(DayTotalsDto::empty(), self::totals(8, 7, 2, 0, 5, late: 2), noShows: [2, 3], selectedNoShows: 0, comparisonNoShows: 3)->noShows());
+        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4, late: 3), null, selectedNoShows: 1)->noShows()->change);
+        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4, late: 3), self::totals(8, 7, 2, 0, 5, late: 2), comparisonIsPartial: true, selectedNoShows: 1, comparisonNoShows: 3)->noShows()->change);
+    }
+
+    /**
+     * A no-show is a late cancellation. If no cancelled trip of a period has a notice, the late
+     * cancellations are not known, so the no-shows are not known. Then the period, and a month
+     * of the history, has no value, not 0, and the change has no value.
+     */
+    public function testNoShowsWithNoNoticeAreNotKnown(): void
+    {
+        $noNotice = self::totals(10, 6, 3, 1, 4);
+        $withNotice = self::totals(8, 7, 2, 0, 5, inTime: 2);
+
+        // assertSame and not assertEquals, because assertEquals sees null and 0 as equal.
+        $unknown = self::page($noNotice, $withNotice, noShows: [0, 0], comparisonNoShows: 0)->noShows();
+        self::assertSame([null, null, [null, 0.0]], [$unknown->current, $unknown->change, $unknown->history]);
+        $known = self::page($withNotice, $noNotice, noShows: [0, 0], comparisonNoShows: 0)->noShows();
+        self::assertSame([0, null, [null, null]], [$known->current, $known->change, $known->history]);
     }
 
     /**
