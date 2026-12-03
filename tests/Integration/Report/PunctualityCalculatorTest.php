@@ -162,20 +162,21 @@ final class PunctualityCalculatorTest extends KernelTestCase
 
     /**
      * The figures of a route belong to the supplier of its sub-agreement. The suppliers are in
-     * the order of the name, and the routes of a sub-agreement with no supplier are last.
+     * the Danish order of the name, and the routes of a sub-agreement with no supplier are last.
      */
     public function testFiguresOfEachSupplier(): void
     {
-        // The supplier B is saved first, so the order of the name is not the order of the save.
-        $routeOfB = $this->route('S-01', $this->subAgreement('S', $this->supplier('Vognmand B')));
-        $routeOfA = $this->route('T-01', $this->subAgreement('T', $this->supplier('Vognmand A')));
+        // "Aa" is "Å", so "Vognmand Aa" comes after "Vognmand B". The order of the bytes and the
+        // order of the save are the opposite.
+        $routeOfAa = $this->route('S-01', $this->subAgreement('S', $this->supplier('Vognmand Aa')));
+        $routeOfB = $this->route('T-01', $this->subAgreement('T', $this->supplier('Vognmand B')));
         $unknown = $this->route('U-01', $this->subAgreement('U'));
         // The pickup is late, and the drop-off is on time.
-        $this->stop($routeOfB, '2026-01-05', 1, StopType::Pickup, StopStatus::Completed, 400);
-        $this->stop($routeOfB, '2026-01-05', 1, StopType::DropOff, StopStatus::Completed, 0, 1800);
+        $this->stop($routeOfAa, '2026-01-05', 1, StopType::Pickup, StopStatus::Completed, 400);
+        $this->stop($routeOfAa, '2026-01-05', 1, StopType::DropOff, StopStatus::Completed, 0, 1800);
         // The pickup is on time, and the drop-off is late.
-        $this->stop($routeOfA, '2026-01-06', 1, StopType::Pickup, StopStatus::Completed, 0);
-        $this->stop($routeOfA, '2026-01-06', 1, StopType::DropOff, StopStatus::Completed, 1000, 1800);
+        $this->stop($routeOfB, '2026-01-06', 1, StopType::Pickup, StopStatus::Completed, 0);
+        $this->stop($routeOfB, '2026-01-06', 1, StopType::DropOff, StopStatus::Completed, 1000, 1800);
         $this->stop($unknown, '2026-01-05', 1, StopType::Pickup, StopStatus::Completed, 0);
         $this->stop($unknown, '2026-01-05', 1, StopType::DropOff, StopStatus::Completed, 0, 1800);
 
@@ -206,14 +207,14 @@ final class PunctualityCalculatorTest extends KernelTestCase
             new DelayBandsDto(1, 0, 0, 0),
         );
         self::assertEquals([
-            new SupplierPunctualityDto('Vognmand A', $lateDropOff),
-            new SupplierPunctualityDto('Vognmand B', $latePickup),
+            new SupplierPunctualityDto('Vognmand B', $lateDropOff),
+            new SupplierPunctualityDto('Vognmand Aa', $latePickup),
             new SupplierPunctualityDto(null, $onTime),
         ], $report->suppliers);
         self::assertEquals($lateDropOff->add($latePickup)->add($onTime), $report->total);
         // S-01 and U-01 have no late run at the last drop-off, so they are not worst routes.
         self::assertEquals([
-            new RoutePunctualityDto('T-01', 'Vognmand A', new PunctualityCountDto(0, 1)),
+            new RoutePunctualityDto('T-01', 'Vognmand B', new PunctualityCountDto(0, 1)),
         ], $report->worstRoutes);
     }
 

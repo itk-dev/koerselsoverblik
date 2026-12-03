@@ -310,7 +310,8 @@ final class OverviewPageTest extends WebTestCase
 
     /**
      * The sub-agreement R (R-01 and R-02) has the supplier. BOOKED has no supplier. The tiles
-     * show the supplier only. The supplier table always shows all suppliers.
+     * show the supplier only. The supplier table always shows all suppliers, and highlights the
+     * row of the selected supplier.
      */
     public function testSupplierFilter(): void
     {
@@ -332,6 +333,7 @@ final class OverviewPageTest extends WebTestCase
                 static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()),
             ),
         );
+        self::assertSame(['Vognmand A'], $crawler->filter('[data-test="overview-supplier-row"][aria-current="true"] th')->each(static fn (Crawler $cell): string => $cell->text()));
         // A link of the filter bar keeps the supplier.
         self::assertSame('/?p=week&s='.$supplier->getId(), $crawler->filter('[data-test="period-week"]')->attr('href'));
         // A supplier that does not exist gives all suppliers.

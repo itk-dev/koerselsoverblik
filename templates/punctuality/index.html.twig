@@ -147,9 +147,10 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% set selected = selection.supplierName %}
                         {% for supplier in report.suppliers %}
                             {% set row = supplier.figures %}
-                            <tr data-test="supplier-row">
+                            <tr data-test="supplier-row"{{ supplier.supplier is not null and supplier.supplier == selected ? ' aria-current="true"' }}>
                                 <th scope="row">{{ supplier.supplier ?? 'punctuality.suppliers.unknown'|trans }}</th>
                                 <td class="num">{{ row.dropOffPerRun.measured|number_format }}</td>
                                 {% for count in [row.pickupPerCitizen, row.dropOffPerCitizen, row.pickupPerRun, row.dropOffPerRun] %}

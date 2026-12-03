@@ -93,8 +93,7 @@ final readonly class PunctualityCalculator
     }
 
     /**
-     * Gives the suppliers in the order of the name, with "Unknown" last. The order is the order of
-     * the bytes, so a name that starts with "Aa" is first, not last as in a Danish list.
+     * Gives the suppliers in the Danish order of the name, with "Unknown" last.
      *
      * @param array<string, PunctualityFiguresDto> $bySupplier keyed by the supplier name, or '' for "Unknown"
      *
@@ -102,19 +101,10 @@ final readonly class PunctualityCalculator
      */
     private static function suppliers(array $bySupplier): array
     {
-        $unknown = $bySupplier[''] ?? null;
-        unset($bySupplier['']);
-        ksort($bySupplier, \SORT_STRING);
-
-        $suppliers = [];
-        foreach ($bySupplier as $name => $figures) {
-            $suppliers[] = new SupplierPunctualityDto((string) $name, $figures);
-        }
-        if (null !== $unknown) {
-            $suppliers[] = new SupplierPunctualityDto(null, $unknown);
-        }
-
-        return $suppliers;
+        return array_map(
+            static fn (string $name): SupplierPunctualityDto => new SupplierPunctualityDto('' === $name ? null : $name, $bySupplier[$name]),
+            DanishOrder::names(array_keys($bySupplier)),
+        );
     }
 
     /**

@@ -60,9 +60,9 @@ final readonly class CancellationCauseCalculator
     }
 
     /**
-     * The most cancelled trips are first. On the same number, the bytes of the value decide, as in
-     * the supplier table, and no value is last. strcmp() and not <=>, because <=> compares two
-     * values with only digits as numbers.
+     * The most cancelled trips are first. On the same number, the Danish order of the value
+     * decides, as in the supplier table, and no value is last. Two values with only digits are
+     * compared as text, not as numbers.
      *
      * @param array<array-key, array{int, int}> $counts   the cancelled and the late trips, keyed by the value, or '' for no value
      * @param \Closure(string): ?string         $labelKey gives the translation key of a value, or null to show the value
@@ -81,7 +81,7 @@ final readonly class CancellationCauseCalculator
                 ? new CancellationCauseRowDto(null, $noValue, $cancelled, $cancelled / $total * 100, $late)
                 : new CancellationCauseRowDto($value, $labelKey($value), $cancelled, $cancelled / $total * 100, $late);
         }
-        usort($rows, static fn (CancellationCauseRowDto $a, CancellationCauseRowDto $b): int => ([$b->cancelledTrips, null === $a->value] <=> [$a->cancelledTrips, null === $b->value]) ?: strcmp($a->value ?? '', $b->value ?? ''));
+        usort($rows, static fn (CancellationCauseRowDto $a, CancellationCauseRowDto $b): int => ([$b->cancelledTrips, null === $a->value] <=> [$a->cancelledTrips, null === $b->value]) ?: DanishOrder::compare($a->value ?? '', $b->value ?? ''));
 
         return $rows;
     }

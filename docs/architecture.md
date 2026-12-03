@@ -1054,11 +1054,14 @@ The parts of the filters:
   the page when a keyboard user moves through the options (WCAG 3.2.2).
 - `PeriodSelector` reads the filters for both controllers. A supplier id that does not exist
   gives all suppliers. The selector also gives the suppliers of the filter bar, from the same
-  query, so the template does not read the database.
+  query, so the template does not read the database. `SupplierRepository::findAllByName()` gives
+  them in the Danish order, as the supplier tables.
 - With a supplier, `CountedRouteFilter` limits the queries of the totals to the routes of the
   sub-agreements of the supplier. `PunctualityCalculator` gives the
   total and the worst routes of the supplier only. The supplier tables always show all
-  suppliers.
+  suppliers, so that the user can compare. The row of the selected supplier has
+  `aria-current="true"`, and a style highlights it. `PeriodSelectionDto::supplierName()` gives
+  the name of the row.
 
 **Calculation:** `KpiCalculator` runs one aggregate query per range and returns a `Kpis` value
 object.
@@ -1174,7 +1177,8 @@ the count, as the bar titles do.
 - **Supplier:** `RouteDayTotalsRepository::sumOfEachRoute()` adds the rows of each route.
   `RouteRepository::findWithSuppliers()` then gives the supplier of the sub-agreement of each
   route. The routes of a sub-agreement with no supplier count as "Unknown". The suppliers are in
-  the order of the name, with "Unknown" last.
+  the Danish order of the name (`DanishOrder`), with "Unknown" last. Æ, Ø and Å come after Z, and
+  "Aa" is the same letter as "Å". The three supplier tables use the same order.
 - **Worst routes:** the 10 routes with the most late runs at the last drop-off. On the same
   number, the route with the lower punctuality is first, and then the route name decides. Thus a
   route with one late run (0 %) is not above a route with many late runs. A route with no late
@@ -1361,8 +1365,8 @@ sub-agreements.
     table adds up to the late cancellations of the supplier table. If no cancelled trip of the
     period has a notice, the column shows "–", as the tile. The column has no share, as the
     prototype
-  - the most cancelled trips first. On the same number, the bytes of the value decide, and no
-    value is last
+  - the most cancelled trips first. On the same number, the Danish order of the value decides,
+    and no value is last
   - the supplier filter applies, and the routes of an ignored sub-agreement are not counted
   - a period with no cancelled trips shows "Ingen data i perioden."
 - The panel shows the values of the extract, and puts no channels into groups. See
