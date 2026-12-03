@@ -188,4 +188,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Show the unknown late cancellations as unknown, and count the trips per run with a citizen | [#201](https://github.com/itk-dev/koerselsoverblik/issues/201) | [#208](https://github.com/itk-dev/koerselsoverblik/pull/208) |
 | Mark a month with no data in the chart of the late bands | [#202](https://github.com/itk-dev/koerselsoverblik/issues/202) | [#209](https://github.com/itk-dev/koerselsoverblik/pull/209) |
 | Read the warning limit of the punctuality from the configuration | [#203](https://github.com/itk-dev/koerselsoverblik/issues/203) | [#210](https://github.com/itk-dev/koerselsoverblik/pull/210) |
-| Leave a measure with no value out of the conclusion, and give the real solo share a tone | [#204](https://github.com/itk-dev/koerselsoverblik/issues/204) | – |
+| Leave a measure with no value out of the conclusion, and give the real solo share a tone | [#204](https://github.com/itk-dev/koerselsoverblik/issues/204) | [#211](https://github.com/itk-dev/koerselsoverblik/pull/211) |
