@@ -232,6 +232,8 @@ final class ActivityPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-test="cancelled-late"] .tile__note'));
         self::assertSame('–', self::value($crawler, 'no-shows'));
         self::assertCount(0, $crawler->filter('[data-test="no-shows"] .tile__note'));
+        // The help tells why the tile shows "–".
+        self::assertStringContainsString('viser feltet "–"', $crawler->filter('#help-no-shows')->text());
         self::assertSame([['Ukendt', '7', '5', '1', '14 %', '–', '–', '4', '1,3']], self::rows($crawler, 'activity-supplier-row'));
         self::assertSame(
             ['Gennemført', 'Rettidigt aflyst', 'For sent aflyst', 'Aflyst, varsel ukendt', 'Uden registrering'],
@@ -245,6 +247,27 @@ final class ActivityPageTest extends WebTestCase
         // The panel of the causes shows "–" for the late cancellations, as the tile.
         self::assertSame([['Chaufførapp', '1', '100 %', '–']], self::rows($crawler, 'cause-channel-row'));
         self::assertSame([['Afbud ved dør', '1', '100 %', '–']], self::rows($crawler, 'cause-category-row'));
+    }
+
+    /**
+     * BOOKED has no citizen in the car, so its run is not cancelled, but it has no citizen. The
+     * column "Vognløb" counts it: 4 runs. The completed trips for each run do not: 5 completed
+     * trips ÷ 3 runs with a citizen. A note under the table tells the difference.
+     */
+    public function testRunWithNoCitizenDoesNotLowerTheTripsPerRun(): void
+    {
+        $client = $this->client('viewer');
+        $this->import(array_map(
+            static fn (ExtractRow $row): ExtractRow => 'BOOKED' === $row->values['route']
+                ? new ExtractRow(['passengers_after' => 0] + $row->values, $row->rowId, $row->raw, $row->kept)
+                : $row,
+            new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows,
+        ));
+
+        $crawler = $client->request('GET', '/activity');
+
+        self::assertSame([['Ukendt', '7', '5', '1', '14 %', '1', '14 %', '4', '1,7']], self::rows($crawler, 'activity-supplier-row'));
+        self::assertStringContainsString('mindst én borger i bilen', $crawler->filter('[data-test="activity-suppliers-note"]')->text());
     }
 
     /**

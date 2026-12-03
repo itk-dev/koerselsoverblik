@@ -1326,7 +1326,7 @@ sub-agreements.
   - A no-show is late. If no cancelled trip of a period or a month has a notice, the late
     cancellations are not known (`DayTotalsDto::knownCancelledLateTrips()` gives null). Then the
     no-shows are not known either: the tile shows "–", and the change and the sparkline have no
-    value for that period or month.
+    value for that period or month. The help of the tile tells this.
 - A comparison period that starts before the data gives no change of a count. The share is still
   compared, as on the overview.
 - The route runs come from the counter `notCancelledRuns` of `RouteDayTotals`: the runs that are
@@ -1360,7 +1360,8 @@ sub-agreements.
     shows all suppliers.
   - The column "Vognløb" counts `notCancelledRuns`, as the tile. The completed trips for each
     run divide by `runs`, the runs with a citizen in the car, so that a run with no citizen does
-    not make the value lower (`ActivitySupplierRowDto::completedPerRun()`).
+    not make the value lower (`ActivitySupplierRowDto::completedPerRun()`). A note under the
+    table tells the difference, as the note of the supplier table of the punctuality page.
   - If no cancelled trip of a supplier has a notice, the late cancellations and their share show
     "–", not 0.
 - The panel "Hvem aflyser, og hvorfor?" shows who cancels and why (#186).

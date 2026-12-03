@@ -290,6 +290,12 @@
                 </table>
             </div>
         {% endif %}
-        <twig:block name="foot">{{ 'activity.source'|trans }}</twig:block>
+        {# As the supplier table of the punctuality page: the note tells how the columns differ. #}
+        <twig:block name="foot">
+            {% if tables.suppliers is not empty %}
+                <span data-test="activity-suppliers-note">{{ 'activity.suppliers.note'|trans }}</span>
+            {% endif %}
+            {{ 'activity.source'|trans }}
+        </twig:block>
     </twig:Panel>
 {% endblock %}
