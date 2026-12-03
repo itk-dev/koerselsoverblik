@@ -9,15 +9,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Checks the tone of a punctuality measure: ok at or above the target, warn at or above 70 %,
- * danger below.
+ * Checks the tone of a punctuality measure: ok at or above the target, warn at or above the
+ * warning limit, danger below. The two limits come from the configuration.
  */
 final class PunctualityToneTest extends TestCase
 {
     #[DataProvider('percents')]
     public function testToneOfAPercent(?float $percent, ?PunctualityTone $expected): void
     {
-        self::assertSame($expected, PunctualityTone::fromPercent($percent, 90));
+        self::assertSame($expected, PunctualityTone::fromPercent($percent, 90, 70));
     }
 
     /**
@@ -31,5 +31,23 @@ final class PunctualityToneTest extends TestCase
         yield 'at the warning limit' => [70.0, PunctualityTone::Warn];
         yield 'just below the warning limit' => [69.9, PunctualityTone::Danger];
         yield 'no value' => [null, null];
+    }
+
+    /**
+     * Another warning limit moves the edge between warn and danger.
+     */
+    public function testWarningLimitComesFromTheArgument(): void
+    {
+        self::assertSame(PunctualityTone::Warn, PunctualityTone::fromPercent(60.0, 90, 60));
+        self::assertSame(PunctualityTone::Danger, PunctualityTone::fromPercent(69.9, 90, 80));
+        // A warning limit equal to the target gives no warn.
+        self::assertSame(PunctualityTone::Danger, PunctualityTone::fromPercent(89.9, 90, 90));
+    }
+
+    public function testReachesTarget(): void
+    {
+        self::assertTrue(PunctualityTone::reachesTarget(90.0, 90));
+        self::assertFalse(PunctualityTone::reachesTarget(89.9, 90));
+        self::assertFalse(PunctualityTone::reachesTarget(null, 90));
     }
 }

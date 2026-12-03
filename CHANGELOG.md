@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#203](https://github.com/itk-dev/koerselsoverblik/issues/203)
+  Read the warning limit of the punctuality from the configuration. The new variable
+  `APP_PUNCTUALITY_WARNING_LIMIT` (default `70`) is the limit between the yellow and the red tone
+  of a punctuality measure. Before, it was a constant in `PunctualityTone`. A limit above
+  `APP_PUNCTUALITY_TARGET` stops the pages with an error.
 - [#202](https://github.com/itk-dev/koerselsoverblik/issues/202)
   Mark a month with no data in the chart of the late bands. A month with no measured runs gets a
   light dashed mark over the plot height, with the title "Ingen data", and the legend shows the
