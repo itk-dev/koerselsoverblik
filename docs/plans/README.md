@@ -193,4 +193,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Highlight the selected supplier in the supplier tables, and sort in Danish order | [#200](https://github.com/itk-dev/koerselsoverblik/issues/200) | [#207](https://github.com/itk-dev/koerselsoverblik/pull/207) |
 | Show the unknown late cancellations as unknown, and count the trips per run with a citizen | [#201](https://github.com/itk-dev/koerselsoverblik/issues/201) | [#208](https://github.com/itk-dev/koerselsoverblik/pull/208) |
 | Mark a month with no data in the chart of the late bands | [#202](https://github.com/itk-dev/koerselsoverblik/issues/202) | [#209](https://github.com/itk-dev/koerselsoverblik/pull/209) |
-| Read the warning limit of the punctuality from the configuration | [#203](https://github.com/itk-dev/koerselsoverblik/issues/203) | – |
+| Read the warning limit of the punctuality from the configuration | [#203](https://github.com/itk-dev/koerselsoverblik/issues/203) | [#210](https://github.com/itk-dev/koerselsoverblik/pull/210) |
