@@ -1375,12 +1375,13 @@ body {
   font-weight: 600;
 }
 /* The row of the supplier in the filter bar. The table shows all suppliers, so that the user can
-   compare. The line at the left also shows the row when the colours are not visible. */
+   compare. The line at the left is a border, so that it stays in the forced colours mode, which
+   removes the background and the box shadows. */
 .data-table tr[aria-current="true"] > * {
   background: var(--itkaarhus-blue-50);
 }
 .data-table tr[aria-current="true"] > th {
-  box-shadow: inset 4px 0 0 var(--itkaarhus-primary);
+  border-left: 4px solid var(--itkaarhus-primary);
 }
 
 @media print {

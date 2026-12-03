@@ -11,9 +11,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Highlight the selected supplier in the supplier tables, and sort in Danish order. The three
   supplier tables still show all suppliers, so that the user can compare. The row of the supplier
   in the filter bar has `aria-current="true"` and a highlight. The tables, the ties of the cause
-  tables, the filter bar and the admin list of the suppliers use the Danish order
-  (`DanishOrder`): Æ, Ø and Å come after Z, and "Aa" is "Å". The application now needs the PHP
-  extension `intl`.
+  tables, the filter bar, the admin list of the suppliers and the supplier list of the
+  sub-agreement form use the Danish order (`DanishOrder`): Æ, Ø and Å come after Z, and "Aa" is
+  "Å". The application now needs the PHP extension `intl`.
 - [#197](https://github.com/itk-dev/koerselsoverblik/issues/197)
   Show the no-shows on the activity page. The new tile "Ture uden fremmøde" counts the trips that
   were cancelled too late with the category `NoShow`. Thus the no-shows are a part of "For sent

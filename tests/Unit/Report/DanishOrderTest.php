@@ -50,4 +50,20 @@ final class DanishOrderTest extends TestCase
         // Digits are compared as text, so "10" comes before "9".
         self::assertLessThan(0, DanishOrder::compare('10', '9'));
     }
+
+    /**
+     * The collator gives 0 for two names that are not the same bytes, for example an "é" as one
+     * character or as "e" and an accent, or a name with a soft hyphen. Then the bytes decide, so
+     * that the order is always the same.
+     */
+    public function testNamesThatTheCollatorThinksAreEqualAreInTheOrderOfTheBytes(): void
+    {
+        $composed = "Caf\u{00E9}";
+        $decomposed = "Cafe\u{0301}";
+
+        self::assertGreaterThan(0, DanishOrder::compare($composed, $decomposed));
+        self::assertLessThan(0, DanishOrder::compare($decomposed, $composed));
+        self::assertLessThan(0, DanishOrder::compare('Taxa', "Ta\u{00AD}xa"));
+        self::assertSame([$decomposed, $composed], DanishOrder::names([$composed, $decomposed]));
+    }
 }

@@ -224,6 +224,29 @@ final class PunctualityPageTest extends WebTestCase
     }
 
     /**
+     * A loose comparison sees "10" and "10.0" as the same number. The highlight compares the
+     * names as text, so only the selected supplier has it.
+     */
+    public function testHighlightComparesTheNamesAsText(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $selected = new Supplier()->setName('10');
+        $other = new Supplier()->setName('10.0');
+        $entityManager->persist($selected);
+        $entityManager->persist($other);
+        $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'R'])?->setSupplier($selected);
+        $entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'BOOKED'])?->setSupplier($other);
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/punctuality?s='.$selected->getId());
+
+        self::assertCount(2, self::rows($crawler, 'supplier-row'));
+        self::assertSame(['10'], $crawler->filter('[data-test="supplier-row"][aria-current="true"] th')->each(static fn (Crawler $cell): string => $cell->text()));
+    }
+
+    /**
      * The route BOOKED has one run, and it is on time. The period has data, so the panel of the
      * worst routes tells that no run is late, and not "no data".
      */

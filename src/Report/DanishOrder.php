@@ -30,12 +30,13 @@ final class DanishOrder
 
     /**
      * Compares two names in the Danish order. The digits are compared as text, so "10" comes
-     * before "9".
+     * before "9". The collator gives 0 for some names that are not the same bytes, for example
+     * with a soft hyphen. Then the bytes decide, so that the order is always the same.
      */
     public static function compare(string $a, string $b): int
     {
         self::$collator ??= new \Collator('da_DK');
 
-        return (int) self::$collator->compare($a, $b);
+        return (int) self::$collator->compare($a, $b) ?: strcmp($a, $b);
     }
 }
