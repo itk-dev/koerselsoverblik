@@ -125,8 +125,19 @@ final class PunctualityPageTest extends WebTestCase
             self::rows($crawler, 'supplier-row'),
         );
         self::assertStringContainsString('sidste afsætning', $crawler->filter('[data-test="suppliers-note"]')->text());
+        // The note names the bar by its title.
+        self::assertStringContainsString('som i fordelingen "Afsætning pr. vognløb"', $crawler->filter('[data-test="suppliers-note"]')->text());
         // The routes with the most late runs are first. The punctuality is the last column, because it comes from the counts.
-        self::assertStringContainsString('De ti vognløb med flest forsinkede sidste afsætninger', $crawler->filter('[data-test="worst-routes"]')->text());
+        // A route is a "rute". The runs of the route are "vognløb".
+        self::assertStringContainsString('De ti ruter med flest forsinkede sidste afsætninger', $crawler->filter('[data-test="worst-routes"]')->text());
+        self::assertSame(
+            ['Rute', 'Leverandør', 'Vognløb kørt', 'Forsinkede', 'Rettidighed'],
+            $crawler->filter('[data-test="worst-routes"] thead th')->each(static fn (Crawler $cell): string => $cell->text()),
+        );
+        // The two bars have the names of the measures: the last drop-off of each run, and each drop-off.
+        $titles = $crawler->filter('h2.panel__title')->each(static fn (Crawler $title): string => $title->text());
+        self::assertContains('Afsætning pr. vognløb', $titles);
+        self::assertContains('Afsætning pr. borger', $titles);
         self::assertSame(
             [['R-01', 'Ukendt', '2', '1', '50 %']],
             self::rows($crawler, 'worst-route-row'),
@@ -260,7 +271,7 @@ final class PunctualityPageTest extends WebTestCase
         $crawler = $client->request('GET', '/punctuality');
 
         self::assertSame([], self::rows($crawler, 'worst-route-row'));
-        self::assertSame('Ingen vognløb havde en forsinket sidste afsætning i perioden.', $crawler->filter('[data-test="worst-routes"] [data-test="no-data"]')->text());
+        self::assertSame('Ingen rute havde en forsinket sidste afsætning i perioden.', $crawler->filter('[data-test="worst-routes"] [data-test="no-data"]')->text());
     }
 
     /**

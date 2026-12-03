@@ -126,6 +126,24 @@ final class SubAgreementAdminTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/sub-agreements/'.$subAgreement->getId());
 
         self::assertSame(['AB-CD-01', 'AB-CD-02'], $crawler->filter('[data-test="route-list"] li')->each(static fn ($item): string => $item->text()));
+        // A route is a "rute". A "vognløb" is one run of a route.
+        self::assertContains('Ruter', $crawler->filter('h2')->each(static fn ($heading): string => $heading->text()));
+    }
+
+    /**
+     * The texts of the sub-agreements call a route "rute", not "vognløb".
+     */
+    public function testTextsCallARouteRute(): void
+    {
+        $subAgreement = $this->subAgreement('AB-CD');
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin/sub-agreements/'.$subAgreement->getId());
+        self::assertSame('Der er ingen ruter endnu. Importen af kørselsdata opretter dem.', $crawler->filter('[data-test="route-none"]')->text());
+
+        $crawler = $this->client->request('GET', '/admin/sub-agreements');
+        self::assertStringContainsString('Ruten "AB-CD-01" hører til delaftalen "AB-CD".', $crawler->filter('main')->text());
+        self::assertStringNotContainsString('vognløb', mb_strtolower($crawler->filter('main')->text()));
     }
 
     public function testAdminCanChangeTheSupplier(): void

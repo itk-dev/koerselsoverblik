@@ -276,7 +276,8 @@ final class DrivingDataPageTest extends WebTestCase
         self::assertCount(5, $rows);
         self::assertSame('5', $crawler->filter('[data-test="rejected-rows-total"]')->text());
         $texts = $rows->each(static fn (Crawler $row): string => $row->text());
-        self::assertStringContainsString('Vognløb', $texts[0]);
+        // The field of the route is "Rute".
+        self::assertStringContainsString('Rute', $texts[0]);
         self::assertStringContainsString('Feltet er tomt.', $texts[0]);
         self::assertStringContainsString('bad_values.xlsx', $texts[0]);
         $this->assertNoPersonalData();

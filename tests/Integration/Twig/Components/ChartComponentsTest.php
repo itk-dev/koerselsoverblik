@@ -197,9 +197,9 @@ final class ChartComponentsTest extends KernelTestCase
 
     public function testPanel(): void
     {
-        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Den valgte periode', 'subtitle' => 'Sidste afsætning'], 'Indhold', ['foot' => 'Kilde'])->crawler();
+        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Titel', 'subtitle' => 'Sidste afsætning'], 'Indhold', ['foot' => 'Kilde'])->crawler();
 
-        self::assertSame('Den valgte periode', $crawler->filter('h2.panel__title')->text());
+        self::assertSame('Titel', $crawler->filter('h2.panel__title')->text());
         self::assertSame('Sidste afsætning', $crawler->filter('.panel__sub')->text());
         self::assertSame('Indhold', $crawler->filter('.panel__body')->text());
         self::assertSame('Kilde', $crawler->filter('.panel__foot')->text());
@@ -207,7 +207,7 @@ final class ChartComponentsTest extends KernelTestCase
 
     public function testPanelWithNoSubtitleAndNoFoot(): void
     {
-        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Den valgte periode'], 'Indhold')->crawler();
+        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Titel'], 'Indhold')->crawler();
 
         self::assertCount(0, $crawler->filter('.panel__sub'));
         self::assertCount(0, $crawler->filter('.panel__foot'));

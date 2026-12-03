@@ -19,7 +19,7 @@ page.
 
 - [Punctuality page](#punctuality-page)
   - [Terms](#terms)
-  - [The selected period](#the-selected-period)
+  - [Drop-offs per run](#drop-offs-per-run)
   - [Drop-offs per citizen](#drop-offs-per-citizen)
   - [Delays in bands](#delays-in-bands)
   - [Punctuality for each supplier](#punctuality-for-each-supplier)
@@ -53,9 +53,9 @@ figures of the page. The user selects a period and possibly one supplier in the 
   imported. The pages add the stored totals. After a change of the bands or of the tolerance, run
   `app:driving-data:rebuild-totals`.
 
-### The selected period
+### Drop-offs per run
 
-- **Shows:** the panel "Den valgte periode", with the bar "Sidste afsætning pr. vognløb i perioden".
+- **Shows:** the panel "Afsætning pr. vognløb", with the bar "Sidste afsætning pr. vognløb i perioden".
   The bar and the legend show the count and the share of each delay band. The total is "N vognløb".
 - **Source:** `PunctualityCalculator::calculate()`, the field `bands` of `PunctualityFiguresDto`. The
   counters are `lastDropOnTime`, `lastDropUpTo10`, `lastDropUpTo30` and `lastDropOver30` from
@@ -88,7 +88,7 @@ figures of the page. The user selects a period and possibly one supplier in the 
   - The stops of the routes of an ignored sub-agreement (`CountedRouteFilter`).
   - With a supplier in the filter, the stops of the other suppliers.
 - **No value:** with no measured drop-offs, the bar is empty, and the legend shows 0 and 0,0 %.
-- **Tone:** no tone. Each band has the colour of the same band in "Den valgte periode".
+- **Tone:** no tone. Each band has the colour of the same band in "Afsætning pr. vognløb".
 
 ### Delays in bands
 
@@ -106,14 +106,14 @@ figures of the page. The user selects a period and possibly one supplier in the 
 - **No value:** a month with no measured runs has no columns, but a light dashed mark with the
   title "Ingen data". The legend then shows the mark. The data table shows "–". A month with
   measured runs and no late runs has no columns and no mark, and the data table shows "0 %".
-- **Tone:** no tone. Each band has the colour of the same band in "Den valgte periode".
+- **Tone:** no tone. Each band has the colour of the same band in "Afsætning pr. vognløb".
 
 ### Punctuality for each supplier
 
 - **Shows:** the table "Rettidighed pr. leverandør". This section is about the last three columns:
   "5–10 min. forsinket", "10–30 min. forsinket" and "Over 30 min. forsinket".
 - **Source:** `PunctualityCalculator::calculate()`, the field `bands` of the figures of each supplier.
-- **Counts:** the route runs of the supplier in each late band, as in "Den valgte periode". The column
+- **Counts:** the route runs of the supplier in each late band, as in "Afsætning pr. vognløb". The column
   "Vognløb" is the measured runs. Thus "Vognløb" is the runs on time plus the three band columns.
 - **Leaves out:**
   - The runs with no measured last drop-off.

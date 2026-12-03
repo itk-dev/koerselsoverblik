@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#205](https://github.com/itk-dev/koerselsoverblik/issues/205)
+  Use one word for the run and one for the route in the user interface. "Vognløb" is always the
+  route run, and "rute" is always the route. The worst routes on the punctuality page are "De ti
+  ruter med flest forsinkede sidste afsætninger", with the column "Rute". The admin pages of the
+  sub-agreements and the driving data say "rute". The overview calls the booked trips "Bestilte
+  ture", as the activity page. The bar "Den valgte periode" is now "Afsætning pr. vognløb".
 - [#204](https://github.com/itk-dev/koerselsoverblik/issues/204)
   Leave a measure with no value out of the conclusion, and give the real solo share a tone. A
   selected measure with no value in the selected period or in the comparison period no longer
