@@ -120,6 +120,8 @@ final class ActivityPageTest extends WebTestCase
             ['Aflyst i alt', 'For sent aflyst'],
             $crawler->filter('#cancelled-share .legend li')->each(static fn (Crawler $item): string => $item->text()),
         );
+        // The columns of the months are counts, so a month with no trips has 0 and no mark of no data.
+        self::assertCount(0, $crawler->filter('#outcome-months .ch-nodata'));
 
         // The share is of the trips of all rows: 6 of 7 and 1 of 7.
         self::assertSame(

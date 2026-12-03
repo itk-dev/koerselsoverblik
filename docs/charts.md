@@ -103,7 +103,9 @@ figures of the page. The user selects a period and possibly one supplier in the 
   - The runs with no measured last drop-off.
   - The runs of the routes of an ignored sub-agreement (`CountedRouteFilter`).
   - With a supplier in the filter, the runs of the other suppliers.
-- **No value:** a month with no measured runs has no columns (a gap).
+- **No value:** a month with no measured runs has no columns, but a light dashed mark with the
+  title "Ingen data". The legend then shows the mark. The data table shows "–". A month with
+  measured runs and no late runs has no columns and no mark, and the data table shows "0 %".
 - **Tone:** no tone. Each band has the colour of the same band in "Den valgte periode".
 
 ### Punctuality for each supplier

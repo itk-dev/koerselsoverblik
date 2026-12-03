@@ -173,8 +173,10 @@ final class PunctualityPageTest extends WebTestCase
         self::assertSame('–', self::value($crawler, 'late-runs'));
         self::assertSame('–', self::value($crawler, 'over-30'));
         self::assertSame('tile__value', $crawler->filter('[data-test="over-30-value"]')->attr('class'));
-        // No month has measured runs, so the chart of the delays has no bar.
-        self::assertCount(0, $crawler->filter('#severity title'));
+        // No month has measured runs, so the chart of the delays has no bar, and each month has
+        // the mark of no data.
+        self::assertCount(0, $crawler->filter('#severity .ch-bar'));
+        self::assertCount(12, $crawler->filter('#severity .ch-nodata'));
         self::assertSame([], self::rows($crawler, 'supplier-row'));
         // With no columns, the note about the delay columns is not shown.
         self::assertCount(0, $crawler->filter('[data-test="suppliers-note"]'));
@@ -259,6 +261,30 @@ final class PunctualityPageTest extends WebTestCase
 
         self::assertSame([], self::rows($crawler, 'worst-route-row'));
         self::assertSame('Ingen vognløb havde en forsinket sidste afsætning i perioden.', $crawler->filter('[data-test="worst-routes"] [data-test="no-data"]')->text());
+    }
+
+    /**
+     * The chart of the late bands marks a month with no measured runs, so that it does not look
+     * as a month with no late runs. BOOKED has one run in January, and it is on time. Thus
+     * January has no column and no mark. The 11 months before it have no data, so they have a
+     * mark. The data table tells the same: "–" for no data, and "0 %" for no late runs.
+     */
+    public function testLateBandsChartMarksTheMonthsWithNoData(): void
+    {
+        $client = $this->client('viewer');
+        $this->importBase('BOOKED');
+
+        $chart = $client->request('GET', '/punctuality')->filter('#severity');
+
+        $marks = $chart->filter('.ch-nodata')->each(static fn (Crawler $mark): string => $mark->filter('title')->text());
+        self::assertCount(11, $marks);
+        self::assertSame('feb: Ingen data', $marks[0]);
+        self::assertNotContains('jan: Ingen data', $marks);
+        self::assertCount(0, $chart->filter('.ch-bar'));
+        self::assertContains('Ingen data', $chart->filter('.legend li')->each(static fn (Crawler $item): string => $item->text()));
+        $rows = $chart->filter('table tbody tr')->each(static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()));
+        self::assertSame(['dec', '–', '–', '–'], $rows[10]);
+        self::assertSame(['jan', '0 % (0)', '0 % (0)', '0 % (0)'], $rows[11]);
     }
 
     /**
