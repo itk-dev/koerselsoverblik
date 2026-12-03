@@ -32,7 +32,7 @@ The user interface is in Danish.
     values of each measure. The measures are the punctuality, the real solo runs and the cancelled
     trips. Under "Tilpas konklusion", the user selects the measures and the smallest change that
     counts. The settings are in the URL, so a link keeps them.
-  - The trips ("Personture"), with the completed and the cancelled trips, and the trips with no
+  - The trips ("Bestilte ture"), with the completed and the cancelled trips, and the trips with no
     registration. The distinct citizens who were driven ("Unikke borgere"). Each figure has a
     help text.
   - The share of the real solo runs ("Reelt solo"): the runs with exactly one citizen in the car

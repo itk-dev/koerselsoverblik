@@ -351,9 +351,10 @@ erDiagram
     }
 ```
 
-**Terms:**
+**Terms:** the Danish word in brackets is the word of the user interface. Each word has one
+meaning: "rute" is always the route, and "vognløb" is always the route run.
 
-- **Route (vognløb):** a vehicle schedule in the planning system, identified by its name in the
+- **Route (rute):** a vehicle schedule in the planning system, identified by its name in the
   extract, for example `AB-CD-01`.
 - **Sub-agreement (delaftale):** the part of a route name before the last `-` or `_` and the
   digits after it, for example `AB-CD` in `AB-CD-01`, or `TEST` in `TEST_01`. A name without such
@@ -364,10 +365,11 @@ erDiagram
   dates. The routes of a sub-agreement with no supplier count as "Unknown". An administrator can
   ignore a sub-agreement whose routes are not route runs, for example "Turbestilling". The
   figures leave out its routes.
-- **Route run:** one chain of pickups and drop-offs on a route, from the first citizen getting in
-  until the vehicle is empty again. A route can have several runs a day. The extract gives each
-  run a block number. Punctuality and solo routes are measured per run.
-- **Trip:** one citizen's journey from pickup to drop-off.
+- **Route run (vognløb):** one chain of pickups and drop-offs on a route, from the first citizen
+  getting in until the vehicle is empty again. A route can have several runs a day. The extract
+  gives each run a block number. Punctuality and solo routes are measured per run.
+- **Trip (tur):** one citizen's journey from pickup to drop-off. All booked trips are "Bestilte
+  ture", also the cancelled trips.
 
 | Entity | Purpose |
 | --- | --- |

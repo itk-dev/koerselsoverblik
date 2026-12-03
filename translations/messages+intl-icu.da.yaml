@@ -52,11 +52,11 @@ overview:
     any_change_note: Enhver ændring tæller med.
     threshold_note: "Ændringer under {threshold, number} pct.point tæller som uændret."
   trips:
-    label: Personture
+    label: Bestilte ture
     note: "{completed, number} gennemført · {cancelled, number} aflyst{pending, plural, =0 {} other { · # uden registrering}}"
     help:
-      title: Personture
-      body: Én persontur er én borgers tur fra afhentning til afsætning. Kører to borgere sammen i samme bil, tæller det som to personture. Tallet tæller alle bestilte ture i perioden, også de aflyste ture og de ture, hvor chaufføren ikke har registreret afhentningen. Status for afhentningen giver status for turen.
+      title: Bestilte ture
+      body: Alle ture, der var bestilt i perioden, også de aflyste ture og de ture, hvor chaufføren ikke har registreret afhentningen. Én tur er én borgers tur fra afhentning til afsætning. Kører to borgere sammen i samme bil, tæller det som to ture. Status for afhentningen giver status for turen.
   citizens:
     label: Unikke borgere
     note: Forskellige borgere, uanset antal ture
@@ -181,7 +181,7 @@ punctuality:
     subtitle: Afhentning og afsætning, pr. borger og pr. vognløb, mod servicemålet. Stiplet er pr. vognløb.
     caption: Rettidighed pr. måned ved afhentning og afsætning, pr. borger og pr. vognløb
   split:
-    title: Den valgte periode
+    title: Afsætning pr. vognløb
     caption: Sidste afsætning pr. vognløb i perioden
     total: "{count, number} vognløb"
     foot: Afsætninger inden for {minutes} minutter tælles som til tiden og udgør den grønne andel.
@@ -229,11 +229,11 @@ punctuality:
       title: Lokationer med lavest rettidighed
       body: "Lokationen er institutionen, som turen går til eller fra. Rettidigheden er andelen af afhentninger og afsætninger, der var højst {minutes} minutter efter det planlagte tidspunkt. Afhentninger og afsætninger tæller sammen, som i målingerne pr. borger. Aflyste stop og stop uden indtastning indgår ikke. En lokation skal have mindst {count, number} målte stop i perioden for at komme på listen. Få stop viser ikke et mønster."
   routes:
-    title: De ti vognløb med flest forsinkede sidste afsætninger
-    subtitle: Vognløbene med flest forsinkede sidste afsætninger i perioden. Ved samme antal står vognløbet med lavest rettidighed først.
-    caption: De ti vognløb med flest forsinkede sidste afsætninger
-    none_late: Ingen vognløb havde en forsinket sidste afsætning i perioden.
-    route: Vognløb
+    title: De ti ruter med flest forsinkede sidste afsætninger
+    subtitle: Ruterne med flest forsinkede sidste afsætninger i perioden. Ved samme antal står ruten med lavest rettidighed først.
+    caption: De ti ruter med flest forsinkede sidste afsætninger
+    none_late: Ingen rute havde en forsinket sidste afsætning i perioden.
+    route: Rute
     supplier: Leverandør
     runs: Vognløb kørt
     punctuality: Rettidighed
@@ -463,7 +463,7 @@ upload:
     missing_columns: Filen mangler kolonner fra opsætningen.
   field:
     row_id: Række-id
-    route: Vognløb
+    route: Rute
     person_id: Borger-id
     service_date: Dato
     run: Blok
@@ -496,15 +496,15 @@ driving_data:
   intro: Datoerne med kørselsdata i måneden. Klik på en dato for at se stoprækkerne og de afviste rækker.
   rows_link: Vis rækkerne i en periode
   rows_title: Stoprækker og afviste rækker
-  route: Vognløb
+  route: Rute
   show: Vis rækkerne
   dates_link: Uploadede datoer
   stop_rows: Stoprækker
   rejected_rows: Afviste rækker
-  rejected_intro: Filteret på vognløb gælder ikke de afviste rækker, fordi en afvist række ikke har et vognløb.
+  rejected_intro: Filteret på rute gælder ikke de afviste rækker, fordi en afvist række ikke har en rute.
   ignored_count: "heraf {count, number} ignoreret"
   ignored_short: "({count, number} ignoreret)"
-  ignored_note: Tallene tæller ikke vognløbene i en ignoreret delaftale. Importen gemmer stadig rækkerne, så de står i listen.
+  ignored_note: Tallene tæller ikke ruterne i en ignoreret delaftale. Importen gemmer stadig rækkerne, så de står i listen.
   no_stop_rows: Ingen stoprækker i perioden.
   no_rejected_rows: Ingen afviste rækker i perioden.
   delay: Forsinkelse
@@ -572,9 +572,9 @@ supplier:
   delete_blocked: Leverandøren kan ikke slettes, fordi den har delaftaler. Fjern først leverandøren fra delaftalerne.
 
 sub_agreement:
-  intro: En delaftale er den del af vognløbets navn, der kommer før det sidste nummer. Vognløbet "AB-CD-01" hører til delaftalen "AB-CD". Delaftaler uden en leverandør står øverst.
+  intro: En delaftale er den del af rutens navn, der kommer før det sidste nummer. Ruten "AB-CD-01" hører til delaftalen "AB-CD". Delaftaler uden en leverandør står øverst.
   reference: Delaftale
-  reference_help: For eksempel "AB-CD" for vognløbene "AB-CD-01" og "AB-CD-02".
+  reference_help: For eksempel "AB-CD" for ruterne "AB-CD-01" og "AB-CD-02".
   new: Opret delaftale
   new_title: Ny delaftale
   show_title: Delaftale {reference}
@@ -588,7 +588,7 @@ sub_agreement:
   no_supplier: Ingen leverandør – vises som "Ukendt"
   no_supplier_ignored: Ingen leverandør
   ignored: Ignorér i beregningerne
-  ignored_help: Vognløbene i delaftalen indgår ikke i tallene. Importen gemmer stadig kørselsdata.
+  ignored_help: Ruterne i delaftalen indgår ikke i tallene. Importen gemmer stadig kørselsdata.
   ignored_tag: Ignoreret
-  routes: Vognløb
-  no_routes: Der er ingen vognløb endnu. Importen af kørselsdata opretter dem.
+  routes: Ruter
+  no_routes: Der er ingen ruter endnu. Importen af kørselsdata opretter dem.

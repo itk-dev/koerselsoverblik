@@ -52,6 +52,9 @@ final class OverviewPageTest extends WebTestCase
 
         self::assertSame('januar 2026', $crawler->filter('[data-test="period"]')->text());
         self::assertSame('7', self::value($crawler, 'trips'));
+        // The same label as on the activity page, which shows the same number.
+        self::assertSame('Bestilte ture', $crawler->filter('[data-test="trips"] .tile__label')->text());
+        self::assertSame('Bestilte ture', $crawler->filter('#help-trips .help__title')->text());
         self::assertSame('5 gennemført · 1 aflyst · 1 uden registrering', $crawler->filter('[data-test="trips"] .tile__note')->text());
         self::assertSame('6', self::value($crawler, 'citizens'));
         self::assertSame('Forskellige borgere, uanset antal ture', $crawler->filter('[data-test="citizens"] .tile__note')->text());
@@ -69,6 +72,11 @@ final class OverviewPageTest extends WebTestCase
     public function testBaseScenarioSupplierTable(): void
     {
         $crawler = $this->page('viewer', importBase: true);
+
+        self::assertSame(
+            ['Leverandør', 'Bestilte ture', 'Rettidighed', 'Reelt solo', 'Aflyst'],
+            $crawler->filter('[data-test="overview-suppliers"] thead th')->each(static fn (Crawler $cell): string => $cell->text()),
+        );
 
         self::assertSame(
             [['Ukendt', '7', '75 %', '50 %', '14 %']],

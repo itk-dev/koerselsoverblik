@@ -73,12 +73,6 @@ feature that has an issue or an issue text.
 | Show where the cancellations come | Blocked | – | The direction, the counted stop, the time bands and the minimum of a location ("Cancellation places" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 | Show the notice of the cancellations in bands | Blocked | – | The bands of the notice ("Cancellation notice" in [Open decisions](../architecture.md#open-decisions)) | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
 
-### All pages
-
-| Feature | Status | Issue | Needs | Plan |
-| --- | --- | --- | --- | --- |
-| Use one word for the run and one for the route in the user interface | Ready | [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | – | [ui-words.md](ui-words.md) |
-
 ### Management page
 
 | Feature | Status | Issue | Needs | Plan |
@@ -96,7 +90,7 @@ feature that has an issue or an issue text.
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Explain each figure of the user interface | Blocked | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | [#200](https://github.com/itk-dev/koerselsoverblik/issues/200) to [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | [chart-docs.md](chart-docs.md) |
+| Explain each figure of the user interface | Ready | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | – | [chart-docs.md](chart-docs.md) |
 
 ### Release
 
@@ -189,3 +183,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Mark a month with no data in the chart of the late bands | [#202](https://github.com/itk-dev/koerselsoverblik/issues/202) | [#209](https://github.com/itk-dev/koerselsoverblik/pull/209) |
 | Read the warning limit of the punctuality from the configuration | [#203](https://github.com/itk-dev/koerselsoverblik/issues/203) | [#210](https://github.com/itk-dev/koerselsoverblik/pull/210) |
 | Leave a measure with no value out of the conclusion, and give the real solo share a tone | [#204](https://github.com/itk-dev/koerselsoverblik/issues/204) | [#211](https://github.com/itk-dev/koerselsoverblik/pull/211) |
+| Use one word for the run and one for the route in the user interface | [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | – |
