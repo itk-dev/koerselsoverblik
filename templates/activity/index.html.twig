@@ -235,6 +235,8 @@
     {# Where and when the cancellations come. The locations and the direction count the cancelled
        stops at a location. The time and the notice count the cancelled trips at the pickup, as
        the tile. A location is only a group of stops, never shown with a person id. #}
+    {# The notice limit in the labels of the notice bands: whole hours when possible. #}
+    {% set band_params = notice_band_params(notice_minutes) %}
     <twig:Panel :title="'activity.places.title'|trans" :subtitle="'activity.places.subtitle'|trans" data-test="cancellation-places">
         <twig:block name="help">
             <twig:HelpPopover id="help-places" :title="'activity.places.help.title'|trans">
@@ -249,7 +251,7 @@
                     {% if places.locations is empty %}
                         <p class="empty" data-test="no-locations">{{ 'activity.places.too_few'|trans({count: places.minimum}) }}</p>
                     {% else %}
-                        {{ include('activity/_share_table.html.twig', {caption: 'activity.places.location_caption'|trans, head: 'activity.places.location_head'|trans, rows: places.locations, test: 'place-location-row', minutes: notice_minutes}, with_context: false) }}
+                        {{ include('activity/_share_table.html.twig', {caption: 'activity.places.location_caption'|trans, head: 'activity.places.location_head'|trans, rows: places.locations, test: 'place-location-row', params: band_params}, with_context: false) }}
                     {% endif %}
                 </div>
                 <div class="table-stack">
@@ -258,7 +260,7 @@
                         {key: 'time', rows: places.timeBands},
                         {key: 'notice', rows: places.noticeBands},
                     ] %}
-                        {{ include('activity/_share_table.html.twig', {caption: ('activity.places.' ~ block.key ~ '_caption')|trans, head: ('activity.places.' ~ block.key ~ '_head')|trans, rows: block.rows, test: 'place-' ~ block.key ~ '-row', minutes: notice_minutes}, with_context: false) }}
+                        {{ include('activity/_share_table.html.twig', {caption: ('activity.places.' ~ block.key ~ '_caption')|trans, head: ('activity.places.' ~ block.key ~ '_head')|trans, rows: block.rows, test: 'place-' ~ block.key ~ '-row', params: band_params}, with_context: false) }}
                     {% endfor %}
                 </div>
             </div>

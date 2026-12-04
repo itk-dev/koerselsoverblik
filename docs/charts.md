@@ -485,11 +485,11 @@ causes. All counts come from `RouteDayTotals` and `CancellationDayTotals`.
   - "Tidspunkt for afhentning": the cancelled trips, counted at the pickup, by the planned time:
     "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og efter
     18". A time on an edge is in the later band (`CancellationTimeBand`).
-  - "Varsel": the cancelled trips, counted at the pickup, by the notice: "Efter planlagt
-    afhentning", "{limit} minutter eller mindre før", "{limit} minutter til 3 timer før", "3–12
-    timer før", "Mere end 12 timer før" and "Varsel ukendt". The limit is
-    `APP_CANCELLATION_NOTICE_MINUTES`. A notice on an edge is in the lower band
-    (`CancellationNoticeBand`). The first two bands are "For sent aflyst".
+  - "Varsel": the cancelled trips, counted at the pickup, by the notice: "Efter planlagt tid",
+    "Højst 1 time", "1–3 timer", "3–12 timer", "Over 12 timer" and "Ukendt". The edge of the second
+    band is `APP_CANCELLATION_NOTICE_MINUTES`, so its label follows the limit: whole hours, or
+    minutes ("Højst 90 min.") for a limit of no whole hours. A notice on an edge is in the lower
+    band (`CancellationNoticeBand`). The first two bands are "For sent aflyst".
 
   The bands of "Tidspunkt for afhentning" and of "Varsel" each add up to the tile "Aflyste ture".
 - **Leaves out:**

@@ -1,6 +1,7 @@
 {# One block of the panel "Hvor og hvornår kommer aflysningerne?": a location or a band, the
-   cancelled stops or trips, and the share. Needs caption, head, rows, test and minutes. A band has
-   a translation key, and a location shows its name. #}
+   cancelled stops or trips, and the share. Needs caption, head, rows, test and params, the
+   parameters of the labels of the bands. A band has a translation key, and a location shows its
+   name. #}
 <div class="table-wrap">
     <table class="itkaarhus-table data-table data-table--narrow">
         <caption class="data-table__caption">{{ caption }}</caption>
@@ -14,7 +15,7 @@
         <tbody>
             {% for row in rows %}
                 <tr data-test="{{ test }}">
-                    <th scope="row">{{ row.labelKey is null ? row.value : row.labelKey|trans({minutes: minutes}) }}</th>
+                    <th scope="row">{{ row.labelKey is null ? row.value : row.labelKey|trans(params) }}</th>
                     <td class="num">{{ row.cancelled|number_format }}</td>
                     <td class="num">{{ row.share|share_percent }}</td>
                 </tr>

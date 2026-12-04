@@ -385,13 +385,17 @@ activity:
       midday: Middag, 12–15
       afternoon: Eftermiddag, 15–18
       other: Før 6 og efter 18
+    # The column has the heading "Varsel", so the rows do not repeat "før". The limit is
+    # APP_CANCELLATION_NOTICE_MINUTES: "1 time" for 60, or "90 min." for a limit of no whole hours.
     notice:
-      after_planned_time: Efter planlagt afhentning
-      late: "{minutes} minutter eller mindre før"
-      up_to_3_hours: "{minutes} minutter til 3 timer før"
-      up_to_12_hours: 3–12 timer før
-      more_than_12_hours: Mere end 12 timer før
-      unknown: Varsel ukendt
+      after_planned_time: Efter planlagt tid
+      late: "Højst {limit}"
+      up_to_3_hours: "{lower}–3 timer"
+      up_to_12_hours: 3–12 timer
+      more_than_12_hours: Over 12 timer
+      unknown: Ukendt
+    limit_hours: "{hours, plural, one {# time} other {# timer}}"
+    limit_minutes: "{minutes} min."
     too_few: "Ingen lokation har mindst {count, number} aflyste stop i perioden."
     left_out: "{left, plural, one {# lokation} other {# lokationer}} med færre end {count, number} aflyste stop indgår ikke."
     source: "Kilde: kørselsdata. En institution står kun som en gruppe af stop."

@@ -1843,11 +1843,10 @@ coverage gate and mutation testing on the production code.
     is missing is not an error.
   - Open: is a limit of 60 minutes the rule of the contract? Is a cancellation after the planned
     time "too late", a no-show, or a group of its own?
-  - Answered: the bands of the notice are "Efter planlagt afhentning", "1 time eller mindre
-    før", "1–3 timer før", "3–12 timer før", "12 timer eller mere før" and "Varsel ukendt". The
-    edge of the second band is `APP_CANCELLATION_NOTICE_MINUTES`, so the first two bands are the
-    late cancellations. The bands come from the prototype, with the edge of the rule of "For sent
-    aflyst". See [charts.md](charts.md#where-and-when-the-cancellations-come).
+  - Answered: the bands of the notice are "Efter planlagt tid", "Højst 1 time", "1–3 timer",
+    "3–12 timer", "Over 12 timer" and "Ukendt". The edge of the second band is
+    `APP_CANCELLATION_NOTICE_MINUTES`, so the first two bands are the late cancellations. The
+    bands come from the prototype, with the edge of the rule of "For sent aflyst". See [charts.md](charts.md#where-and-when-the-cancellations-come).
 - **Cancellation places (answered).** The prototype shows the cancelled trips by the location, by
   the direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
   type of the stop. A stop at the home of a citizen has no location, so the stop of a trip at the

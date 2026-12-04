@@ -429,12 +429,12 @@ final class ActivityPageTest extends WebTestCase
         );
         self::assertSame(
             [
-                ['Efter planlagt afhentning', '1', '17 %'],
-                ['60 minutter eller mindre før', '1', '17 %'],
-                ['60 minutter til 3 timer før', '1', '17 %'],
-                ['3–12 timer før', '1', '17 %'],
-                ['Mere end 12 timer før', '1', '17 %'],
-                ['Varsel ukendt', '1', '17 %'],
+                ['Efter planlagt tid', '1', '17 %'],
+                ['Højst 1 time', '1', '17 %'],
+                ['1–3 timer', '1', '17 %'],
+                ['3–12 timer', '1', '17 %'],
+                ['Over 12 timer', '1', '17 %'],
+                ['Ukendt', '1', '17 %'],
             ],
             self::rows($crawler, 'place-notice-row'),
         );
