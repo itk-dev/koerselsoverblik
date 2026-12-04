@@ -422,6 +422,42 @@ class StopRowRepository extends ServiceEntityRepository
     }
 
     /**
+     * Gives the cancelled pickups and drop-offs of the range, for all routes, with the fields that
+     * CancellationBreakdownDayTotalsBuilder groups by. The builder calculates the bands in PHP,
+     * because the time band needs the hour of the planned time. The rows have no person ids.
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, plannedTime: \DateTimeImmutable, notice: ?int}>
+     */
+    public function findCancelledStopsForBreakdown(ImportRangeDto $range): array
+    {
+        $builder = $this->createQueryBuilder('row')
+            ->select(
+                'IDENTITY(row.route) AS route',
+                'row.serviceDate AS serviceDate',
+                'row.locationName AS location',
+                'row.stopType AS stopType',
+                'row.plannedTime AS plannedTime',
+                'row.cancellationNoticeSeconds AS notice',
+            );
+        $this->inRange($builder, $range)
+            ->andWhere('row.stopStatus = :cancelled')
+            ->setParameter('cancelled', StopStatus::Cancelled);
+
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, plannedTime: \DateTimeImmutable, notice: int|string|null}> $rows */
+        $rows = $builder->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $row): array => [
+            // MariaDB can give an id and a number as text.
+            'route' => (int) $row['route'],
+            'serviceDate' => $row['serviceDate'],
+            'location' => $row['location'],
+            'stopType' => $row['stopType'],
+            'plannedTime' => $row['plannedTime'],
+            'notice' => null === $row['notice'] ? null : (int) $row['notice'],
+        ], $rows);
+    }
+
+    /**
      * Counts the citizens who were driven in the range: the distinct person ids of the pickups
      * that are not cancelled. A pickup with no registration counts. The pickups of an ignored
      * sub-agreement are not counted.

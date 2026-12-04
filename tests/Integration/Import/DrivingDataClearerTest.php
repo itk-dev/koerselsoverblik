@@ -17,6 +17,7 @@ use App\Import\ImportRangeDto;
 use App\Import\Mapping\MappingProvider;
 use App\Import\MonthCitizensBuilder;
 use App\Import\StopRowRangeDeleter;
+use App\Repository\CancellationBreakdownDayTotalsRepository;
 use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RejectedStopRowRepository;
@@ -193,6 +194,8 @@ final class DrivingDataClearerTest extends KernelTestCase
         self::assertInstanceOf(LocationDayTotalsRepository::class, $locationTotals);
         $cancellationTotals = self::getContainer()->get(CancellationDayTotalsRepository::class);
         self::assertInstanceOf(CancellationDayTotalsRepository::class, $cancellationTotals);
+        $breakdownTotals = self::getContainer()->get(CancellationBreakdownDayTotalsRepository::class);
+        self::assertInstanceOf(CancellationBreakdownDayTotalsRepository::class, $breakdownTotals);
         $monthCitizens = self::getContainer()->get(MonthCitizensBuilder::class);
         self::assertInstanceOf(MonthCitizensBuilder::class, $monthCitizens);
 
@@ -204,6 +207,7 @@ final class DrivingDataClearerTest extends KernelTestCase
             $routeTotals,
             $locationTotals,
             $cancellationTotals,
+            $breakdownTotals,
             $monthCitizens,
             $this->entityManager,
             new Logger('driving_data_audit', [$this->log]),

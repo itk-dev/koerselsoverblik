@@ -23,6 +23,8 @@ parameters:
     app.punctuality_location_min_stops: '%env(int:APP_PUNCTUALITY_LOCATION_MIN_STOPS)%'
     # The notice limit of a cancellation. See "Configuration" in the README.
     app.cancellation_notice_minutes: '%env(int:APP_CANCELLATION_NOTICE_MINUTES)%'
+    # The minimum of cancelled stops before the activity page names a location. See "Configuration" in the README.
+    app.cancellation_location_min: '%env(int:APP_CANCELLATION_LOCATION_MIN)%'
 
 services:
     # default configuration for services in *this* file

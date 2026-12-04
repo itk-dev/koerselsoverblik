@@ -66,12 +66,6 @@ feature that has an issue or an issue text.
 | Show the driver changes | Blocked | – | The rule for the fixed driver of a route ("Driver changes" in [Open decisions](../architecture.md#open-decisions)) | – |
 | Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
 
-### Activity page
-
-| Feature | Status | Issue | Needs | Plan |
-| --- | --- | --- | --- | --- |
-| Show where and when the cancellations come | Ready | [#214](https://github.com/itk-dev/koerselsoverblik/issues/214) | – | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-
 ### Management page
 
 | Feature | Status | Issue | Needs | Plan |
@@ -178,3 +172,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Leave a measure with no value out of the conclusion, and give the real solo share a tone | [#204](https://github.com/itk-dev/koerselsoverblik/issues/204) | [#211](https://github.com/itk-dev/koerselsoverblik/pull/211) |
 | Use one word for the run and one for the route in the user interface | [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | [#212](https://github.com/itk-dev/koerselsoverblik/pull/212) |
 | Explain each figure of the user interface | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | [#213](https://github.com/itk-dev/koerselsoverblik/pull/213) |
+| Show where and when the cancellations come | [#214](https://github.com/itk-dev/koerselsoverblik/issues/214) | – |

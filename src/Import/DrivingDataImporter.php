@@ -30,6 +30,7 @@ final readonly class DrivingDataImporter
         private RouteDayTotalsBuilder $totalsBuilder,
         private LocationDayTotalsBuilder $locationTotalsBuilder,
         private CancellationDayTotalsBuilder $cancellationTotalsBuilder,
+        private CancellationBreakdownDayTotalsBuilder $cancellationBreakdownBuilder,
         private MonthCitizensBuilder $monthCitizens,
         private StopRowRepository $stopRows,
         private EntityManagerInterface $entityManager,
@@ -134,6 +135,7 @@ final readonly class DrivingDataImporter
             $this->totalsBuilder->rebuild($range);
             $this->locationTotalsBuilder->rebuild($range);
             $this->cancellationTotalsBuilder->rebuild($range);
+            $this->cancellationBreakdownBuilder->rebuild($range);
             $this->monthCitizens->rebuild(DateRangeDto::create($range->firstDate, $range->lastDate));
 
             return $batch;

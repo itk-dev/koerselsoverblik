@@ -48,6 +48,7 @@ final readonly class StoredCopyReader
         private RouteDayTotalsBuilder $totalsBuilder,
         private LocationDayTotalsBuilder $locationTotalsBuilder,
         private CancellationDayTotalsBuilder $cancellationTotalsBuilder,
+        private CancellationBreakdownDayTotalsBuilder $cancellationBreakdownBuilder,
         private MonthCitizensBuilder $monthCitizens,
         private ClockInterface $clock,
         private StopRowRepository $stopRows,
@@ -169,6 +170,7 @@ final readonly class StoredCopyReader
                 $this->totalsBuilder->rebuild($day);
                 $this->locationTotalsBuilder->rebuild($day);
                 $this->cancellationTotalsBuilder->rebuild($day);
+                $this->cancellationBreakdownBuilder->rebuild($day);
                 $this->monthCitizens->rebuild(DateRangeDto::create($day->firstDate, $day->lastDate));
 
                 return $batch;

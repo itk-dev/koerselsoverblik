@@ -53,6 +53,7 @@ tells only the rules that the figure does not share with the other figures.
   - [Completed and cancelled](#completed-and-cancelled)
   - [Cancellations of all booked trips](#cancellations-of-all-booked-trips)
   - [Who cancels and why](#who-cancels-and-why)
+  - [Where and when the cancellations come](#where-and-when-the-cancellations-come)
   - [Trips for each sub-agreement](#trips-for-each-sub-agreement)
   - [Volume for each supplier](#volume-for-each-supplier)
 
@@ -467,6 +468,37 @@ causes. All counts come from `RouteDayTotals` and `CancellationDayTotals`.
 - **Leaves out:** nothing.
 - **No value:** a period with no cancelled trips shows "Ingen data i perioden." If no cancelled trip
   of the period has a notice, "Heraf for sent" shows "–".
+- **Tone:** no tone.
+
+### Where and when the cancellations come
+
+- **Shows:** the panel "Hvor og hvornår kommer aflysningerne?" with four tables: "Institution",
+  "Retning", "Tidspunkt for afhentning" and "Varsel", each with the count and the share.
+- **Source:** `CancellationBreakdownCalculator::calculate()`, from
+  `CancellationBreakdownDayTotalsRepository::sumOfEachGroup()`.
+- **Counts:**
+  - "Institution": the cancelled stops at each location. The 10 locations with the most stops are
+    in the list. On the same number, the Danish order of the name decides. The share is of all
+    cancelled stops at a location.
+  - "Retning": the cancelled stops at a location. A pickup is "Hjem fra institution", and a
+    drop-off is "Ud til institution". The share is of all cancelled stops at a location.
+  - "Tidspunkt for afhentning": the cancelled trips, counted at the pickup, by the planned time:
+    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og efter
+    18". A time on an edge is in the later band (`CancellationTimeBand`).
+  - "Varsel": the cancelled trips, counted at the pickup, by the notice: "Efter planlagt
+    afhentning", "{limit} minutter eller mindre før", "{limit} minutter til 3 timer før", "3–12
+    timer før", "Mere end 12 timer før" and "Varsel ukendt". The limit is
+    `APP_CANCELLATION_NOTICE_MINUTES`. A notice on an edge is in the lower band
+    (`CancellationNoticeBand`). The first two bands are "For sent aflyst".
+
+  The bands of "Tidspunkt for afhentning" and of "Varsel" each add up to the tile "Aflyste ture".
+- **Leaves out:**
+  - "Institution" and "Retning" leave out the stops at a home (no location).
+  - "Institution" leaves out a location with fewer than `APP_CANCELLATION_LOCATION_MIN` (5)
+    cancelled stops. The foot tells how many locations are left out. Their stops still count in the
+    shares. It also leaves out all locations after the first 10.
+- **No value:** a period with no cancelled stops shows "Ingen data i perioden." If no location has
+  the minimum, "Institution" says so. A block with nothing has no shares ("–").
 - **Tone:** no tone.
 
 ### Trips for each sub-agreement

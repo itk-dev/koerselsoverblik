@@ -138,9 +138,10 @@ final class ActivityPageTest extends WebTestCase
         // pickup. Thus it is too late.
         self::assertSame([['Chaufførapp', '1', '100 %', '1']], self::rows($crawler, 'cause-channel-row'));
         self::assertSame([['Afbud ved dør', '1', '100 %', '1']], self::rows($crawler, 'cause-category-row'));
-        // The panel of the causes comes after the panel of the cancellations.
+        // The panel of the causes comes after the panel of the cancellations, and the panel of the
+        // places after the causes.
         self::assertSame(
-            ['outcome', 'cancellations', 'cancellation-causes', 'sub-agreements', 'activity-suppliers'],
+            ['outcome', 'cancellations', 'cancellation-causes', 'cancellation-places', 'sub-agreements', 'activity-suppliers'],
             $crawler->filter('.panel[data-test]')->each(static fn (Crawler $panel): string => (string) $panel->attr('data-test')),
         );
 
@@ -335,7 +336,8 @@ final class ActivityPageTest extends WebTestCase
         self::assertSame([], self::rows($crawler, 'activity-supplier-row'));
         self::assertSame([], self::rows($crawler, 'cause-channel-row'));
         self::assertSame('Ingen data i perioden.', $crawler->filter('[data-test="cancellation-causes"] [data-test="no-data"]')->text());
-        self::assertCount(3, $crawler->filter('[data-test="no-data"]'));
+        self::assertSame('Ingen data i perioden.', $crawler->filter('[data-test="cancellation-places"] [data-test="no-data"]')->text());
+        self::assertCount(4, $crawler->filter('[data-test="no-data"]'));
     }
 
     /**
@@ -403,6 +405,66 @@ final class ActivityPageTest extends WebTestCase
             [['Chaufførapp', '2', '50 %', '2'], ['Telefon', '1', '25 %', '0'], ['Ukendt', '1', '25 %', '0']],
             self::rows($crawler, 'cause-channel-row'),
         );
+    }
+
+    /**
+     * The panel "Hvor og hvornår kommer aflysningerne?". "Skole A" has 5 cancelled drop-offs, and
+     * "Skole B" has 1 cancelled pickup, so it is below the minimum of 5. A stop at a home has no
+     * location. The time and the notice count the 6 cancelled trips at the pickup. See the
+     * comments of the scenario.
+     */
+    public function testCancellationPlaces(): void
+    {
+        $client = $this->client('viewer');
+        $this->import(new ScenarioLoader()->load(self::SCENARIOS.'/cancellation_places.yaml')->rows);
+
+        $crawler = $client->request('GET', '/activity');
+
+        self::assertSame([['Skole A', '5', '83 %']], self::rows($crawler, 'place-location-row'));
+        self::assertSame('1 lokation med færre end 5 aflyste stop indgår ikke.', $crawler->filter('[data-test="places-left-out"]')->text());
+        self::assertSame([['Hjem fra institution', '1', '17 %'], ['Ud til institution', '5', '83 %']], self::rows($crawler, 'place-direction-row'));
+        self::assertSame(
+            [['Morgen, 6–9', '5', '83 %'], ['Formiddag, 9–12', '0', '0 %'], ['Middag, 12–15', '1', '17 %'], ['Eftermiddag, 15–18', '0', '0 %'], ['Før 6 og efter 18', '0', '0 %']],
+            self::rows($crawler, 'place-time-row'),
+        );
+        self::assertSame(
+            [
+                ['Efter planlagt afhentning', '1', '17 %'],
+                ['60 minutter eller mindre før', '1', '17 %'],
+                ['60 minutter til 3 timer før', '1', '17 %'],
+                ['3–12 timer før', '1', '17 %'],
+                ['Mere end 12 timer før', '1', '17 %'],
+                ['Varsel ukendt', '1', '17 %'],
+            ],
+            self::rows($crawler, 'place-notice-row'),
+        );
+        // The panel comes after the panel of the causes.
+        self::assertSame(
+            ['cancellation-causes', 'cancellation-places'],
+            $crawler->filter('[data-test="cancellation-causes"], [data-test="cancellation-places"]')->each(static fn (Crawler $panel): string => (string) $panel->attr('data-test')),
+        );
+    }
+
+    /**
+     * With no cancelled trips, the panel tells that the period has no data. With cancelled stops,
+     * but no location with the minimum, the panel tells this, and not "no data".
+     */
+    public function testCancellationPlacesWithNoDataOrTooFewStops(): void
+    {
+        $client = $this->client('viewer');
+        $this->import(array_values(array_filter(
+            new ScenarioLoader()->load(self::SCENARIOS.'/cancellation_places.yaml')->rows,
+            static fn (ExtractRow $row): bool => 'R-02' === $row->values['route'],
+        )));
+
+        $crawler = $client->request('GET', '/activity');
+
+        self::assertSame('Ingen lokation har mindst 5 aflyste stop i perioden.', $crawler->filter('[data-test="cancellation-places"] [data-test="no-locations"]')->text());
+        self::assertSame([['Middag, 12–15', '1', '100 %']], array_values(array_filter(self::rows($crawler, 'place-time-row'), static fn (array $row): bool => '0' !== $row[1])));
+
+        $crawler = $client->request('GET', '/activity?d=2025-12-01');
+        self::assertCount(1, $crawler->filter('[data-test="cancellation-places"] [data-test="no-data"]'));
+        self::assertCount(0, $crawler->filter('[data-test="place-time-row"]'));
     }
 
     /**
