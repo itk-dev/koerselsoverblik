@@ -1819,22 +1819,27 @@ coverage gate and mutation testing on the production code.
     planning office can remove the code from the columns of the report later. A kept column that
     is missing is not an error.
   - Open: is a limit of 60 minutes the rule of the contract? Is a cancellation after the planned
-    time "too late", a no-show, or a group of its own? Which bands must the chart of the notice
-    show? The product owner in the transport office answers before the activity page can show
-    the notice bands.
-- **Cancellation places.** The prototype shows the cancelled trips by the location, by the
-  direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
-  type of the stop. The questions:
-  - The direction. `Placename` is the institution end of a trip. Is a pickup at a location "from
-    the institution", and a drop-off at a location "to the institution"?
-  - The counted stop. Does a cancelled trip count at its pickup, at its drop-off, or at both?
-  - The time bands. Which bands of the time of day must the panel show?
-  - The minimum of a location. How many cancelled trips must a location have before the panel
-    shows it, so that a location with few cancellations does not identify a citizen? The
-    punctuality page has `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
+    time "too late", a no-show, or a group of its own?
+  - Answered: the bands of the notice are "Efter planlagt afhentning", "1 time eller mindre
+    før", "1–3 timer før", "3–12 timer før", "12 timer eller mere før" and "Varsel ukendt". The
+    edge of the second band is `APP_CANCELLATION_NOTICE_MINUTES`, so the first two bands are the
+    late cancellations. The bands come from the prototype, with the edge of the rule of "For sent
+    aflyst". See [activity-cancellation-breakdown.md](plans/activity-cancellation-breakdown.md).
+- **Cancellation places (answered).** The prototype shows the cancelled trips by the location, by
+  the direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
+  type of the stop. A stop at the home of a citizen has no location, so the stop of a trip at the
+  institution is the stop with a location. The answers:
+  - The counted stop and the direction: each cancelled stop with a location counts at its
+    location. A pickup at a location is "Hjem fra institution", and a drop-off at a location is
+    "Ud til institution". A trip between two homes is not in these blocks.
+  - The time bands: the cancelled trips, counted at the pickup, by the planned time of the pickup:
+    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og efter
+    18". A time on an edge is in the later band. The bands add up to the cancelled trips.
+  - The minimum of a location: `APP_CANCELLATION_LOCATION_MIN` (default 5) cancelled stops, so
+    that a location with few cancellations does not identify a citizen. The punctuality page has
+    `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
 
-  The product owner in the transport office answers before the activity page can show where the
-  cancellations come.
+  See [activity-cancellation-breakdown.md](plans/activity-cancellation-breakdown.md).
 - **Cancellation cause (answered).** The prototype puts the channels of a cancellation into
   groups, for example the citizen, the institution, the transport office and the supplier. The
   map from the channels to the groups is not known. Thus the activity page shows the values of
