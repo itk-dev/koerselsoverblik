@@ -17,6 +17,7 @@ use App\Entity\SourceRow;
 use App\Entity\StopRow;
 use App\Entity\User;
 use App\Import\AllRowsRejectedException;
+use App\Import\CancellationBreakdownDayTotalsBuilder;
 use App\Import\CancellationDayTotalsBuilder;
 use App\Import\DrivingDataImporter;
 use App\Import\Extract\MissingColumnsException;
@@ -438,6 +439,8 @@ final class DrivingDataImporterTest extends KernelTestCase
         self::assertInstanceOf(LocationDayTotalsBuilder::class, $locationTotalsBuilder);
         $cancellationTotalsBuilder = self::getContainer()->get(CancellationDayTotalsBuilder::class);
         self::assertInstanceOf(CancellationDayTotalsBuilder::class, $cancellationTotalsBuilder);
+        $breakdownBuilder = self::getContainer()->get(CancellationBreakdownDayTotalsBuilder::class);
+        self::assertInstanceOf(CancellationBreakdownDayTotalsBuilder::class, $breakdownBuilder);
         $monthCitizens = self::getContainer()->get(MonthCitizensBuilder::class);
         self::assertInstanceOf(MonthCitizensBuilder::class, $monthCitizens);
 
@@ -449,6 +452,7 @@ final class DrivingDataImporterTest extends KernelTestCase
             $totalsBuilder,
             $locationTotalsBuilder,
             $cancellationTotalsBuilder,
+            $breakdownBuilder,
             $monthCitizens,
             $stopRows,
             $this->entityManager,

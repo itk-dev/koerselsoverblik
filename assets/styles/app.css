@@ -1378,6 +1378,13 @@ body {
 .data-table--narrow {
   min-width: 0;
 }
+/* Tables on top of each other in one column, with a gap, so that each caption stays with its
+   own table. */
+.table-stack {
+  display: grid;
+  gap: var(--itkaarhus-space-5);
+  align-content: start;
+}
 /* A visible title of a table, when a panel has more than one table. */
 .data-table__caption {
   text-align: left;

@@ -161,7 +161,7 @@ flowchart TB
         parser["StopRowParser"]
         replacer["StopRowReplacer<br/>StopRowRangeDeleter"]
         builder["RouteBuilder"]
-        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder"]
+        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder<br/>CancellationBreakdownDayTotalsBuilder"]
         clearer["DrivingDataClearer"]
     end
 
@@ -385,6 +385,7 @@ meaning: "rute" is always the route, and "vognløb" is always the route run.
 | `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance and the notice limit of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category, and of them the trips cancelled in time and too late, with the notice limit of the build. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `CancellationBreakdownDayTotals` | Derived: the cancelled stops of one route, date, location, stop type, time band and notice band, with the notice limit of the build. A stop at a home has no location (`NULL`). It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
 
@@ -410,8 +411,9 @@ the request can become old when the flag changes. With all suppliers, the list h
 routes. This is sufficient for some hundreds of routes. Check it again if the routes become
 thousands.
 
-**Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals`, `LocationDayTotals`
-and `CancellationDayTotals` are rebuilt from `StopRow` for the dates an import touched, and
+**Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals`, `LocationDayTotals`,
+`CancellationDayTotals` and `CancellationBreakdownDayTotals` are rebuilt from `StopRow` for the
+dates an import touched, and
 `MonthCitizens` for the full months of those dates. The derived tables hold no information that
 can't be recalculated.
 
@@ -420,10 +422,11 @@ can't be recalculated.
   them with `CountedRouteFilter`.
 - The counts on time of `RouteDayTotals` and `LocationDayTotals` depend on
   `APP_PUNCTUALITY_TOLERANCE_MINUTES`, and the cancellations in time and too late of
-  `RouteDayTotals` and `CancellationDayTotals` depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each
-  row stores the settings of its build. A sum fails with `OtherSettingException` if a row has another value of a setting.
-  Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the four derived
-  tables of the figures again in one transaction.
+  `RouteDayTotals` and `CancellationDayTotals`, and the notice bands of
+  `CancellationBreakdownDayTotals`, depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores
+  the settings of its build. A sum fails with `OtherSettingException` if a row has another value of
+  a setting. Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the five
+  derived tables of the figures again in one transaction.
 - The totals that were built before the stop rows had a notice have the limit
   `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
   so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
@@ -437,8 +440,12 @@ can't be recalculated.
 - The notice limit must be 0 or more. `app:driving-data:rebuild-totals` stops before it changes
   data, and `RouteDayTotalsBuilder` and `CancellationDayTotalsBuilder` stop in an import or a
   read of the copies.
-- `LocationDayTotals` keeps the location name of the stop rows, because the figures group by it.
-  It has no person id, so a location is only a group of stops.
+- `LocationDayTotals` and `CancellationBreakdownDayTotals` keep the location name of the stop
+  rows, because the figures group by it. They have no person id, so a location is only a group of
+  stops.
+- `CancellationBreakdownDayTotalsBuilder` reads the cancelled stops of the range, and calculates
+  the bands in PHP (`CancellationTimeBand`, `CancellationNoticeBand`), because the time band needs
+  the hour of the planned time.
 - The citizens are distinct person ids, so the citizens of two days or two months cannot be
   added. `MonthCitizens` holds the count of each calendar month, for all suppliers and for each
   supplier, with no person ids. A period that is not a calendar month is counted on `StopRow`.
@@ -508,6 +515,7 @@ sequenceDiagram
     A->>DB: replace RouteDayTotals rows in the range
     C->>DB: replace LocationDayTotals rows in the range
     C->>DB: replace CancellationDayTotals rows in the range
+    C->>DB: replace CancellationBreakdownDayTotals rows in the range
     C->>DB: replace MonthCitizens rows of the months of the range
     C->>DB: update ImportBatch counts, commit
     C->>C: delete the file
@@ -838,6 +846,10 @@ would only delete data. The batch has no user. The command does not delete the f
      counts the cancelled pickups, as the cancelled trips of `countDayTotals()`. Thus a trip that
      is cancelled at the pickup and at the drop-off counts one time. It counts the trips in time
      and too late with the same limit and rule as `countDayTotals()`. It also counts all routes.
+   - `CancellationBreakdownDayTotalsBuilder` then replaces the `CancellationBreakdownDayTotals`
+     rows for the range, one per route, date, location, stop type, time band and notice band.
+     `StopRowRepository::findCancelledStopsForBreakdown()` reads the cancelled pickups and
+     drop-offs, and the builder counts them in PHP. It also counts all routes.
    - `MonthCitizensBuilder` then replaces the `MonthCitizens` rows of the full months of the
      range: from the first day of the month of the first date to the last day of the month of the
      last date. It counts each month with `StopRowRepository::countCitizensByMonth()`, for all
@@ -931,8 +943,8 @@ wrong upload.
      `SourceRow` copies. A rejected row with no date belongs to the range when the whole range of
      its batch is in the range, as for an import. The page clears one date, so such a row of a
      batch of more than one date needs the command.
-   - It deletes the `RouteRun`, `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`
-     rows of the date.
+   - It deletes the `RouteRun`, `RouteDayTotals`, `LocationDayTotals`, `CancellationDayTotals` and
+     `CancellationBreakdownDayTotals` rows of the date.
    - `MonthCitizensBuilder` builds the `MonthCitizens` rows of the month again.
 4. After the commit, the clearer writes who cleared which range, and the deleted counts, to the
    `driving_data_audit` log channel. The channel has its own file, so the error threshold of the
@@ -1387,6 +1399,17 @@ and leaves out.
   - The channel and the category columns of `stop_row` and `cancellation_day_totals` have the
     collation `utf8mb4_bin`. Thus SQL groups the values by the bytes, as PHP compares them, and
     "Driver app" and "driver app" are two rows.
+- The panel "Hvor og hvornår kommer aflysningerne?" shows where and when the cancellations come
+  (#214). `CancellationBreakdownCalculator` reads one sum of each location, stop type, time band
+  and notice band with `CancellationBreakdownDayTotalsRepository::sumOfEachGroup()`. See
+  "Cancellation places" and "Cancellation notice" in [open decisions](#open-decisions), and
+  [charts.md](charts.md#where-and-when-the-cancellations-come) for the rules of the four blocks.
+  - A stop at the home of a citizen has no location, so the stop of a trip at the institution is
+    the stop with a location.
+  - `APP_CANCELLATION_LOCATION_MIN` applies when the page reads the totals, so a change needs no
+    build. A location is only a group of stops, never shown with a person id.
+  - The prototype shows ranked bars. The page shows tables with the count and the share, as the
+    panel of the causes, because the application has no component for ranked bars.
 - The panel has two tables, one for the channels and one for the categories, as the prototype.
   One table that combines the channel and the category is longer, so #186 did not use it.
 - The page does not show where and when the cancellations come. See the open decisions
@@ -1819,22 +1842,37 @@ coverage gate and mutation testing on the production code.
     planning office can remove the code from the columns of the report later. A kept column that
     is missing is not an error.
   - Open: is a limit of 60 minutes the rule of the contract? Is a cancellation after the planned
-    time "too late", a no-show, or a group of its own? Which bands must the chart of the notice
-    show? The product owner in the transport office answers before the activity page can show
-    the notice bands.
-- **Cancellation places.** The prototype shows the cancelled trips by the location, by the
-  direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
-  type of the stop. The questions:
-  - The direction. `Placename` is the institution end of a trip. Is a pickup at a location "from
-    the institution", and a drop-off at a location "to the institution"?
-  - The counted stop. Does a cancelled trip count at its pickup, at its drop-off, or at both?
-  - The time bands. Which bands of the time of day must the panel show?
-  - The minimum of a location. How many cancelled trips must a location have before the panel
-    shows it, so that a location with few cancellations does not identify a citizen? The
-    punctuality page has `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
+    time "too late", a no-show, or a group of its own?
+  - Answered: the bands of the notice are "Efter planlagt tid", "Højst 1 time", "1–3 timer",
+    "3–12 timer", "Over 12 timer" and "Ukendt". The edge of the second band is
+    `APP_CANCELLATION_NOTICE_MINUTES`, so the first two bands are the late cancellations. The
+    bands come from the prototype, with the edge of the rule of "For sent aflyst". The other edges
+    are fixed at 3 and 12 hours, so the limit must be less than 180 minutes.
+    `CancellationBreakdownDayTotalsBuilder` stops an import, a read of the copies or a build with
+    a higher limit. See [charts.md](charts.md#where-and-when-the-cancellations-come).
+- **Cancellation places (answered).** The prototype shows the cancelled trips by the location, by
+  the direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
+  type of the stop. A stop at the home of a citizen has no location, so the stop of a trip at the
+  institution is the stop with a location. A check of two real extracts (#214) confirmed it:
+  `Placename` is filled exactly when `PlaceID` is filled, and almost each trip has it on one of
+  its two stops. A few trips go between two institutions, so both stops count, and a few go
+  between two homes, so no stop counts. The answers:
+  - The counted stop and the direction: each cancelled stop with a location counts at its
+    location. A pickup at a location is "Hjem fra institution", and a drop-off at a location is
+    "Ud til institution". A trip between two homes is not in these blocks.
+  - The time bands: the cancelled trips, counted at the pickup, by the planned time of the pickup:
+    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og fra
+    18". A time on an edge is in the later band. The bands add up to the cancelled trips.
+  - The minimum of a location: `APP_CANCELLATION_LOCATION_MIN` (default 5) cancelled stops, so
+    that a location with few cancellations does not identify a citizen. The punctuality page has
+    `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
+  - Accepted trade-offs (#214): the minimum counts stops, not citizens, as the minimum of the
+    worst locations. One citizen who is away for a week can give 5 stops at a small institution,
+    which is then named. A count of citizens needs the distinct person ids of each location in
+    the derived table. The application does not check the value, so 0 or 1 names all locations.
+    The README tells both.
 
-  The product owner in the transport office answers before the activity page can show where the
-  cancellations come.
+  See [charts.md](charts.md#where-and-when-the-cancellations-come).
 - **Cancellation cause (answered).** The prototype puts the channels of a cancellation into
   groups, for example the citizen, the institution, the transport office and the supplier. The
   map from the channels to the groups is not known. Thus the activity page shows the values of

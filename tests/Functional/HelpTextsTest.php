@@ -62,7 +62,7 @@ final class HelpTextsTest extends WebTestCase
     {
         yield 'overview' => ['/', 2];
         yield 'punctuality' => ['/punctuality', 7];
-        yield 'activity' => ['/activity', 5];
+        yield 'activity' => ['/activity', 6];
     }
 
     public function testConclusionHasAHelpText(): void

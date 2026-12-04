@@ -7,6 +7,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#214](https://github.com/itk-dev/koerselsoverblik/issues/214)
+  Show where and when the cancellations come. The activity page gets the panel "Hvor og hvornår
+  kommer aflysningerne?" with four tables: the 10 institutions with the most cancelled stops, the
+  direction (to or from the institution), the time of day of the planned pickup, and the notice
+  in bands. A stop at a home has no location, so it is not in the tables of the institution and
+  the direction. The time and the notice count the cancelled trips at the pickup, so each table
+  adds up to the tile "Aflyste ture". The new variable `APP_CANCELLATION_LOCATION_MIN` (default
+  `5`) is the minimum of a named institution. The new derived table
+  `CancellationBreakdownDayTotals` has the counts. Run the migration, and then
+  `app:driving-data:rebuild-totals --no-debug`. The deploy runs both.
 - [#128](https://github.com/itk-dev/koerselsoverblik/issues/128)
   Explain each figure of the user interface. `docs/charts.md` has a section for each chart, tile
   and table of the overview, the punctuality page and the activity page, with the common rules

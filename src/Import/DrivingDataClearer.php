@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Report\DateRangeDto;
+use App\Repository\CancellationBreakdownDayTotalsRepository;
 use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RejectedStopRowRepository;
@@ -29,6 +30,7 @@ final readonly class DrivingDataClearer
         private RouteDayTotalsRepository $routeTotals,
         private LocationDayTotalsRepository $locationTotals,
         private CancellationDayTotalsRepository $cancellationTotals,
+        private CancellationBreakdownDayTotalsRepository $cancellationBreakdownTotals,
         private MonthCitizensBuilder $monthCitizens,
         private EntityManagerInterface $entityManager,
         #[Autowire(service: 'monolog.logger.driving_data_audit')]
@@ -65,6 +67,7 @@ final readonly class DrivingDataClearer
             $this->routeTotals->deleteInRange($range);
             $this->locationTotals->deleteInRange($range);
             $this->cancellationTotals->deleteInRange($range);
+            $this->cancellationBreakdownTotals->deleteInRange($range);
             $this->monthCitizens->rebuild(DateRangeDto::create($range->firstDate, $range->lastDate));
 
             return new ClearedRowsDto($deleted->stopRows, $routeRuns, $deleted->rejectedRows);

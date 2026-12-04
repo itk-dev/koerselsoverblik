@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Report\ActivityPageBuilder;
 use App\Report\ActivityTableCalculator;
+use App\Report\CancellationBreakdownCalculator;
 use App\Report\CancellationCauseCalculator;
 use App\Report\PeriodSelector;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,6 +36,7 @@ final class ActivityController extends AbstractController
         ActivityPageBuilder $builder,
         ActivityTableCalculator $tables,
         CancellationCauseCalculator $causes,
+        CancellationBreakdownCalculator $places,
         PeriodSelector $periods,
         #[Autowire(param: 'app.cancellation_notice_minutes')]
         int $noticeMinutes,
@@ -57,6 +59,7 @@ final class ActivityController extends AbstractController
             'page' => $builder->build($selection),
             'tables' => $tables->calculate($selection->selectedRange, $selection->filter->supplier),
             'causes' => $causes->calculate($selection->selectedRange, $selection->filter->supplier),
+            'places' => $places->calculate($selection->selectedRange, $selection->filter->supplier),
             'notice_minutes' => $noticeMinutes,
         ]);
     }
