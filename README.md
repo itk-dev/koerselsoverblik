@@ -223,8 +223,8 @@ Set these in `.env.local`:
 | `APP_PUNCTUALITY_TARGET` | Target for all four punctuality measures, in percent. Drawn as a line on the chart | `90` |
 | `APP_PUNCTUALITY_WARNING_LIMIT` | The limit between the yellow and the red tone of a punctuality measure, in percent. A measure at or above the target is green, below the target and at or above this limit yellow, and below this limit red. It must not be above `APP_PUNCTUALITY_TARGET`, or the pages stop with an error | `70` |
 | `APP_PUNCTUALITY_LOCATION_MIN_STOPS` | The minimum number of measured pickups and drop-offs of a location in the period. A location with fewer stops is not in the list of the worst locations. The "?" help of the list shows the value | `10` |
-| `APP_CANCELLATION_NOTICE_MINUTES` | A cancelled trip is cancelled in time when the cancellation comes more than this number of minutes before the planned departure of the pickup. Else it is cancelled too late. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
-| `APP_CANCELLATION_LOCATION_MIN` | The minimum number of cancelled stops of a location in the period. The panel "Hvor og hvornår kommer aflysningerne?" does not name a location with fewer stops, so that a location with few cancellations does not point to a citizen. The foot of the panel tells how many locations are left out | `5` |
+| `APP_CANCELLATION_NOTICE_MINUTES` | A cancelled trip is cancelled in time when the cancellation comes more than this number of minutes before the planned departure of the pickup. Else it is cancelled too late. Use a value from 0 to 179, because the notice bands of the activity page have fixed edges at 3 and 12 hours. A higher value stops the import. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
+| `APP_CANCELLATION_LOCATION_MIN` | The minimum number of cancelled stops of a location in the period. The panel "Hvor og hvornår kommer aflysningerne?" does not name a location with fewer stops, so that a location with few cancellations does not point to a citizen. The foot of the panel tells how many locations are left out. The value counts stops, not citizens, so one citizen who is away for some days gives many stops. A value of 0 or 1 names all locations and removes the protection. The application does not check the value | `5` |
 | `APP_DATA_START_DATE` | The first date of the driving data, as `YYYY-MM-DD`. A period starts at this date at the earliest. A comparison period that starts before it is a partial period, and a comparison period that ends before it has no data. Set it on the server, for example to the go-live date of the planning system. A value that is not a date as `YYYY-MM-DD` gives an error on the pages | Empty (no limit) |
 | `APP_DRIVING_DATA_MAPPING` | Name of the [import mapping](#import-mappings) used for uploads | `default` |
 | `APP_DRIVING_DATA_MAX_DAYS` | The maximum number of days in the date range of one upload. The users upload one day or one week | `7` |
@@ -966,7 +966,9 @@ build until the deploy has run it.
 
 The panel "Hvor og hvornår kommer aflysningerne?" (#214) has a new table. The migration creates
 it empty, and the build fills it. Until the deploy has run the build, the panel shows "Ingen data
-i perioden."
+i perioden." An import fills the table for its own dates. Thus, if the build has not run, or has
+stopped with the warning about the notice, the panel has only the dates of the new imports, while
+the tiles have all dates. Then run the command that the warning names.
 
 Use `--no-debug` also on a local machine. With debug, the build of all dates uses more memory
 than the container has.

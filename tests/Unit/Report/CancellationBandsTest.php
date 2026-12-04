@@ -67,15 +67,4 @@ final class CancellationBandsTest extends TestCase
         yield 'at 12 hours' => [43200, CancellationNoticeBand::UpToTwelveHours];
         yield 'more than 12 hours' => [43201, CancellationNoticeBand::MoreThanTwelveHours];
     }
-
-    /**
-     * The first two bands are the late cancellations.
-     */
-    public function testLateBands(): void
-    {
-        self::assertSame(
-            [true, true, false, false, false, false],
-            array_map(static fn (CancellationNoticeBand $band): bool => $band->isLate(), CancellationNoticeBand::cases()),
-        );
-    }
 }

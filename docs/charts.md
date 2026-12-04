@@ -483,7 +483,7 @@ causes. All counts come from `RouteDayTotals` and `CancellationDayTotals`.
   - "Retning": the cancelled stops at a location. A pickup is "Hjem fra institution", and a
     drop-off is "Ud til institution". The share is of all cancelled stops at a location.
   - "Tidspunkt for afhentning": the cancelled trips, counted at the pickup, by the planned time:
-    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og efter
+    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og fra
     18". A time on an edge is in the later band (`CancellationTimeBand`).
   - "Varsel": the cancelled trips, counted at the pickup, by the notice: "Efter planlagt tid",
     "Højst 1 time", "1–3 timer", "3–12 timer", "Over 12 timer" and "Ukendt". The edge of the second

@@ -119,6 +119,30 @@ final class CancellationBreakdownDayTotalsBuilderTest extends KernelTestCase
     }
 
     /**
+     * The notice bands have fixed edges at 3 and 12 hours. A limit of 3 hours or more swallows the
+     * band up to 3 hours, so the builder refuses it, and changes no rows.
+     */
+    public function testLimitOfThreeHoursOrMoreIsRefused(): void
+    {
+        $totals = self::getContainer()->get(CancellationBreakdownDayTotalsRepository::class);
+        $stopRows = self::getContainer()->get(StopRowRepository::class);
+        self::assertInstanceOf(CancellationBreakdownDayTotalsRepository::class, $totals);
+        self::assertInstanceOf(StopRowRepository::class, $stopRows);
+        $this->stop($this->route('A-01'), '2026-01-05', StopType::Pickup, StopStatus::Cancelled, null, '07:00');
+        $this->entityManager->flush();
+        new CancellationBreakdownDayTotalsBuilder($totals, $stopRows, $this->entityManager, 179)->rebuild(self::range('2026-01-05', '2026-01-05'));
+        self::assertCount(1, $this->rows());
+
+        try {
+            new CancellationBreakdownDayTotalsBuilder($totals, $stopRows, $this->entityManager, 180)->rebuild(self::range('2026-01-05', '2026-01-05'));
+            self::fail('The builder accepted a limit of 3 hours.');
+        } catch (\LogicException $exception) {
+            self::assertSame('APP_CANCELLATION_NOTICE_MINUTES must be less than 180 for the notice bands of the activity page, not 180.', $exception->getMessage());
+        }
+        self::assertCount(1, $this->rows());
+    }
+
+    /**
      * A rebuild deletes and builds the rows of its range only. A date with no cancelled stops gets
      * no row.
      */

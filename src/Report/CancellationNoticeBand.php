@@ -46,12 +46,4 @@ enum CancellationNoticeBand: string
             default => self::MoreThanTwelveHours,
         };
     }
-
-    /**
-     * Tells if the cancellations of the band are too late, as in "For sent aflyst".
-     */
-    public function isLate(): bool
-    {
-        return self::AfterPlannedTime === $this || self::Late === $this;
-    }
 }

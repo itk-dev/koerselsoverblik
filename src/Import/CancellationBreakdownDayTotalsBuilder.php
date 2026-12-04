@@ -30,6 +30,12 @@ final readonly class CancellationBreakdownDayTotalsBuilder
     private const int SECONDS_IN_A_MINUTE = 60;
 
     /**
+     * The lower edge of the fixed notice band from 3 hours. The notice limit must be less, else
+     * the late band swallows the band up to 3 hours.
+     */
+    private const int THREE_HOURS_IN_MINUTES = 180;
+
+    /**
      * @param int $noticeMinutes the value of APP_CANCELLATION_NOTICE_MINUTES
      */
     public function __construct(
@@ -47,13 +53,16 @@ final readonly class CancellationBreakdownDayTotalsBuilder
      *
      * @return int the number of built rows
      *
-     * @throws \LogicException if the notice limit is negative
+     * @throws \LogicException if the notice limit is negative, or 3 hours or more
      */
     public function rebuild(ImportRangeDto $range): int
     {
         // A negative limit makes a cancellation after the planned time count as in time.
         if ($this->noticeMinutes < 0) {
             throw new \LogicException(\sprintf('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not %d.', $this->noticeMinutes));
+        }
+        if ($this->noticeMinutes >= self::THREE_HOURS_IN_MINUTES) {
+            throw new \LogicException(\sprintf('APP_CANCELLATION_NOTICE_MINUTES must be less than %d for the notice bands of the activity page, not %d.', self::THREE_HOURS_IN_MINUTES, $this->noticeMinutes));
         }
 
         $this->totals->deleteInRange($range);

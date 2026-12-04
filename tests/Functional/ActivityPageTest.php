@@ -421,10 +421,10 @@ final class ActivityPageTest extends WebTestCase
         $crawler = $client->request('GET', '/activity');
 
         self::assertSame([['Skole A', '5', '83 %']], self::rows($crawler, 'place-location-row'));
-        self::assertSame('1 lokation med færre end 5 aflyste stop indgår ikke.', $crawler->filter('[data-test="places-left-out"]')->text());
+        self::assertSame('1 institution med færre end 5 aflyste stop indgår ikke.', $crawler->filter('[data-test="places-left-out"]')->text());
         self::assertSame([['Hjem fra institution', '1', '17 %'], ['Ud til institution', '5', '83 %']], self::rows($crawler, 'place-direction-row'));
         self::assertSame(
-            [['Morgen, 6–9', '5', '83 %'], ['Formiddag, 9–12', '0', '0 %'], ['Middag, 12–15', '1', '17 %'], ['Eftermiddag, 15–18', '0', '0 %'], ['Før 6 og efter 18', '0', '0 %']],
+            [['Morgen, 6–9', '5', '83 %'], ['Formiddag, 9–12', '0', '0 %'], ['Middag, 12–15', '1', '17 %'], ['Eftermiddag, 15–18', '0', '0 %'], ['Før 6 og fra 18', '0', '0 %']],
             self::rows($crawler, 'place-time-row'),
         );
         self::assertSame(
@@ -459,7 +459,7 @@ final class ActivityPageTest extends WebTestCase
 
         $crawler = $client->request('GET', '/activity');
 
-        self::assertSame('Ingen lokation har mindst 5 aflyste stop i perioden.', $crawler->filter('[data-test="cancellation-places"] [data-test="no-locations"]')->text());
+        self::assertSame('Ingen institution har mindst 5 aflyste stop i perioden.', $crawler->filter('[data-test="cancellation-places"] [data-test="no-locations"]')->text());
         self::assertSame([['Middag, 12–15', '1', '100 %']], array_values(array_filter(self::rows($crawler, 'place-time-row'), static fn (array $row): bool => '0' !== $row[1])));
 
         $crawler = $client->request('GET', '/activity?d=2025-12-01');

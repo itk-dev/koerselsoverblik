@@ -59,6 +59,23 @@ final class CancellationBreakdownCalculatorTest extends KernelTestCase
     }
 
     /**
+     * The database compares the names with no case, so two spellings of a location can come back
+     * as the name of different groups. They are one location, with the first spelling.
+     */
+    public function testSpellingsWithOtherCapitalLettersAreOneLocation(): void
+    {
+        $route = $this->route('A');
+        $this->totals($route, 'Skole A', StopType::DropOff, 1);
+        $this->totals($route, 'skole a', StopType::Pickup, 1, CancellationTimeBand::Midday);
+
+        $breakdown = $this->calculate();
+
+        self::assertCount(1, $breakdown->locations);
+        self::assertSame(2, $breakdown->locations[0]->cancelled);
+        self::assertSame(0, $breakdown->leftOut);
+    }
+
+    /**
      * Only 10 locations are named. A location after the first 10 is not "left out", because it
      * has the minimum.
      */

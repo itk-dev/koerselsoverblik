@@ -1846,20 +1846,31 @@ coverage gate and mutation testing on the production code.
   - Answered: the bands of the notice are "Efter planlagt tid", "Højst 1 time", "1–3 timer",
     "3–12 timer", "Over 12 timer" and "Ukendt". The edge of the second band is
     `APP_CANCELLATION_NOTICE_MINUTES`, so the first two bands are the late cancellations. The
-    bands come from the prototype, with the edge of the rule of "For sent aflyst". See [charts.md](charts.md#where-and-when-the-cancellations-come).
+    bands come from the prototype, with the edge of the rule of "For sent aflyst". The other edges
+    are fixed at 3 and 12 hours, so the limit must be less than 180 minutes.
+    `CancellationBreakdownDayTotalsBuilder` stops an import, a read of the copies or a build with
+    a higher limit. See [charts.md](charts.md#where-and-when-the-cancellations-come).
 - **Cancellation places (answered).** The prototype shows the cancelled trips by the location, by
   the direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
   type of the stop. A stop at the home of a citizen has no location, so the stop of a trip at the
-  institution is the stop with a location. The answers:
+  institution is the stop with a location. A check of two real extracts (#214) confirmed it:
+  `Placename` is filled exactly when `PlaceID` is filled, and almost each trip has it on one of
+  its two stops. A few trips go between two institutions, so both stops count, and a few go
+  between two homes, so no stop counts. The answers:
   - The counted stop and the direction: each cancelled stop with a location counts at its
     location. A pickup at a location is "Hjem fra institution", and a drop-off at a location is
     "Ud til institution". A trip between two homes is not in these blocks.
   - The time bands: the cancelled trips, counted at the pickup, by the planned time of the pickup:
-    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og efter
+    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og fra
     18". A time on an edge is in the later band. The bands add up to the cancelled trips.
   - The minimum of a location: `APP_CANCELLATION_LOCATION_MIN` (default 5) cancelled stops, so
     that a location with few cancellations does not identify a citizen. The punctuality page has
     `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
+  - Accepted trade-offs (#214): the minimum counts stops, not citizens, as the minimum of the
+    worst locations. One citizen who is away for a week can give 5 stops at a small institution,
+    which is then named. A count of citizens needs the distinct person ids of each location in
+    the derived table. The application does not check the value, so 0 or 1 names all locations.
+    The README tells both.
 
   See [charts.md](charts.md#where-and-when-the-cancellations-come).
 - **Cancellation cause (answered).** The prototype puts the channels of a cancellation into

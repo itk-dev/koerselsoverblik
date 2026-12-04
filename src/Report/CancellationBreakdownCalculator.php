@@ -40,15 +40,22 @@ final readonly class CancellationBreakdownCalculator
      */
     public function calculate(DateRangeDto $range, ?int $supplierId): CancellationBreakdownDto
     {
-        /** @var array<array-key, int> $locations keyed by the name; a name with only digits is an integer key */
+        /** @var array<string, int> $locations keyed by the name in lower case */
         $locations = [];
+        /** @var array<string, string> $names the first spelling of each name, keyed by the name in lower case */
+        $names = [];
         /** @var array<string, int> $directions keyed by the value of the stop type */
         $directions = [StopType::Pickup->value => 0, StopType::DropOff->value => 0];
         $timeBands = array_fill_keys(array_map(static fn (CancellationTimeBand $band): string => $band->value, CancellationTimeBand::cases()), 0);
         $noticeBands = array_fill_keys(array_map(static fn (CancellationNoticeBand $band): string => $band->value, CancellationNoticeBand::cases()), 0);
         foreach ($this->totals->sumOfEachGroup($range, $supplierId) as $count) {
             if (null !== $count->location) {
-                $locations[$count->location] = ($locations[$count->location] ?? 0) + $count->cancelledStops;
+                // The database groups the names with no case, so each group can give another
+                // spelling. A key in lower case keeps them one location. The prefix keeps a name
+                // with only digits a string key.
+                $key = 'l:'.mb_strtolower($count->location);
+                $names[$key] ??= $count->location;
+                $locations[$key] = ($locations[$key] ?? 0) + $count->cancelledStops;
                 $directions[$count->stopType->value] += $count->cancelledStops;
             }
             if (StopType::Pickup === $count->stopType) {
@@ -62,8 +69,8 @@ final readonly class CancellationBreakdownCalculator
         // usort() gives a list, so the keys of the filter do not stay.
         $named = array_filter($locations, fn (int $stops): bool => $stops >= $this->minimum);
         $rows = [];
-        foreach ($named as $name => $stops) {
-            $rows[] = new CancellationShareRowDto((string) $name, null, $stops, self::share($stops, $placedStops));
+        foreach ($named as $key => $stops) {
+            $rows[] = new CancellationShareRowDto($names[$key], null, $stops, self::share($stops, $placedStops));
         }
         usort($rows, static fn (CancellationShareRowDto $a, CancellationShareRowDto $b): int => ($b->cancelled <=> $a->cancelled) ?: DanishOrder::compare((string) $a->value, (string) $b->value));
 

@@ -384,7 +384,7 @@ activity:
       forenoon: Formiddag, 9–12
       midday: Middag, 12–15
       afternoon: Eftermiddag, 15–18
-      other: Før 6 og efter 18
+      other: Før 6 og fra 18
     # The column has the heading "Varsel", so the rows do not repeat "før". The limit is
     # APP_CANCELLATION_NOTICE_MINUTES: "1 time" for 60, or "90 min." for a limit of no whole hours.
     notice:
@@ -396,12 +396,12 @@ activity:
       unknown: Ukendt
     limit_hours: "{hours, plural, one {# time} other {# timer}}"
     limit_minutes: "{minutes} min."
-    too_few: "Ingen lokation har mindst {count, number} aflyste stop i perioden."
-    left_out: "{left, plural, one {# lokation} other {# lokationer}} med færre end {count, number} aflyste stop indgår ikke."
+    too_few: "Ingen institution har mindst {count, number} aflyste stop i perioden."
+    left_out: "{left, plural, one {# institution} other {# institutioner}} med færre end {count, number} aflyste stop indgår ikke."
     source: "Kilde: kørselsdata. En institution står kun som en gruppe af stop."
     help:
       title: Hvor og hvornår kommer aflysningerne?
-      body: "Institution og Retning tæller de aflyste stop på en institution. Et stop hjemme hos en borger har ingen institution, så det står ikke i de to tabeller. En aflyst afhentning på en institution er hjem fra institution, og en aflyst afsætning er ud til institution. En institution skal have mindst {count, number} aflyste stop i perioden for at stå i tabellen. Tidspunkt og Varsel tæller de aflyste ture ved afhentningen, så hver tabel giver tilsammen de aflyste ture i feltet. En aflysning er for sent, når varslet er {minutes} minutter eller mindre, så de to første rækker i Varsel er de for sent aflyste ture."
+      body: "Institution og Retning tæller de aflyste stop på en institution. Et stop hjemme hos en borger har ingen institution, så det står ikke i de to tabeller. En aflyst afhentning på en institution er hjem fra institution, og en aflyst afsætning er ud til institution. En institution skal have mindst {count, number} aflyste stop i perioden for at stå i tabellen, og tabellen viser højst 10 institutioner. Andelen er af alle aflyste stop på en institution, også dem, der ikke står i tabellen. Tidspunkt og Varsel tæller de aflyste ture ved afhentningen, så hver tabel giver tilsammen de aflyste ture i feltet. En aflysning er for sent, når varslet er {minutes} minutter eller mindre, så de to første rækker i Varsel er de for sent aflyste ture."
   sub_agreements:
     title: Ture pr. delaftale
     subtitle: De bestilte ture i perioden fordelt på delaftaler. Flest ture først.
