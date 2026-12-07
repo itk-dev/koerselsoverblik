@@ -45,6 +45,7 @@ final class StopRowDtoTest extends TestCase
         self::assertSame(61_800, $row->cancellationNoticeSeconds);
         self::assertSame('Driver app', $row->cancellationChannel);
         self::assertSame('NoShow', $row->cancellationCategory);
+        self::assertSame(['D-7', 'Person'], [$row->driverId, $row->driverType]);
     }
 
     public function testEmptyValuesGiveNull(): void
@@ -60,6 +61,8 @@ final class StopRowDtoTest extends TestCase
         $values['cancelled_at'] = null;
         $values['cancellation_channel'] = null;
         $values['cancellation_category'] = null;
+        $values['driver_id'] = null;
+        $values['driver_type'] = null;
 
         $row = self::fromValues($values);
 
@@ -76,6 +79,8 @@ final class StopRowDtoTest extends TestCase
         self::assertNull($row->cancellationNoticeSeconds);
         self::assertNull($row->cancellationChannel);
         self::assertNull($row->cancellationCategory);
+        self::assertNull($row->driverId);
+        self::assertNull($row->driverType);
     }
 
     /**
@@ -341,6 +346,8 @@ final class StopRowDtoTest extends TestCase
             'cancelled_at' => new \DateTimeImmutable('2026-01-04 14:00'),
             'cancellation_channel' => 'Driver app',
             'cancellation_category' => 'NoShow',
+            'driver_id' => 'D-7',
+            'driver_type' => 'Person',
         ];
     }
 }

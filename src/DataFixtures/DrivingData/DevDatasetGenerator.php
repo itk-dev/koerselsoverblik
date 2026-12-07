@@ -19,7 +19,7 @@ use Random\Randomizer;
  * The same settings give the same rows. Each day has its own random engine, so that a day is the
  * same also when its week is made alone.
  *
- * @phpstan-type Crew array{vogn: string, chauffør: ?string, vogntype: string, chaufførtype: ?string, operatør: string}
+ * @phpstan-type Crew array{vogn: string, driver_id: ?string, vogntype: string, driver_type: ?string, operatør: string}
  */
 final readonly class DevDatasetGenerator
 {
@@ -331,6 +331,8 @@ final readonly class DevDatasetGenerator
                         'cancelled_at' => $cancelledAt,
                         'cancellation_channel' => $trip['cause'][0] ?? null,
                         'cancellation_category' => $trip['cause'][2] ?? null,
+                        'driver_id' => $crew['driver_id'],
+                        'driver_type' => $crew['driver_type'],
                     ],
                     kept: [
                         'passengers' => $planned,
@@ -339,7 +341,9 @@ final readonly class DevDatasetGenerator
                         // The extract has "no" on a row that is not cancelled.
                         'RettidigAflysningsvarsel' => null !== $notice && $notice > self::REPORT_NOTICE_MINUTES ? 'yes' : 'no',
                         'aflysningstype' => $trip['cause'][1] ?? null,
-                        ...$crew,
+                        'vogn' => $crew['vogn'],
+                        'vogntype' => $crew['vogntype'],
+                        'operatør' => $crew['operatør'],
                     ],
                 );
                 $minutes += 'pickup' === $type ? $random->getInt(4, 14) : $random->getInt(2, 8);
@@ -393,13 +397,13 @@ final readonly class DevDatasetGenerator
 
         return [
             'vogn' => $physical ? (string) (1000 + $routeIndex) : self::vehicleProfile($operator),
-            'chauffør' => match ($driverType) {
+            'driver_id' => match ($driverType) {
                 null => null,
                 'Profile' => self::DRIVER_PROFILE,
                 default => (string) ($substitute ? $random->getInt(500, 599) : 100 + $routeIndex),
             },
             'vogntype' => $physical ? 'Vehicle' : 'Profile',
-            'chaufførtype' => $driverType,
+            'driver_type' => $driverType,
             'operatør' => (string) $operator,
         ];
     }
@@ -419,9 +423,9 @@ final readonly class DevDatasetGenerator
 
         return [
             'vogn' => self::vehicleProfile($operator),
-            'chauffør' => null,
+            'driver_id' => null,
             'vogntype' => 'Profile',
-            'chaufførtype' => null,
+            'driver_type' => null,
             'operatør' => (string) $operator,
         ];
     }

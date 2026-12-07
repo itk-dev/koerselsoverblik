@@ -295,6 +295,8 @@ erDiagram
         string cancellation_channel "who cancelled, as in the extract"
         string cancellation_category "why, as in the extract"
         string person_id "from the extract (ADR 004)"
+        string driver_id "the driver of the route on the day, never shown (ADR 006)"
+        string driver_type "Person or Profile, as in the extract"
         int source_row_id FK "unique, the copy of the row (ADR 006)"
         int import_batch_id FK
     }
@@ -672,6 +674,8 @@ permitted, for example "7 of 80 runs".
 | `cancelled_at` | `aflysningstidspunkt` | Excel date and time | The date and the time of the cancellation. Empty when the stop is not cancelled. The import calculates the notice from it (see [Times](#times)). Optional. |
 | `cancellation_channel` | `afbestillingskanal` | text | Who gave the cancellation, for example `Driver app`. Empty when the stop is not cancelled. Optional. |
 | `cancellation_category` | `aflysningskategori` | text | Why the trip was cancelled. The list of categories is not fixed, and the institution portal often gives no category. Optional. |
+| `driver_id` | `chauffør` | text | The id of the driver of the route on the day, for the driver changes. It is personal data about the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never shown, or written to a log or to the output of a command. The mapping names it in `hidden_columns`, so the detail pages of a row show `(skjult)`. Optional. |
+| `driver_type` | `chaufførtype` | text | `Person`, or `Profile` for a driver profile that many routes share. Empty when the route has no driver. Optional. |
 
 **Why the planned time comes from `PlannedDeparture`:** the planning system has a planned arrival
 (`PlannedArrival`) and a planned departure (`PlannedDeparture`) for each stop. The current report
@@ -698,14 +702,10 @@ report first. The kept columns are:
   notice" in [open decisions](#open-decisions))
 - the type of a cancellation (`aflysningstype`). It is empty when the stop is not cancelled, and
   it follows from the channel
-- `chauffør`, the id of the driver of the route in the planning system. It is personal data about
-  the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never show it, or write it to
-  a log or to the output of a command. The mapping names it in `hidden_columns`, so the detail
-  pages of a row show `(skjult)` in place of the value
 - `prisprminut`, the price per minute, for the cost of empty running
 - `passengers`, the passengers after the stop before the cancellations are removed
 - `blokstart` and `blokslut`
-- `vogn`, `vogntype`, `chaufførtype` and `operatør`, for the number of vehicles. A vehicle
+- `vogn`, `vogntype` and `operatør`, for the number of vehicles. A vehicle
   profile (`vogntype` is `Profile`) is on many routes at the same time, so its `vogn` is not one
   vehicle (see "Number of vehicles" in [open decisions](#open-decisions))
 

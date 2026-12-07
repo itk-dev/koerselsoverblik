@@ -454,10 +454,10 @@ A mapping defines:
   names, addresses, labels or comments
   ([ADR 006](docs/adr/006-keep-a-copy-of-each-imported-row.md)). A kept column that is not in a
   file is not an error.
-- **Hidden columns (optional, `hidden_columns`):** the kept columns with personal data that the
-  copy must keep, for example the driver id. The detail pages of a stop row and a rejected row
+- **Hidden columns (optional, `hidden_columns`):** the kept columns and the field columns with
+  personal data, for example the driver id. The detail pages of a stop row and a rejected row
   show `(skjult)` in place of the value, as for the person id. A hidden column must be a kept
-  column, so that a misspelt name does not leave the real column visible.
+  column or a field column, so that a misspelt name does not leave the real column visible.
 - **Excluded columns (optional, `exclude_columns`):** the columns that the mapping leaves out on
   purpose, for example the personal data. The copy never keeps them, and the validate command
   does not show them as not read. An excluded column cannot also be a field column, a row id
@@ -504,6 +504,8 @@ required, because each stop row needs them:
 | `cancelled_at` | `datetime` | Optional |
 | `cancellation_channel` | `string` | Optional |
 | `cancellation_category` | `string` | Optional |
+| `driver_id` | `string` | Optional |
+| `driver_type` | `string` | Optional |
 
 A mapping with a `time` field must have a `service_date` with the type `date`.
 
@@ -522,7 +524,7 @@ sheet: 0
 header_row: 1
 row_id: [<ROW_ID_COLUMN>]   # optional
 keep_columns: [<COLUMN_NAME>, <COLUMN_NAME>]   # optional
-hidden_columns: [<COLUMN_NAME>]   # optional, kept columns only
+hidden_columns: [<COLUMN_NAME>]   # optional, kept columns and field columns
 exclude_columns: [<COLUMN_NAME>, <COLUMN_NAME>]   # optional
 fields:
   route:             { column: <COLUMN_NAME>, type: string, required: true }
@@ -541,6 +543,8 @@ fields:
   cancelled_at:      { column: <COLUMN_NAME>, type: datetime, format: excel }
   cancellation_channel:  { column: <COLUMN_NAME>, type: string }
   cancellation_category: { column: <COLUMN_NAME>, type: string }
+  driver_id:             { column: <COLUMN_NAME>, type: string }
+  driver_type:           { column: <COLUMN_NAME>, type: string }
 ```
 
 The parser reads the rows of an extract through the mapping. It rejects a row with a value that

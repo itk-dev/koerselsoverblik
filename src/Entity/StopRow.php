@@ -108,6 +108,20 @@ class StopRow
     private ?string $personId;
 
     /**
+     * The driver of the route on the day, from the planning system. It is personal data about the
+     * driver (ADR 006). Never show it, or write it to a log or to the output of a command.
+     */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $driverId;
+
+    /**
+     * The type of the driver, as in the extract: "Person", or "Profile" for a driver profile that
+     * many routes share.
+     */
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $driverType;
+
+    /**
      * The owning side gives a lazy object, so Doctrine does not read the copy with the row. The
      * detach of the row also detaches the copy.
      */
@@ -144,6 +158,8 @@ class StopRow
         $this->cancellationChannel = $row->cancellationChannel;
         $this->cancellationCategory = $row->cancellationCategory;
         $this->personId = $row->personId;
+        $this->driverId = $row->driverId;
+        $this->driverType = $row->driverType;
         $this->sourceRow = new SourceRow($row->sourceValues);
     }
 
@@ -250,6 +266,16 @@ class StopRow
     public function getPersonId(): ?string
     {
         return $this->personId;
+    }
+
+    public function getDriverId(): ?string
+    {
+        return $this->driverId;
+    }
+
+    public function getDriverType(): ?string
+    {
+        return $this->driverType;
     }
 
     public function getSourceRow(): SourceRow

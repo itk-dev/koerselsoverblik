@@ -245,7 +245,7 @@ final class DevDatasetGeneratorTest extends TestCase
         $driverTypes = [];
         foreach (self::generate(self::SCHOOL_WEEK) as $row) {
             $route = self::string($row, 'route');
-            [$vehicle, $driver, $operator] = [self::optionalKept($row, 'vogntype'), self::optionalKept($row, 'chaufførtype'), $row->kept['operatør']];
+            [$vehicle, $driver, $operator] = [self::optionalKept($row, 'vogntype'), self::optionalString($row, 'driver_type'), $row->kept['operatør']];
             // Each route has a vehicle, also a booked trip.
             self::assertContains($vehicle, ['Profile', 'Vehicle']);
             self::assertContains($driver, ['Person', 'Profile', null]);
@@ -255,7 +255,7 @@ final class DevDatasetGeneratorTest extends TestCase
                 self::assertNull($driver);
                 continue;
             }
-            $crew = [self::optionalKept($row, 'vogn'), self::optionalKept($row, 'chauffør'), $vehicle, $driver, $operator];
+            $crew = [self::optionalKept($row, 'vogn'), self::optionalString($row, 'driver_id'), $vehicle, $driver, $operator];
             $routeDays[$route.' '.self::date($row, 'service_date')->format('Y-m-d')][implode('/', array_map(strval(...), $crew))] = true;
             $supplier = DevDatasetGenerator::SUPPLIERS[SubAgreementReference::fromRouteName($route)] ?? null;
             if (null !== $supplier) {
@@ -354,12 +354,13 @@ final class DevDatasetGeneratorTest extends TestCase
         $persons = [];
         $profiles = [];
         foreach (self::generate(self::SCHOOL_WEEK) as $row) {
-            $driver = $row->kept['chauffør'];
-            self::assertSame(null === $row->kept['chaufførtype'], null === $driver);
-            if ('Profile' === $row->kept['chaufførtype']) {
-                $profiles[self::string($row, 'route')] = self::optionalKept($row, 'chauffør');
+            $driver = self::optionalString($row, 'driver_id');
+            $type = self::optionalString($row, 'driver_type');
+            self::assertSame(null === $type, null === $driver);
+            if ('Profile' === $type) {
+                $profiles[self::string($row, 'route')] = $driver;
             }
-            if ('Person' === $row->kept['chaufførtype']) {
+            if ('Person' === $type) {
                 self::assertIsString($driver);
                 $persons[self::string($row, 'route')][self::date($row, 'service_date')->format('Y-m-d')] = $driver;
             }
@@ -576,6 +577,16 @@ final class DevDatasetGeneratorTest extends TestCase
     private static function optionalKept(ExtractRow $row, string $column): ?string
     {
         $value = $row->kept[$column] ?? null;
+        if (null !== $value) {
+            self::assertIsString($value);
+        }
+
+        return $value;
+    }
+
+    private static function optionalString(ExtractRow $row, string $field): ?string
+    {
+        $value = $row->values[$field] ?? null;
         if (null !== $value) {
             self::assertIsString($value);
         }

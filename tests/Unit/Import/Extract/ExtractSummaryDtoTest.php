@@ -169,6 +169,8 @@ final class ExtractSummaryDtoTest extends TestCase
             'cancelled_at' => null,
             'cancellation_channel' => null,
             'cancellation_category' => null,
+            'driver_id' => null,
+            'driver_type' => null,
         ], warnings: $warnings);
     }
 }
