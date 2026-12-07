@@ -291,7 +291,11 @@ holds it, and `DriverChangeDayTotalsBuilder` counts it at import into `DriverCha
   texts write it as "6 af 10".
 - **Driver change:** a counted trip of a citizen with a fixed driver that another person drove.
 - **Period:** the rule uses calendar months. A period that is not a month counts its trips against
-  the fixed driver of the month of each date.
+  the fixed driver of the month of each date. A month that has not ended has fewer trips, so fewer
+  citizens are regular. Early in a month, the tile can show "–" or a share of few trips, and the
+  value of the month changes until the month ends. This also applies to the last point of the
+  sparkline and to the change against the month before (see "Partial month" in the
+  [open decisions](architecture.md#open-decisions)).
 - **Filters:** the fixed driver comes from the trips on all routes, also of an ignored
   sub-agreement. The [common filters](#common-filters) apply to the counted trips.
 - **Settings:** each row stores the two settings. After a change of a setting, the page shows the

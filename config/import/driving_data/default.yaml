@@ -32,8 +32,9 @@ keep_columns:
     # contract of the route. The driver and its type are fields (see "driver_id").
     - vogntype
     - operatør
-# The kept columns and the field columns with personal data, except the person id, which is always
-# hidden. The pages show "(skjult)" in place of the value.
+# The kept columns and the field columns with personal data. The pages show "(skjult)" in place of
+# the value. The pages always hide the person id and the driver id, so the driver id is here only
+# to be clear.
 hidden_columns: [chauffør]
 # The personal data of the extract (ADR 004 and ADR 006). The current report does not export these
 # columns. The list stops a mapping that keeps one of them, and the validate command does not show

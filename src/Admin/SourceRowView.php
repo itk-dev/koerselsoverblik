@@ -10,8 +10,8 @@ use App\Import\Mapping\MappingDto;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * The columns of the copy of a row, in the order of the copy. The values of the person id column and
- * of the hidden columns of the mapping, for example the driver id, never show. The mapping tells
+ * The columns of the copy of a row, in the order of the copy. The values of the person id column,
+ * the driver id column and the hidden columns of the mapping never show. The mapping tells
  * which columns these are, so with no mapping the view has no columns.
  *
  * @phpstan-import-type SourceValue from SourceCells
@@ -68,7 +68,9 @@ final readonly class SourceRowView
     private static function create(array $values, MappingDto $mapping, array $causes): self
     {
         $personId = $mapping->field(FieldName::PersonId)->column;
-        $hiddenColumns = [$personId, ...$mapping->hiddenColumns];
+        // The driver id is always hidden, as the person id, also when a mapping does not name its
+        // column in "hidden_columns" (ADR 006).
+        $hiddenColumns = [$personId, $mapping->field(FieldName::DriverId)->column, ...$mapping->hiddenColumns];
         $columns = [];
         foreach ($values as $column => $value) {
             $column = (string) $column;

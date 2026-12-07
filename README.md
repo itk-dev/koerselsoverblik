@@ -457,9 +457,10 @@ A mapping defines:
   ([ADR 006](docs/adr/006-keep-a-copy-of-each-imported-row.md)). A kept column that is not in a
   file is not an error.
 - **Hidden columns (optional, `hidden_columns`):** the kept columns and the field columns with
-  personal data, for example the driver id. The detail pages of a stop row and a rejected row
-  show `(skjult)` in place of the value, as for the person id. A hidden column must be a kept
-  column or a field column, so that a misspelt name does not leave the real column visible.
+  personal data. The detail pages of a stop row and a rejected row show `(skjult)` in place of the
+  value. The pages always hide the columns of `person_id` and `driver_id`, also when the list does
+  not name them. A hidden column must be a kept column or a field column, so that a misspelt name
+  does not leave the real column visible.
 - **Excluded columns (optional, `exclude_columns`):** the columns that the mapping leaves out on
   purpose, for example the personal data. The copy never keeps them, and the validate command
   does not show them as not read. An excluded column cannot also be a field column, a row id

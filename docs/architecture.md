@@ -687,7 +687,7 @@ permitted, for example "7 of 80 runs".
 | `cancelled_at` | `aflysningstidspunkt` | Excel date and time | The date and the time of the cancellation. Empty when the stop is not cancelled. The import calculates the notice from it (see [Times](#times)). Optional. |
 | `cancellation_channel` | `afbestillingskanal` | text | Who gave the cancellation, for example `Driver app`. Empty when the stop is not cancelled. Optional. |
 | `cancellation_category` | `aflysningskategori` | text | Why the trip was cancelled. The list of categories is not fixed, and the institution portal often gives no category. Optional. |
-| `driver_id` | `chauffør` | text | The id of the driver of the route on the day, for the driver changes. It is personal data about the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never shown, or written to a log or to the output of a command. The mapping names it in `hidden_columns`, so the detail pages of a row show `(skjult)`. Optional. |
+| `driver_id` | `chauffør` | text | The id of the driver of the route on the day, for the driver changes. It is personal data about the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never shown, or written to a log or to the output of a command. The detail pages of a row always show `(skjult)`, as for the person id, also when a mapping does not name the column in `hidden_columns`. Optional. |
 | `driver_type` | `chaufførtype` | text | `Person`, or `Profile` for a driver profile that many routes share. Empty when the route has no driver. Optional. |
 
 **Why the planned time comes from `PlannedDeparture`:** the planning system has a planned arrival

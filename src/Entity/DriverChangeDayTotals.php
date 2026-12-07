@@ -17,6 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
  * "Data model" in docs/architecture.md.
  */
 #[ORM\Entity(repositoryClass: DriverChangeDayTotalsRepository::class)]
+#[ORM\UniqueConstraint(columns: ['route_id', 'service_date'])]
 #[ORM\Index(columns: ['service_date'])]
 class DriverChangeDayTotals
 {

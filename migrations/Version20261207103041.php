@@ -17,7 +17,7 @@ final class Version20261207103041 extends AbstractMigration
     public function up(Schema $schema): void
     {
         // The new table is empty until app:driving-data:rebuild-totals runs. The deploy runs it.
-        $this->addSql('CREATE TABLE driver_change_day_totals (id INT AUTO_INCREMENT NOT NULL, service_date DATE NOT NULL, regular_trips INT NOT NULL, fixed_driver_trips INT NOT NULL, driver_changes INT NOT NULL, min_trips INT NOT NULL, min_percent INT NOT NULL, route_id INT NOT NULL, INDEX IDX_8C3B380164DD8396 (service_date), INDEX IDX_8C3B380134ECB4E6 (route_id), PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4');
+        $this->addSql('CREATE TABLE driver_change_day_totals (id INT AUTO_INCREMENT NOT NULL, service_date DATE NOT NULL, regular_trips INT NOT NULL, fixed_driver_trips INT NOT NULL, driver_changes INT NOT NULL, min_trips INT NOT NULL, min_percent INT NOT NULL, route_id INT NOT NULL, INDEX IDX_8C3B380164DD8396 (service_date), UNIQUE INDEX UNIQ_8C3B380134ECB4E664DD8396 (route_id, service_date), INDEX IDX_8C3B380134ECB4E6 (route_id), PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4');
         $this->addSql('ALTER TABLE driver_change_day_totals ADD CONSTRAINT FK_8C3B380134ECB4E6 FOREIGN KEY (route_id) REFERENCES route (id)');
     }
 
