@@ -1133,13 +1133,15 @@ and the charts. `PunctualityPageDto` gives the change of each measure from the c
 period. The page does not show the no-shows of the prototype. The no-shows have a temporary rule,
 which the activity page uses (see "No-shows").
 
-**Driver changes:** the tiles "Kørt af anden chauffør" and "Fast chauffør", and the column "Anden
-chauffør" of the supplier table, use a temporary rule (#216, see "Driver changes" in
+**Driver changes:** the tile "Kørt af anden chauffør" and the column "Anden chauffør" of the
+supplier table use a temporary rule (#216, see "Driver changes" in
 [open decisions](#open-decisions)). `DriverChangeCalculator` sums `DriverChangeDayTotals` for the
 selected period, the comparison period, the 12 months and each route, as the punctuality does.
 The controller calls it, not `PunctualityPageBuilder`, because the overview uses the page builder
-and does not show the driver changes. The tiles show shares, so that months with different
-volumes can be compared.
+and does not show the driver changes. The tile shows a share, so that months with different
+volumes can be compared. Its note also gives the share of the trips of the regular citizens with a
+fixed driver, because a low share makes the driver changes look better. The issue had a tile of its
+own for this share, but the share is near 100 % in most months, so the note is enough.
 
 The figures do not include the routes of an ignored sub-agreement (see "Data model"). The page
 does not name the ignored sub-agreements. A list of many references made the page difficult to

@@ -46,8 +46,10 @@ See the [rules for plans](README.md#rules).
   of the selected period, the changes against the comparison period, the shares of the 12 months,
   and the share of each supplier. The overview does not need it, so `PunctualityPageBuilder` does
   not change.
-- The tile row of the punctuality page gets four tiles. The supplier table gets the column
-  "Anden chauffør".
+- The tile row of the punctuality page gets the tile "Kørt af anden chauffør". The supplier table
+  gets the column "Anden chauffør".
+- Change from the issue: the issue has a second tile "Fast chauffør". The share is near 100 % in
+  most months, so the note of "Kørt af anden chauffør" gives it, with no change and no sparkline.
 - Settings: `APP_FIXED_DRIVER_MIN_TRIPS` (8) and `APP_FIXED_DRIVER_MIN_PERCENT` (60).
 
 ### Tests
@@ -55,7 +57,7 @@ See the [rules for plans](README.md#rules).
 - Unit: `FixedDriverCalculator` with the cases of the issue, the settings check, `ScenarioLoader`.
 - Integration: the builder with a scenario of one month, an import of one week in the month, the
   repository with the supplier filter and an ignored sub-agreement.
-- Functional: the tiles, the help texts and the supplier column on the punctuality page.
+- Functional: the tile, its note, the help text and the supplier column on the punctuality page.
 - Run `task test:fixtures`, because the generator changes.
 
 ## Open points

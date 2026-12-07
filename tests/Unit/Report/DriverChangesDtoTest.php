@@ -48,9 +48,6 @@ final class DriverChangesDtoTest extends TestCase
         self::assertSame(20.0, $dto->changes()->current);
         self::assertEqualsWithDelta(-10.0, $dto->changes()->change, 0.0001);
         self::assertSame([null, 20.0], $dto->changes()->history);
-        self::assertSame(50.0, $dto->fixedDriver()->current);
-        self::assertSame(-50.0, $dto->fixedDriver()->change);
-        self::assertSame([null, 50.0], $dto->fixedDriver()->history);
     }
 
     /**

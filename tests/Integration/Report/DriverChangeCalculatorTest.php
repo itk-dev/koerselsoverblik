@@ -71,7 +71,6 @@ final class DriverChangeCalculatorTest extends KernelTestCase
         self::assertEquals(new DriverChangeCountDto(35, 35, 0), $changes->comparison);
         self::assertSame(40.0, $changes->changes()->current);
         self::assertSame(40.0, $changes->changes()->change);
-        self::assertSame(0.0, $changes->fixedDriver()->change);
     }
 
     /**

@@ -8,8 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 - [#216](https://github.com/itk-dev/koerselsoverblik/issues/216)
-  Show the driver changes on the punctuality page. The page gets the tiles "Kørt af anden
-  chauffør" and "Fast chauffør", and the supplier table gets the column "Anden chauffør". A
+  Show the driver changes on the punctuality page. The page gets the tile "Kørt af anden
+  chauffør", whose note also gives the share of the trips of the regular citizens with a fixed
+  driver, and the supplier table gets the column "Anden chauffør". A
   temporary rule finds a fixed driver for each citizen, direction and calendar month: at least
   `APP_FIXED_DRIVER_MIN_TRIPS` (default `8`) trips, and one driver of at least
   `APP_FIXED_DRIVER_MIN_PERCENT` (default `60`, only 60, 70, 80 or 90) % of them. The help texts

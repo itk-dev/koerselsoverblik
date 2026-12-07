@@ -39,14 +39,6 @@ final readonly class DriverChangesDto
     }
 
     /**
-     * Gives the share of the trips of the regular citizens where the citizen has a fixed driver.
-     */
-    public function fixedDriver(): ShareTrendDto
-    {
-        return $this->trend(static fn (DriverChangeCountDto $count): ?float => $count->fixedDriverPercent());
-    }
-
-    /**
      * Gives the share of the driver changes of a supplier, or null if no citizen of the supplier
      * has a fixed driver.
      *

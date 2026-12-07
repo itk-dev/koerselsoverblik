@@ -41,7 +41,6 @@ tells only the rules that the figure does not share with the other figures.
   - [More than 30 minutes tile](#more-than-30-minutes-tile)
   - [Driver changes](#driver-changes)
   - [Driver changes tile](#driver-changes-tile)
-  - [Fixed driver tile](#fixed-driver-tile)
   - [Punctuality month by month](#punctuality-month-by-month)
   - [Drop-offs per run](#drop-offs-per-run)
   - [Drop-offs per citizen](#drop-offs-per-citizen)
@@ -276,7 +275,7 @@ overview does not show them.
 
 ### Driver changes
 
-The two driver tiles and the column "Anden chauffør" use one rule. The rule is temporary (see
+The driver changes tile and the column "Anden chauffør" use one rule. The rule is temporary (see
 "Driver changes" in the [open decisions](architecture.md#open-decisions)). `FixedDriverCalculator`
 holds it, and `DriverChangeDayTotalsBuilder` counts it at import into `DriverChangeDayTotals`.
 
@@ -300,29 +299,21 @@ holds it, and `DriverChangeDayTotalsBuilder` counts it at import into `DriverCha
 
 ### Driver changes tile
 
-- **Shows:** the tile "Kørt af anden chauffør", with "af {count} ture for borgere med fast chauffør"
-  in the note.
-- **Source:** `DriverChangesDto::changes()`, from `DriverChangeCalculator::calculate()`.
+- **Shows:** the tile "Kørt af anden chauffør". The note is "af {count} ture for borgere med fast
+  chauffør · {share} af de faste brugeres ture har fast chauffør".
+- **Source:** `DriverChangesDto::changes()`, from `DriverChangeCalculator::calculate()`. The share
+  in the note is `DriverChangeCountDto::fixedDriverPercent()` of the selected period.
 - **Counts:** the driver changes ÷ the trips of the citizens with a fixed driver × 100. The share is
   at most 100 minus the limit, because the fixed driver drives at least the limit. The help text
-  tells it.
+  tells it. The share in the note is the trips of the citizens with a fixed driver ÷ the trips of
+  the regular citizens × 100. A low share makes the driver changes look better, because fewer trips
+  count. Thus the note shows it, but with no change and no sparkline.
 - **Leaves out:** the trips of the citizens who are not regular or have no fixed driver, and the
   trips with a driver profile or with no driver.
-- **No value:** with no citizen with a fixed driver, the tile shows "–" and has no note.
+- **No value:** with no citizen with a fixed driver, the tile shows "–". The note then shows "0 %"
+  if the period has regular citizens. With no regular citizen, the tile has no note.
 - **Tone:** the value has no tone, because there is no target. The change is green when the share
   falls.
-
-### Fixed driver tile
-
-- **Shows:** the tile "Fast chauffør", with "af {count} ture for faste brugere" in the note.
-- **Source:** `DriverChangesDto::fixedDriver()`, from `DriverChangeCalculator::calculate()`.
-- **Counts:** the trips of the citizens with a fixed driver ÷ the trips of the regular citizens ×
-  100. A low share makes the driver changes tile look better, because fewer trips count there. The
-  two tiles are side by side for this reason.
-- **Leaves out:** the trips of the citizens who are not regular, and the trips with a driver profile
-  or with no driver.
-- **No value:** with no regular citizen, the tile shows "–" and has no note.
-- **Tone:** the value has no tone. The change is green when the share rises.
 
 ### Punctuality month by month
 
