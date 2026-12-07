@@ -1801,17 +1801,28 @@ coverage gate and mutation testing on the production code.
   (`RequestTimePref`), not the planned departure? In the reference extract, the booked time is in
   only 70 of 139 pickups. The current report does not export the booked time, so the report must
   add it first. The product owner in the transport office answers before go-live.
-- **Driver changes.** The prototype shows how many times another driver than the fixed driver
-  drove a route run. The extract has the driver id of each route (`chauffør`) and the driver type
-  (`chaufførtype`), and the copy of a row keeps them (#177, #181). A route has one driver on a
-  day. The type is `Person` for almost all routes. A few routes have a driver profile (`Profile`),
-  whose id is shared by many routes, or no driver. Only a driver with the type `Person` is a
-  driver for this figure. Else the change from a profile to a person looks like a driver change.
-  Open: which rule finds the fixed driver of a route? For example, the person who drives the
-  route on the most days of the period. How does a day with a driver profile or with no driver
-  count: as no change, or as a case of its own? The application never shows a driver id. The
-  product owner in the transport office answers before the punctuality page can show the driver
-  changes.
+- **Driver changes (temporary rule).** The prototype shows how many times another driver than
+  the fixed driver drove a route run. The extract has the driver id of each route (`chauffør`)
+  and the driver type (`chaufførtype`) (#177, #181). A route has one driver on a day. The type is
+  `Person` for almost all routes. A few routes have a driver profile (`Profile`), whose id is
+  shared by many routes, or no driver. The application never shows a driver id.
+  - The rule for now (#216) finds a fixed driver for each citizen and direction, not for each
+    route. Then a move of a citizen to another route with the same driver is not a change:
+    - A trip with a location at the pickup is "Hjem fra institution". The other trips are "Ud
+      til institution".
+    - A counted trip is not cancelled, and its route has a driver with the type `Person` on that
+      day. A driver profile or no driver is not counted, else the change from a profile to a
+      person looks like a driver change.
+    - A regular citizen has at least `APP_FIXED_DRIVER_MIN_TRIPS` (8) counted trips in one
+      direction in a calendar month.
+    - The fixed driver drives at least `APP_FIXED_DRIVER_MIN_PERCENT` (60) % of these trips.
+    - A driver change is a counted trip of a citizen with a fixed driver that another person
+      drove.
+  - Open: the product owner in the transport office must confirm the rule. Do all citizens get a
+    fixed driver, or only some, for example from their grant? Are 8 trips and 6 of 10 correct? Is
+    a fixed driver for each direction correct? The rule uses the person id across the days of a
+    month, as the citizens of a month do. The data protection adviser accepts this with
+    [ADR 004](adr/004-personal-data-in-driving-data.md).
 - **No-shows (temporary rule).** The prototype shows the trips where the car came but the
   citizen was not there. The copy of a row keeps the type of a cancellation (#177), and the
   import reads the category (#186). The category `NoShow` comes from the driver app, the office

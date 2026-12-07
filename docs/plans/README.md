@@ -63,7 +63,7 @@ feature that has an issue or an issue text.
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Show the driver changes | Blocked | – | The rule for the fixed driver of a route ("Driver changes" in [Open decisions](../architecture.md#open-decisions)) | – |
+| Show the driver changes | In progress | [#216](https://github.com/itk-dev/koerselsoverblik/issues/216) | – (temporary rule, see "Driver changes" in [Open decisions](../architecture.md#open-decisions)) | [driver-changes.md](driver-changes.md) |
 | Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
 
 ### Management page
