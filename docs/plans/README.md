@@ -172,4 +172,4 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Use one word for the run and one for the route in the user interface | [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | [#212](https://github.com/itk-dev/koerselsoverblik/pull/212) |
 | Explain each figure of the user interface | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | [#213](https://github.com/itk-dev/koerselsoverblik/pull/213) |
 | Show where and when the cancellations come | [#214](https://github.com/itk-dev/koerselsoverblik/issues/214) | [#215](https://github.com/itk-dev/koerselsoverblik/pull/215) |
-| Show the driver changes on the punctuality page | [#216](https://github.com/itk-dev/koerselsoverblik/issues/216) | – |
+| Show the driver changes on the punctuality page | [#216](https://github.com/itk-dev/koerselsoverblik/issues/216) | [#217](https://github.com/itk-dev/koerselsoverblik/pull/217) |
