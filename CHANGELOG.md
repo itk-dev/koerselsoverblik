@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#216](https://github.com/itk-dev/koerselsoverblik/issues/216)
+  Show the driver changes on the punctuality page. The page gets the tiles "Kørt af anden
+  chauffør" and "Fast chauffør", and the supplier table gets the column "Anden chauffør". A
+  temporary rule finds a fixed driver for each citizen, direction and calendar month: at least
+  `APP_FIXED_DRIVER_MIN_TRIPS` (default `8`) trips, and one driver of at least
+  `APP_FIXED_DRIVER_MIN_PERCENT` (default `60`, only 60, 70, 80 or 90) % of them. The help texts
+  write the limit as "6 af 10". The stop rows read the driver id (`chauffør`) and the driver type
+  (`chaufførtype`) as fields, and a hidden column can now also be a field column. The driver id
+  never shows. The new derived table `DriverChangeDayTotals` has the counts, and each import
+  builds the full months of its dates. Add the two variables, run the migrations, then
+  `app:driving-data:read-copies` for all stored dates, which fills the driver fields and builds
+  the driver changes.
 - [#214](https://github.com/itk-dev/koerselsoverblik/issues/214)
   Show where and when the cancellations come. The activity page gets the panel "Hvor og hvornår
   kommer aflysningerne?" with four tables: the 10 institutions with the most cancelled stops, the

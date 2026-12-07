@@ -13,6 +13,7 @@ use App\Entity\SourceRow;
 use App\Entity\StopRow;
 use App\Import\CancellationBreakdownDayTotalsBuilder;
 use App\Import\CancellationDayTotalsBuilder;
+use App\Import\DriverChangeDayTotalsBuilder;
 use App\Import\DrivingDataImporter;
 use App\Import\Extract\RejectionReason;
 use App\Import\Extract\StopRowParser;
@@ -375,7 +376,7 @@ final class StoredCopyReaderTest extends KernelTestCase
     {
         $container = self::getContainer();
         $services = [];
-        foreach ([StopRowParser::class, StopRowReplacer::class, RouteBuilder::class, RouteDayTotalsBuilder::class, LocationDayTotalsBuilder::class, CancellationDayTotalsBuilder::class, CancellationBreakdownDayTotalsBuilder::class, MonthCitizensBuilder::class, ClockInterface::class] as $class) {
+        foreach ([StopRowParser::class, StopRowReplacer::class, RouteBuilder::class, RouteDayTotalsBuilder::class, LocationDayTotalsBuilder::class, CancellationDayTotalsBuilder::class, CancellationBreakdownDayTotalsBuilder::class, MonthCitizensBuilder::class, DriverChangeDayTotalsBuilder::class, ClockInterface::class] as $class) {
             $service = $container->get($class);
             self::assertInstanceOf($class, $service);
             $services[] = $service;

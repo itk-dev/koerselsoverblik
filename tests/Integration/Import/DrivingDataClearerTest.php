@@ -11,6 +11,7 @@ use App\Entity\RouteRun;
 use App\Entity\SourceRow;
 use App\Entity\StopRow;
 use App\Import\ClearedRowsDto;
+use App\Import\DriverChangeDayTotalsBuilder;
 use App\Import\DrivingDataClearer;
 use App\Import\DrivingDataImporter;
 use App\Import\ImportRangeDto;
@@ -89,6 +90,23 @@ final class DrivingDataClearerTest extends KernelTestCase
         self::assertSame(14, $this->countRows('source_row'));
         self::assertSame(2, $this->countRows('import_batch'));
         self::assertSame(['2026-01-01'], $this->entityManager->getConnection()->fetchFirstColumn('SELECT first_date FROM month_citizens WHERE supplier_id IS NULL'));
+    }
+
+    /**
+     * The clear builds the driver changes of the month again. With 8 days, the citizens of the
+     * base scenario are regular. Without one of the days, they have 7 trips, so no date of the
+     * month counts.
+     */
+    public function testClearBuildsTheDriverChangesOfTheMonthAgain(): void
+    {
+        foreach (range(5, 12) as $day) {
+            $this->importBaseOn(\sprintf('2026-01-%02d', $day));
+        }
+        self::assertSame(16, $this->countRows('driver_change_day_totals'));
+
+        $this->clearer()->clear(self::range('2026-01-12'), 'admin@example.com');
+
+        self::assertSame(0, $this->countRows('driver_change_day_totals'));
     }
 
     /**
@@ -198,6 +216,8 @@ final class DrivingDataClearerTest extends KernelTestCase
         self::assertInstanceOf(CancellationBreakdownDayTotalsRepository::class, $breakdownTotals);
         $monthCitizens = self::getContainer()->get(MonthCitizensBuilder::class);
         self::assertInstanceOf(MonthCitizensBuilder::class, $monthCitizens);
+        $driverChanges = self::getContainer()->get(DriverChangeDayTotalsBuilder::class);
+        self::assertInstanceOf(DriverChangeDayTotalsBuilder::class, $driverChanges);
 
         return new DrivingDataClearer(
             new StopRowRangeDeleter($stopRows, $rejectedRows, $sourceRows),
@@ -209,6 +229,7 @@ final class DrivingDataClearerTest extends KernelTestCase
             $cancellationTotals,
             $breakdownTotals,
             $monthCitizens,
+            $driverChanges,
             $this->entityManager,
             new Logger('driving_data_audit', [$this->log]),
         );

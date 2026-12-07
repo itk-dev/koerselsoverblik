@@ -16,6 +16,7 @@ use App\Entity\RouteDayTotals;
 use App\Entity\SubAgreement;
 use App\Import\CancellationBreakdownDayTotalsBuilder;
 use App\Import\CancellationDayTotalsBuilder;
+use App\Import\DriverChangeDayTotalsBuilder;
 use App\Import\DrivingDataImporter;
 use App\Import\ImportRangeDto;
 use App\Import\LocationDayTotalsBuilder;
@@ -33,6 +34,7 @@ use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RouteDayTotalsRepository;
 use App\Repository\StopRowRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -73,7 +75,7 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         // P-006 has a cancelled pickup and a cancelled drop-off, both at "Skole B", so there are two
         // totals of a cancellation place.
-        self::assertStringContainsString('Built 3 totals of a route and a day, 3 totals of a location and a day, 1 totals of a cancellation cause and a day, 2 totals of a cancellation place and a day, and the citizens of each month.', self::display($tester));
+        self::assertStringContainsString('Built 3 totals of a route and a day, 3 totals of a location and a day, 1 totals of a cancellation cause and a day, 2 totals of a cancellation place and a day, 0 totals of the driver changes of a route and a day, and the citizens of each month.', self::display($tester));
         $entityManager->clear();
         $causes = $entityManager->getRepository(CancellationDayTotals::class)->findAll();
         self::assertCount(1, $causes);
@@ -103,7 +105,7 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
 
         $tester = $this->execute();
 
-        self::assertStringContainsString('Built 2 totals of a route and a day, 0 totals of a location and a day, 0 totals of a cancellation cause and a day, 0 totals of a cancellation place and a day, and the citizens of each month.', self::display($tester));
+        self::assertStringContainsString('Built 2 totals of a route and a day, 0 totals of a location and a day, 0 totals of a cancellation cause and a day, 0 totals of a cancellation place and a day, 0 totals of the driver changes of a route and a day, and the citizens of each month.', self::display($tester));
         $entityManager->clear();
         $rows = $entityManager->getRepository(RouteDayTotals::class)->findBy([], ['serviceDate' => 'ASC']);
         self::assertSame(['2026-01-05', '2026-01-20'], array_map(static fn (RouteDayTotals $row): string => $row->getServiceDate()->format('Y-m-d'), $rows));
@@ -164,6 +166,38 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
     public function testNegativeNoticeLimitStopsTheBuild(): void
     {
         $this->importBase();
+
+        [$status, $display] = $this->runWith(-1, 8, 60);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not -1.', $display);
+        self::assertSame(3, $this->entityManager()->getRepository(RouteDayTotals::class)->count());
+    }
+
+    /**
+     * A setting of the fixed driver that is not valid stops the command before it deletes the
+     * totals.
+     */
+    #[TestWith([0, 60, 'APP_FIXED_DRIVER_MIN_TRIPS must be 1 or more, not 0. Nothing is changed.'])]
+    #[TestWith([8, 65, 'APP_FIXED_DRIVER_MIN_PERCENT must be 60, 70, 80 or 90, not 65. Nothing is changed.'])]
+    public function testFixedDriverSettingThatIsNotValidStopsTheBuild(int $minTrips, int $minPercent, string $message): void
+    {
+        $this->importBase();
+
+        [$status, $display] = $this->runWith(60, $minTrips, $minPercent);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString($message, $display);
+        self::assertSame(3, $this->entityManager()->getRepository(RouteDayTotals::class)->count());
+    }
+
+    /**
+     * Runs the command with other settings than the configuration.
+     *
+     * @return array{int, string} the status and the output with single spaces
+     */
+    private function runWith(int $noticeMinutes, int $minTrips, int $minPercent): array
+    {
         $command = new DrivingDataRebuildTotalsCommand(
             self::service(StopRowRepository::class),
             self::service(RouteDayTotalsRepository::class),
@@ -175,17 +209,18 @@ final class DrivingDataRebuildTotalsCommandTest extends KernelTestCase
             self::service(CancellationBreakdownDayTotalsRepository::class),
             self::service(CancellationBreakdownDayTotalsBuilder::class),
             self::service(MonthCitizensBuilder::class),
+            self::service(DriverChangeDayTotalsBuilder::class),
             $this->entityManager(),
             7,
-            -1,
+            $noticeMinutes,
+            $minTrips,
+            $minPercent,
         );
         $output = new BufferedOutput();
 
         $status = $command(new SymfonyStyle(new ArrayInput([]), $output));
 
-        self::assertSame(Command::FAILURE, $status);
-        self::assertStringContainsString('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not -1.', (string) preg_replace('/\s+/', ' ', $output->fetch()));
-        self::assertSame(3, $this->entityManager()->getRepository(RouteDayTotals::class)->count());
+        return [$status, (string) preg_replace('/\s+/', ' ', $output->fetch())];
     }
 
     /**

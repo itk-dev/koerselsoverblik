@@ -19,6 +19,7 @@ use App\Entity\User;
 use App\Import\AllRowsRejectedException;
 use App\Import\CancellationBreakdownDayTotalsBuilder;
 use App\Import\CancellationDayTotalsBuilder;
+use App\Import\DriverChangeDayTotalsBuilder;
 use App\Import\DrivingDataImporter;
 use App\Import\Extract\MissingColumnsException;
 use App\Import\Extract\StopRowParser;
@@ -443,6 +444,8 @@ final class DrivingDataImporterTest extends KernelTestCase
         self::assertInstanceOf(CancellationBreakdownDayTotalsBuilder::class, $breakdownBuilder);
         $monthCitizens = self::getContainer()->get(MonthCitizensBuilder::class);
         self::assertInstanceOf(MonthCitizensBuilder::class, $monthCitizens);
+        $driverChanges = self::getContainer()->get(DriverChangeDayTotalsBuilder::class);
+        self::assertInstanceOf(DriverChangeDayTotalsBuilder::class, $driverChanges);
 
         // The container removes a private service that no other service uses yet.
         return new DrivingDataImporter(
@@ -454,6 +457,7 @@ final class DrivingDataImporterTest extends KernelTestCase
             $cancellationTotalsBuilder,
             $breakdownBuilder,
             $monthCitizens,
+            $driverChanges,
             $stopRows,
             $this->entityManager,
             new MockClock('2026-01-07 10:15:00'),

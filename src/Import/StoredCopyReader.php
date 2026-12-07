@@ -50,6 +50,7 @@ final readonly class StoredCopyReader
         private CancellationDayTotalsBuilder $cancellationTotalsBuilder,
         private CancellationBreakdownDayTotalsBuilder $cancellationBreakdownBuilder,
         private MonthCitizensBuilder $monthCitizens,
+        private DriverChangeDayTotalsBuilder $driverChanges,
         private ClockInterface $clock,
         private StopRowRepository $stopRows,
         private RejectedStopRowRepository $rejectedRows,
@@ -171,7 +172,11 @@ final readonly class StoredCopyReader
                 $this->locationTotalsBuilder->rebuild($day);
                 $this->cancellationTotalsBuilder->rebuild($day);
                 $this->cancellationBreakdownBuilder->rebuild($day);
-                $this->monthCitizens->rebuild(DateRangeDto::create($day->firstDate, $day->lastDate));
+                $month = DateRangeDto::create($day->firstDate, $day->lastDate);
+                $this->monthCitizens->rebuild($month);
+                // The fixed driver comes from the whole month, so the builder builds the month of
+                // the date. Then each date stays one transaction.
+                $this->driverChanges->rebuild($month);
 
                 return $batch;
             });

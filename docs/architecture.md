@@ -161,7 +161,7 @@ flowchart TB
         parser["StopRowParser"]
         replacer["StopRowReplacer<br/>StopRowRangeDeleter"]
         builder["RouteBuilder"]
-        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder<br/>CancellationBreakdownDayTotalsBuilder"]
+        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder<br/>CancellationBreakdownDayTotalsBuilder<br/>DriverChangeDayTotalsBuilder"]
         clearer["DrivingDataClearer"]
     end
 
@@ -388,6 +388,7 @@ meaning: "rute" is always the route, and "vognløb" is always the route run.
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category, and of them the trips cancelled in time and too late, with the notice limit of the build. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `CancellationBreakdownDayTotals` | Derived: the cancelled stops of one route, date, location, stop type, time band and notice band, with the notice limit of the build. A stop at a home has no location (`NULL`). It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `DriverChangeDayTotals` | Derived: the trips of the regular citizens on one route and date, of them the trips of the citizens with a fixed driver, and of these the driver changes, with the two settings of the rule of the build. The rule uses the whole calendar month. It has all routes, also the routes of an ignored sub-agreement. It has no person ids and no driver ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
 
@@ -415,9 +416,8 @@ thousands.
 
 **Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals`, `LocationDayTotals`,
 `CancellationDayTotals` and `CancellationBreakdownDayTotals` are rebuilt from `StopRow` for the
-dates an import touched, and
-`MonthCitizens` for the full months of those dates. The derived tables hold no information that
-can't be recalculated.
+dates an import touched, and `MonthCitizens` and `DriverChangeDayTotals` for the full months of
+those dates. The derived tables hold no information that can't be recalculated.
 
 - A change of the supplier or the ignored flag of a sub-agreement needs no rebuild of
   `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`, because the queries apply
@@ -427,8 +427,20 @@ can't be recalculated.
   `RouteDayTotals` and `CancellationDayTotals`, and the notice bands of
   `CancellationBreakdownDayTotals`, depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores
   the settings of its build. A sum fails with `OtherSettingException` if a row has another value of
-  a setting. Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the five
+  a setting. Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the six
   derived tables of the figures again in one transaction.
+- The driver changes of `DriverChangeDayTotals` depend on `APP_FIXED_DRIVER_MIN_TRIPS` and
+  `APP_FIXED_DRIVER_MIN_PERCENT`. Each row stores both, and a sum fails in the same way if a row
+  has another value. The minimum must be 1 or more, and the percent must be 60, 70, 80 or 90.
+  `FixedDriverCalculator` stops an import, a clear or a read of the copies with another value.
+  `app:driving-data:rebuild-totals` stops before it changes data.
+- `DriverChangeDayTotalsBuilder` finds the fixed driver of a citizen from all trips of a calendar
+  month (see "Driver changes" in [open decisions](#open-decisions)). Thus an import, a clear and
+  a read of the copies build the full months of their dates again. A read of the copies builds the
+  month for each date, so that each date stays one transaction. The builder reads the counted
+  trips of one month at a time with `StopRowRepository::findTripsForDriverChanges()`, and counts
+  them in PHP. The trips have the person id and the driver id, but the rows of the table have
+  neither.
 - The totals that were built before the stop rows had a notice have the limit
   `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
   so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
@@ -519,6 +531,7 @@ sequenceDiagram
     C->>DB: replace CancellationDayTotals rows in the range
     C->>DB: replace CancellationBreakdownDayTotals rows in the range
     C->>DB: replace MonthCitizens rows of the months of the range
+    C->>DB: replace DriverChangeDayTotals rows of the months of the range
     C->>DB: update ImportBatch counts, commit
     C->>C: delete the file
     C-->>Admin: result page
@@ -854,6 +867,9 @@ would only delete data. The batch has no user. The command does not delete the f
      range: from the first day of the month of the first date to the last day of the month of the
      last date. It counts each month with `StopRowRepository::countCitizensByMonth()`, for all
      suppliers and for each supplier.
+   - `DriverChangeDayTotalsBuilder` then replaces the `DriverChangeDayTotals` rows of the full
+     months of the range, one per route and date with a trip of a regular citizen.
+     `FixedDriverCalculator` holds the rule. It also counts all routes.
 7. **Clean up.** The uploaded file is deleted, and the `ImportBatch` is updated with the counts,
    the rejection reasons and the warnings (`ImportBatch::complete()`). They never have a field
    value.
@@ -946,6 +962,8 @@ wrong upload.
    - It deletes the `RouteRun`, `RouteDayTotals`, `LocationDayTotals`, `CancellationDayTotals` and
      `CancellationBreakdownDayTotals` rows of the date.
    - `MonthCitizensBuilder` builds the `MonthCitizens` rows of the month again.
+   - `DriverChangeDayTotalsBuilder` builds the `DriverChangeDayTotals` rows of the month again,
+     because the other dates of the month can lose or get a fixed driver.
 4. After the commit, the clearer writes who cleared which range, and the deleted counts, to the
    `driving_data_audit` log channel. The channel has its own file, so the error threshold of the
    other handlers does not discard it. The log has no field values.
@@ -1112,10 +1130,16 @@ The page is `/punctuality` (`PunctualityController`, `ROLE_VIEW_OVERVIEW`). The 
 the period and the comparison (see "Periods" above). `PunctualityPageBuilder` calculates the
 selected period, the comparison period and the 12 months up to the period, for the sparklines
 and the charts. `PunctualityPageDto` gives the change of each measure from the comparison
-period. The page does not show the driver changes and the no-shows of the prototype. The copy of
-a row keeps their columns. The rule for the driver changes is open (see "Driver changes" in
-[open decisions](#open-decisions)). The no-shows have a temporary rule, which the activity page
-uses (see "No-shows").
+period. The page does not show the no-shows of the prototype. The no-shows have a temporary rule,
+which the activity page uses (see "No-shows").
+
+**Driver changes:** the tiles "Kørt af anden chauffør" and "Fast chauffør", and the column "Anden
+chauffør" of the supplier table, use a temporary rule (#216, see "Driver changes" in
+[open decisions](#open-decisions)). `DriverChangeCalculator` sums `DriverChangeDayTotals` for the
+selected period, the comparison period, the 12 months and each route, as the punctuality does.
+The controller calls it, not `PunctualityPageBuilder`, because the overview uses the page builder
+and does not show the driver changes. The tiles show shares, so that months with different
+volumes can be compared.
 
 The figures do not include the routes of an ignored sub-agreement (see "Data model"). The page
 does not name the ignored sub-agreements. A list of many references made the page difficult to

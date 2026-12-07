@@ -1,6 +1,7 @@
 {#
     Shown by App\EventListener\OtherSettingListener when the totals were built with another value
-    of a setting: the tolerance of the punctuality, or the notice limit of a cancellation.
+    of a setting: the tolerance of the punctuality, the notice limit of a cancellation, or the rule
+    of the fixed driver.
 
     It does not use the layout: an error page must not depend on more than it needs.
 #}
@@ -20,6 +21,8 @@
         <p>Tallene kan <strong>ikke vises</strong> lige nu.</p>
         {% if read_copies %}
             <p>Varslet af aflysningerne er ikke beregnet for nogle datoer, så de gemte kopier af rækkerne skal læses igen.</p>
+        {% elseif fixed_driver %}
+            <p>Reglen for en fast chauffør er ændret, men nogle tal er beregnet med en anden regel.</p>
         {% elseif notice %}
             <p>Grænsen for en rettidig aflysning er ændret til {{ minutes }} minutter, men nogle tal er beregnet med en anden grænse.</p>
         {% else %}
