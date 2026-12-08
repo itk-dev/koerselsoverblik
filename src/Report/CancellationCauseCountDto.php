@@ -19,8 +19,8 @@ final readonly class CancellationCauseCountDto
         public ?string $channel,
         public ?string $category,
         public int $cancelledTrips,
-        public int $cancelledInTimeTrips = 0,
-        public int $cancelledLateTrips = 0,
+        public int $cancelledInTimeTrips,
+        public int $cancelledLateTrips,
     ) {
     }
 }
