@@ -91,10 +91,11 @@ final readonly class StopRowParser
         $rowKeys = [];
         foreach ($copies as $rowNumber => $copy) {
             $cells = SourceCells::cells($copy);
-            // The header has the columns of the copy, and then the other columns of the mapping.
-            $names = array_values(array_unique([...array_map(strval(...), array_keys($cells)), ...self::mappingColumns($mapping)]));
+            // The header has the columns of the copy, and then the other columns of the mapping. The
+            // union keeps each name one time. PHP gives an int key for a numeric name.
+            $names = array_keys($cells + array_fill_keys(self::mappingColumns($mapping), null));
             $indexes = array_flip($names);
-            $row = new Row(array_map(static fn (string $name): Cell => $cells[$name] ?? new EmptyCell(null), $names));
+            $row = new Row(array_map(static fn (int|string $name): Cell => $cells[$name] ?? new EmptyCell(null), $names));
             [$fieldColumns, $rowIdColumns] = self::fieldAndRowIdColumns($indexes, $mapping);
 
             yield self::firstRowKey($this->stopRow($rowNumber, $row, $mapping, $fieldColumns, $rowIdColumns, $indexes, $range), $rowKeys);
@@ -237,13 +238,13 @@ final readonly class StopRowParser
 
     /**
      * Gives the columns that the copy of a row from a file has: the field columns, the row id
-     * columns and the kept columns.
+     * columns and the kept columns. The callers use only the values, so the keys have no meaning.
      *
-     * @return list<string>
+     * @return array<array-key, string>
      */
     private static function mappingColumns(MappingDto $mapping): array
     {
-        return array_values([...self::fieldColumnNames($mapping), ...$mapping->rowId, ...$mapping->keepColumns]);
+        return [...self::fieldColumnNames($mapping), ...$mapping->rowId, ...$mapping->keepColumns];
     }
 
     /**
