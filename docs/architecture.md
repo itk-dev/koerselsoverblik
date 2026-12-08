@@ -161,7 +161,7 @@ flowchart TB
         parser["StopRowParser"]
         replacer["StopRowReplacer<br/>StopRowRangeDeleter"]
         builder["RouteBuilder"]
-        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder<br/>CancellationBreakdownDayTotalsBuilder"]
+        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder<br/>CancellationBreakdownDayTotalsBuilder<br/>DriverChangeDayTotalsBuilder"]
         clearer["DrivingDataClearer"]
     end
 
@@ -295,6 +295,8 @@ erDiagram
         string cancellation_channel "who cancelled, as in the extract"
         string cancellation_category "why, as in the extract"
         string person_id "from the extract (ADR 004)"
+        string driver_id "the driver of the route on the day, never shown (ADR 006)"
+        string driver_type "Person or Profile, as in the extract"
         int source_row_id FK "unique, the copy of the row (ADR 006)"
         int import_batch_id FK
     }
@@ -386,6 +388,7 @@ meaning: "rute" is always the route, and "vognløb" is always the route run.
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category, and of them the trips cancelled in time and too late, with the notice limit of the build. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
 | `CancellationBreakdownDayTotals` | Derived: the cancelled stops of one route, date, location, stop type, time band and notice band, with the notice limit of the build. A stop at a home has no location (`NULL`). It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `DriverChangeDayTotals` | Derived: the trips of the regular citizens on one route and date, of them the trips of the citizens with a fixed driver, and of these the driver changes, with the two settings of the rule of the build. The rule uses the whole calendar month. It has all routes, also the routes of an ignored sub-agreement. It has no person ids and no driver ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
 
@@ -413,9 +416,8 @@ thousands.
 
 **Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals`, `LocationDayTotals`,
 `CancellationDayTotals` and `CancellationBreakdownDayTotals` are rebuilt from `StopRow` for the
-dates an import touched, and
-`MonthCitizens` for the full months of those dates. The derived tables hold no information that
-can't be recalculated.
+dates an import touched, and `MonthCitizens` and `DriverChangeDayTotals` for the full months of
+those dates. The derived tables hold no information that can't be recalculated.
 
 - A change of the supplier or the ignored flag of a sub-agreement needs no rebuild of
   `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`, because the queries apply
@@ -425,8 +427,20 @@ can't be recalculated.
   `RouteDayTotals` and `CancellationDayTotals`, and the notice bands of
   `CancellationBreakdownDayTotals`, depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores
   the settings of its build. A sum fails with `OtherSettingException` if a row has another value of
-  a setting. Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the five
+  a setting. Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the six
   derived tables of the figures again in one transaction.
+- The driver changes of `DriverChangeDayTotals` depend on `APP_FIXED_DRIVER_MIN_TRIPS` and
+  `APP_FIXED_DRIVER_MIN_PERCENT`. Each row stores both, and a sum fails in the same way if a row
+  has another value. The minimum must be 1 or more, and the percent must be 60, 70, 80 or 90.
+  `FixedDriverCalculator` stops an import, a clear or a read of the copies with another value.
+  `app:driving-data:rebuild-totals` stops before it changes data.
+- `DriverChangeDayTotalsBuilder` finds the fixed driver of a citizen from all trips of a calendar
+  month (see "Driver changes" in [open decisions](#open-decisions)). Thus an import, a clear and
+  a read of the copies build the full months of their dates again. A read of the copies builds the
+  month for each date, so that each date stays one transaction. The builder reads the counted
+  trips of one month at a time with `StopRowRepository::findTripsForDriverChanges()`, and counts
+  them in PHP. The trips have the person id and the driver id, but the rows of the table have
+  neither.
 - The totals that were built before the stop rows had a notice have the limit
   `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
   so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
@@ -517,6 +531,7 @@ sequenceDiagram
     C->>DB: replace CancellationDayTotals rows in the range
     C->>DB: replace CancellationBreakdownDayTotals rows in the range
     C->>DB: replace MonthCitizens rows of the months of the range
+    C->>DB: replace DriverChangeDayTotals rows of the months of the range
     C->>DB: update ImportBatch counts, commit
     C->>C: delete the file
     C-->>Admin: result page
@@ -672,6 +687,8 @@ permitted, for example "7 of 80 runs".
 | `cancelled_at` | `aflysningstidspunkt` | Excel date and time | The date and the time of the cancellation. Empty when the stop is not cancelled. The import calculates the notice from it (see [Times](#times)). Optional. |
 | `cancellation_channel` | `afbestillingskanal` | text | Who gave the cancellation, for example `Driver app`. Empty when the stop is not cancelled. Optional. |
 | `cancellation_category` | `aflysningskategori` | text | Why the trip was cancelled. The list of categories is not fixed, and the institution portal often gives no category. Optional. |
+| `driver_id` | `chauffør` | text | The id of the driver of the route on the day, for the driver changes. It is personal data about the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never shown, or written to a log or to the output of a command. The detail pages of a row always show `(skjult)`, as for the person id, also when a mapping does not name the column in `hidden_columns`. Optional. |
+| `driver_type` | `chaufførtype` | text | `Person`, or `Profile` for a driver profile that many routes share. Empty when the route has no driver. Optional. |
 
 **Why the planned time comes from `PlannedDeparture`:** the planning system has a planned arrival
 (`PlannedArrival`) and a planned departure (`PlannedDeparture`) for each stop. The current report
@@ -698,14 +715,10 @@ report first. The kept columns are:
   notice" in [open decisions](#open-decisions))
 - the type of a cancellation (`aflysningstype`). It is empty when the stop is not cancelled, and
   it follows from the channel
-- `chauffør`, the id of the driver of the route in the planning system. It is personal data about
-  the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never show it, or write it to
-  a log or to the output of a command. The mapping names it in `hidden_columns`, so the detail
-  pages of a row show `(skjult)` in place of the value
 - `prisprminut`, the price per minute, for the cost of empty running
 - `passengers`, the passengers after the stop before the cancellations are removed
 - `blokstart` and `blokslut`
-- `vogn`, `vogntype`, `chaufførtype` and `operatør`, for the number of vehicles. A vehicle
+- `vogn`, `vogntype` and `operatør`, for the number of vehicles. A vehicle
   profile (`vogntype` is `Profile`) is on many routes at the same time, so its `vogn` is not one
   vehicle (see "Number of vehicles" in [open decisions](#open-decisions))
 
@@ -854,6 +867,9 @@ would only delete data. The batch has no user. The command does not delete the f
      range: from the first day of the month of the first date to the last day of the month of the
      last date. It counts each month with `StopRowRepository::countCitizensByMonth()`, for all
      suppliers and for each supplier.
+   - `DriverChangeDayTotalsBuilder` then replaces the `DriverChangeDayTotals` rows of the full
+     months of the range, one per route and date with a trip of a regular citizen.
+     `FixedDriverCalculator` holds the rule. It also counts all routes.
 7. **Clean up.** The uploaded file is deleted, and the `ImportBatch` is updated with the counts,
    the rejection reasons and the warnings (`ImportBatch::complete()`). They never have a field
    value.
@@ -946,6 +962,8 @@ wrong upload.
    - It deletes the `RouteRun`, `RouteDayTotals`, `LocationDayTotals`, `CancellationDayTotals` and
      `CancellationBreakdownDayTotals` rows of the date.
    - `MonthCitizensBuilder` builds the `MonthCitizens` rows of the month again.
+   - `DriverChangeDayTotalsBuilder` builds the `DriverChangeDayTotals` rows of the month again,
+     because the other dates of the month can lose or get a fixed driver.
 4. After the commit, the clearer writes who cleared which range, and the deleted counts, to the
    `driving_data_audit` log channel. The channel has its own file, so the error threshold of the
    other handlers does not discard it. The log has no field values.
@@ -1112,10 +1130,18 @@ The page is `/punctuality` (`PunctualityController`, `ROLE_VIEW_OVERVIEW`). The 
 the period and the comparison (see "Periods" above). `PunctualityPageBuilder` calculates the
 selected period, the comparison period and the 12 months up to the period, for the sparklines
 and the charts. `PunctualityPageDto` gives the change of each measure from the comparison
-period. The page does not show the driver changes and the no-shows of the prototype. The copy of
-a row keeps their columns. The rule for the driver changes is open (see "Driver changes" in
-[open decisions](#open-decisions)). The no-shows have a temporary rule, which the activity page
-uses (see "No-shows").
+period. The page does not show the no-shows of the prototype. The no-shows have a temporary rule,
+which the activity page uses (see "No-shows").
+
+**Driver changes:** the tile "Kørt af anden chauffør" and the column "Anden chauffør" of the
+supplier table use a temporary rule (#216, see "Driver changes" in
+[open decisions](#open-decisions)). `DriverChangeCalculator` sums `DriverChangeDayTotals` for the
+selected period, the comparison period, the 12 months and each route, as the punctuality does.
+The controller calls it, not `PunctualityPageBuilder`, because the overview uses the page builder
+and does not show the driver changes. The tile shows a share, so that months with different
+volumes can be compared. Its note also gives the share of the trips of the regular citizens with a
+fixed driver, because a low share makes the driver changes look better. The issue had a tile of its
+own for this share, but the share is near 100 % in most months, so the note is enough.
 
 The figures do not include the routes of an ignored sub-agreement (see "Data model"). The page
 does not name the ignored sub-agreements. A list of many references made the page difficult to
@@ -1801,17 +1827,28 @@ coverage gate and mutation testing on the production code.
   (`RequestTimePref`), not the planned departure? In the reference extract, the booked time is in
   only 70 of 139 pickups. The current report does not export the booked time, so the report must
   add it first. The product owner in the transport office answers before go-live.
-- **Driver changes.** The prototype shows how many times another driver than the fixed driver
-  drove a route run. The extract has the driver id of each route (`chauffør`) and the driver type
-  (`chaufførtype`), and the copy of a row keeps them (#177, #181). A route has one driver on a
-  day. The type is `Person` for almost all routes. A few routes have a driver profile (`Profile`),
-  whose id is shared by many routes, or no driver. Only a driver with the type `Person` is a
-  driver for this figure. Else the change from a profile to a person looks like a driver change.
-  Open: which rule finds the fixed driver of a route? For example, the person who drives the
-  route on the most days of the period. How does a day with a driver profile or with no driver
-  count: as no change, or as a case of its own? The application never shows a driver id. The
-  product owner in the transport office answers before the punctuality page can show the driver
-  changes.
+- **Driver changes (temporary rule).** The prototype shows how many times another driver than
+  the fixed driver drove a route run. The extract has the driver id of each route (`chauffør`)
+  and the driver type (`chaufførtype`) (#177, #181). A route has one driver on a day. The type is
+  `Person` for almost all routes. A few routes have a driver profile (`Profile`), whose id is
+  shared by many routes, or no driver. The application never shows a driver id.
+  - The rule for now (#216) finds a fixed driver for each citizen and direction, not for each
+    route. Then a move of a citizen to another route with the same driver is not a change:
+    - A trip with a location at the pickup is "Hjem fra institution". The other trips are "Ud
+      til institution".
+    - A counted trip is not cancelled, and its route has a driver with the type `Person` on that
+      day. A driver profile or no driver is not counted, else the change from a profile to a
+      person looks like a driver change.
+    - A regular citizen has at least `APP_FIXED_DRIVER_MIN_TRIPS` (8) counted trips in one
+      direction in a calendar month.
+    - The fixed driver drives at least `APP_FIXED_DRIVER_MIN_PERCENT` (60) % of these trips.
+    - A driver change is a counted trip of a citizen with a fixed driver that another person
+      drove.
+  - Open: the product owner in the transport office must confirm the rule. Do all citizens get a
+    fixed driver, or only some, for example from their grant? Are 8 trips and 6 of 10 correct? Is
+    a fixed driver for each direction correct? The rule uses the person id across the days of a
+    month, as the citizens of a month do. The data protection adviser accepts this with
+    [ADR 004](adr/004-personal-data-in-driving-data.md).
 - **No-shows (temporary rule).** The prototype shows the trips where the car came but the
   citizen was not there. The copy of a row keeps the type of a cancellation (#177), and the
   import reads the category (#186). The category `NoShow` comes from the driver app, the office

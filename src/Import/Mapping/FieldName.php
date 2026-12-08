@@ -25,6 +25,8 @@ enum FieldName: string
     case CancelledAt = 'cancelled_at';
     case CancellationChannel = 'cancellation_channel';
     case CancellationCategory = 'cancellation_category';
+    case DriverId = 'driver_id';
+    case DriverType = 'driver_type';
 
     /**
      * Gives the types that a mapping can give this field. The parser gives one PHP type for each
@@ -35,7 +37,7 @@ enum FieldName: string
     public function allowedTypes(): array
     {
         return match ($this) {
-            self::Route, self::PersonId, self::StopType, self::StopStatus, self::LocationName, self::CancellationChannel, self::CancellationCategory => [FieldType::String],
+            self::Route, self::PersonId, self::StopType, self::StopStatus, self::LocationName, self::CancellationChannel, self::CancellationCategory, self::DriverId, self::DriverType => [FieldType::String],
             self::ServiceDate => [FieldType::Date, FieldType::DateTime],
             self::Run, self::PassengersAfter => [FieldType::Int],
             self::NextDistanceKm, self::NextDurationMin => [FieldType::Float],

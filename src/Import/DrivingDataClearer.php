@@ -32,6 +32,7 @@ final readonly class DrivingDataClearer
         private CancellationDayTotalsRepository $cancellationTotals,
         private CancellationBreakdownDayTotalsRepository $cancellationBreakdownTotals,
         private MonthCitizensBuilder $monthCitizens,
+        private DriverChangeDayTotalsBuilder $driverChanges,
         private EntityManagerInterface $entityManager,
         #[Autowire(service: 'monolog.logger.driving_data_audit')]
         private LoggerInterface $auditLogger,
@@ -52,7 +53,8 @@ final readonly class DrivingDataClearer
 
     /**
      * Deletes the stop rows, the rejected rows, their copies, the route runs and the derived
-     * totals of the range, and builds the citizens of the months of the range again.
+     * totals of the range, and builds the citizens and the driver changes of the months of the
+     * range again.
      * All in one transaction, so a failed clear leaves the data as it was. The batches stay.
      * After an exception, Doctrine has closed the entity manager.
      *
@@ -68,7 +70,10 @@ final readonly class DrivingDataClearer
             $this->locationTotals->deleteInRange($range);
             $this->cancellationTotals->deleteInRange($range);
             $this->cancellationBreakdownTotals->deleteInRange($range);
-            $this->monthCitizens->rebuild(DateRangeDto::create($range->firstDate, $range->lastDate));
+            $months = DateRangeDto::create($range->firstDate, $range->lastDate);
+            $this->monthCitizens->rebuild($months);
+            // The other dates of the months can lose or get a fixed driver.
+            $this->driverChanges->rebuild($months);
 
             return new ClearedRowsDto($deleted->stopRows, $routeRuns, $deleted->rejectedRows);
         });

@@ -178,24 +178,26 @@ final class MappingConfiguration implements ConfigurationInterface
     /**
      * The copy of a row holds the field columns and the row id columns. A kept column is one of
      * the other columns, so that each column is in the copy one time. An excluded column is never
-     * in the copy, so it is none of these columns. A hidden column is a kept column, so that a
-     * misspelt name does not leave the real column visible.
+     * in the copy, so it is none of these columns. A hidden column is a kept column or a field
+     * column, so that a misspelt name does not leave the real column visible. A field can need
+     * personal data, for example the driver id.
      *
      * @param MappingConfig $mapping
      *
      * @return MappingConfig
      *
-     * @throws \InvalidArgumentException if a kept, hidden or excluded column is in its list more than one time, a kept or excluded column is also a column of the copy, or a hidden column is not a kept column
+     * @throws \InvalidArgumentException if a kept, hidden or excluded column is in its list more than one time, a kept or excluded column is also a column of the copy, or a hidden column is not a kept column or a field column
      */
     private static function checkColumnLists(array $mapping): array
     {
-        $mappedColumns = [...array_column($mapping['fields'], 'column'), ...$mapping['row_id']];
+        $fieldColumns = array_column($mapping['fields'], 'column');
+        $mappedColumns = [...$fieldColumns, ...$mapping['row_id']];
         self::checkColumnList($mapping['keep_columns'], 'keep_columns', $mappedColumns, 'a field column or a row id column');
         self::checkColumnList($mapping['exclude_columns'], 'exclude_columns', [...$mappedColumns, ...$mapping['keep_columns']], 'a field column, a row id column or a kept column');
         self::checkUnique($mapping['hidden_columns'], 'hidden_columns');
         foreach ($mapping['hidden_columns'] as $column) {
-            if (!\in_array($column, $mapping['keep_columns'], true)) {
-                throw new \InvalidArgumentException(\sprintf('The column "%s" in "hidden_columns" is not a kept column.', $column));
+            if (!\in_array($column, [...$mapping['keep_columns'], ...$fieldColumns], true)) {
+                throw new \InvalidArgumentException(\sprintf('The column "%s" in "hidden_columns" is not a kept column or a field column.', $column));
             }
         }
 

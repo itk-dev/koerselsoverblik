@@ -28,15 +28,13 @@ keep_columns:
     # The id of the vehicle of the route in the planning system. A vehicle profile is on many
     # routes at the same time, so it is not one vehicle (see "vogntype").
     - vogn
-    # The id of the driver of the route in the planning system. Never show it, or write it to a
-    # log or to the output of a command (ADR 006). It is in "hidden_columns".
-    - chauffør
-    # For the number of vehicles (#181): "Profile" or "Vehicle", "Person" or "Profile", and the id
-    # of the supplier of the contract of the route.
+    # For the number of vehicles (#181): "Profile" or "Vehicle", and the id of the supplier of the
+    # contract of the route. The driver and its type are fields (see "driver_id").
     - vogntype
-    - chaufførtype
     - operatør
-# The kept columns with personal data. The pages show "(skjult)" in place of the value.
+# The kept columns and the field columns with personal data. The pages show "(skjult)" in place of
+# the value. The pages always hide the person id and the driver id, so the driver id is here only
+# to be clear.
 hidden_columns: [chauffør]
 # The personal data of the extract (ADR 004 and ADR 006). The current report does not export these
 # columns. The list stops a mapping that keeps one of them, and the validate command does not show
@@ -86,3 +84,9 @@ fields:
     # values of the extract. The list of categories is not fixed.
     cancellation_channel: { column: afbestillingskanal, type: string }
     cancellation_category: { column: aflysningskategori, type: string }
+    # The id of the driver of the route in the planning system, for the driver changes. Never show
+    # it, or write it to a log or to the output of a command (ADR 006). It is in "hidden_columns".
+    driver_id: { column: chauffør, type: string }
+    # "Person", or "Profile" for a driver profile that many routes share. Empty when the route has
+    # no driver.
+    driver_type: { column: chaufførtype, type: string }

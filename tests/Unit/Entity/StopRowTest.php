@@ -43,6 +43,8 @@ final class StopRowTest extends TestCase
             cancelledAt: new \DateTimeImmutable('2026-01-04 14:00'),
             cancellationChannel: 'Office portal',
             cancellationCategory: 'Afbestilt tidligt',
+            driverId: 'D-7',
+            driverType: 'Person',
         );
 
         $stopRow = new StopRow($row, 'default', $route, $batch);
@@ -69,6 +71,8 @@ final class StopRowTest extends TestCase
         self::assertSame('Office portal', $stopRow->getCancellationChannel());
         self::assertSame('Afbestilt tidligt', $stopRow->getCancellationCategory());
         self::assertSame('P-001', $stopRow->getPersonId());
+        self::assertSame('D-7', $stopRow->getDriverId());
+        self::assertSame('Person', $stopRow->getDriverType());
         self::assertSame(['RouteName' => 'R-01', 'Note' => 'x'], $stopRow->getSourceRow()->getValues());
         self::assertSame($batch, $stopRow->getImportBatch());
     }

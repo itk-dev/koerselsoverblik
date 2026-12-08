@@ -29,21 +29,31 @@ final class OtherSettingException extends \RuntimeException
     public const string NOTICE = 'APP_CANCELLATION_NOTICE_MINUTES';
 
     /**
-     * @param self::TOLERANCE|self::NOTICE            $setting the setting with another value
-     * @param int                                     $minutes the current value of the setting
-     * @param self::COMMAND|self::READ_COPIES_COMMAND $command the command that the admin must run
+     * The counts of the driver changes. The rule has two settings, so the error has no minutes.
+     */
+    public const string FIXED_DRIVER = 'APP_FIXED_DRIVER_MIN_TRIPS and APP_FIXED_DRIVER_MIN_PERCENT';
+
+    /**
+     * @param self::TOLERANCE|self::NOTICE|self::FIXED_DRIVER $setting the setting with another value
+     * @param int                                             $minutes the current value of the setting, or 0 for the rule of the fixed driver
+     * @param self::COMMAND|self::READ_COPIES_COMMAND         $command the command that the admin must run
      */
     public function __construct(
         public readonly string $setting,
         public readonly int $minutes,
         public readonly string $command = self::COMMAND,
     ) {
-        parent::__construct(\sprintf(
-            'Some totals were built with another value of %s than %d minutes. Run "%s".',
-            $setting,
-            $minutes,
-            $command,
-        ));
+        parent::__construct(self::FIXED_DRIVER === $setting
+            ? \sprintf('Some totals were built with other values of %s. Run "%s".', $setting, $command)
+            : \sprintf('Some totals were built with another value of %s than %d minutes. Run "%s".', $setting, $minutes, $command));
+    }
+
+    /**
+     * The driver changes were built with another rule of the fixed driver.
+     */
+    public static function fixedDriverRuleChanged(): self
+    {
+        return new self(self::FIXED_DRIVER, 0);
     }
 
     /**

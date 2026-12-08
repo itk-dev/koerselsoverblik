@@ -86,10 +86,11 @@ final class DrivingDataFixturesCommandTest extends KernelTestCase
         $rows = self::readRows(self::directory().'/base.xlsx');
 
         self::assertSame(self::DEFAULT_HEADER, array_slice($rows[2], 0, 13));
-        // The 18 kept columns and the 6 excluded columns of the default mapping follow the row id
-        // and the 16 field columns.
+        // The 16 kept columns and the 6 excluded columns of the default mapping follow the row id
+        // and the 18 field columns. The driver and its type are the last field columns.
         self::assertCount(41, $rows[2]);
-        self::assertSame(['vogn', 'chauffør', 'vogntype', 'chaufførtype', 'operatør'], array_slice($rows[2], 30, 5));
+        self::assertSame(['chauffør', 'chaufførtype'], array_slice($rows[2], 17, 2));
+        self::assertSame(['vogn', 'vogntype', 'operatør'], array_slice($rows[2], 32, 3));
         self::assertSame(['PersonName', 'Adresse', 'Post-nr', 'By', 'Labels', 'Comment'], array_slice($rows[2], 35));
         self::assertCount(14, array_slice($rows, 3));
     }

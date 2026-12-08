@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Report\DriverChangeCalculator;
 use App\Report\PeriodSelector;
 use App\Report\PunctualityPageBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ final class PunctualityController extends AbstractController
     public function __invoke(
         Request $request,
         PunctualityPageBuilder $builder,
+        DriverChangeCalculator $driverChanges,
         PeriodSelector $periods,
         #[Autowire(param: 'app.punctuality_tolerance_minutes')]
         int $toleranceMinutes,
@@ -49,6 +51,8 @@ final class PunctualityController extends AbstractController
         return $this->render('punctuality/index.html.twig', [
             'selection' => $selection,
             'page' => $builder->build($selection),
+            // The overview does not show the driver changes, so the page builder does not make them.
+            'driver_changes' => $driverChanges->calculate($selection),
             'tolerance_minutes' => $toleranceMinutes,
         ]);
     }

@@ -25,3 +25,5 @@ fields:
   cancelled_at: { column: CancelledAt, type: datetime, format: excel }
   cancellation_channel: { column: Channel, type: string }
   cancellation_category: { column: Category, type: string }
+  driver_id: { column: Driver, type: string }
+  driver_type: { column: DriverType, type: string }

@@ -22,9 +22,10 @@
 
     {{ include('punctuality/_goal.html.twig', {page: page, tolerance_minutes: tolerance_minutes}, with_context: false) }}
 
-    {# The tiles show the count. The change, the sparkline and the note are of the share of the
-       measured runs, so that months with different volumes can be compared. #}
-    <div class="tiles tiles--2">
+    {# The late tiles show the count. The change, the sparkline and the note are of the share of
+       the measured runs, so that months with different volumes can be compared. The driver tile
+       shows a share. The value has no tone, because the driver changes have no target. #}
+    <div class="tiles tiles--3">
         {% set late = page.lateRuns %}
         <twig:Tile
             :label="'punctuality.late_runs'|trans"
@@ -59,6 +60,31 @@
             <twig:block name="help">
                 <twig:HelpPopover id="help-over-30" :title="'punctuality.over_30_help.title'|trans">
                     <p>{{ 'punctuality.over_30_help.body'|trans }}</p>
+                </twig:HelpPopover>
+            </twig:block>
+        </twig:Tile>
+        {# The limit is a multiple of 10, so the help text writes it as "6 af 10". #}
+        {% set rule = {trips: driver_changes.minTrips, tenths: driver_changes.limitInTenths, max: driver_changes.maxChangePercent} %}
+        {% set changes = driver_changes.changes %}
+        {# The note also gives the share of the trips of the regular citizens with a fixed driver.
+           A low share makes the driver changes look better, because fewer trips count. A period
+           with regular citizens but no fixed driver still has the note. #}
+        {% set counts = driver_changes.selected %}
+        {% set fixed = counts.fixedDriverPercent %}
+        <twig:Tile
+            :label="'punctuality.driver_changes.label'|trans"
+            :value="changes.current|share_percent"
+            :change="changes.change is null ? null : 'punctuality.points'|trans({change: changes.change|percentage_points})"
+            :changeTone="trend_tone(changes.change, false)"
+            :changeIcon="trend_icon(changes.change)"
+            :spark="changes.history"
+            sparkClass="series-coral"
+            :note="fixed is null ? null : 'punctuality.driver_changes.note'|trans({count: counts.fixedDriverTrips, share: fixed|share_percent})"
+            test="driver-changes"
+        >
+            <twig:block name="help">
+                <twig:HelpPopover id="help-driver-changes" :title="'punctuality.driver_changes.help.title'|trans">
+                    <p>{{ 'punctuality.driver_changes.help.body'|trans(rule) }}</p>
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
@@ -159,6 +185,7 @@
                             <th scope="col" class="num">{{ 'punctuality.band.up_to_10'|trans({minutes: tolerance_minutes}) }}</th>
                             <th scope="col" class="num">{{ 'punctuality.band.up_to_30'|trans }}</th>
                             <th scope="col" class="num">{{ 'punctuality.band.over_30'|trans }}</th>
+                            <th scope="col" class="num">{{ 'punctuality.suppliers.other_driver'|trans }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -175,6 +202,7 @@
                                 <td class="num">{{ row.bands.upTo10|number_format }}</td>
                                 <td class="num">{{ row.bands.upTo30|number_format }}</td>
                                 <td class="num {{ row.bands.over30 > 0 ? 't-danger' : 't-ok' }}">{{ row.bands.over30|number_format }}</td>
+                                <td class="num" data-test="supplier-other-driver">{{ driver_changes.supplierChanges(supplier.supplier)|share_percent }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

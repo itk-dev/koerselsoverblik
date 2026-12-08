@@ -30,15 +30,21 @@ final class DefaultMappingTest extends KernelTestCase
         self::assertSame(['RouteStopID'], $mapping->rowId);
         // The copy of a row keeps the other columns, but never the personal data (ADR 004).
         // The list has only the columns of the current report.
-        self::assertCount(18, $mapping->keepColumns);
+        self::assertCount(16, $mapping->keepColumns);
         self::assertContains('TripID', $mapping->keepColumns);
         self::assertContains('blokstart', $mapping->keepColumns);
         self::assertNotContains('PlannedArrival', $mapping->keepColumns);
         // No feature uses these columns of the prototype yet, so they are not fields. The vehicle
-        // id, the vehicle type, the driver type and the operator are for the number of vehicles
-        // (#181).
-        foreach (['passengers', 'prisprminut', 'aflysningsvarsel', 'RettidigAflysningsvarsel', 'aflysningstype', 'chauffør', 'vogn', 'vogntype', 'chaufførtype', 'operatør'] as $column) {
+        // id, the vehicle type and the operator are for the number of vehicles (#181).
+        foreach (['passengers', 'prisprminut', 'aflysningsvarsel', 'RettidigAflysningsvarsel', 'aflysningstype', 'vogn', 'vogntype', 'operatør'] as $column) {
             self::assertContains($column, $mapping->keepColumns);
+        }
+        // The driver changes read the driver and its type, so they are optional text fields and
+        // not kept columns. A route can have no driver.
+        foreach ([FieldName::DriverId->value => 'chauffør', FieldName::DriverType->value => 'chaufførtype'] as $name => $column) {
+            $field = $mapping->field(FieldName::from($name));
+            self::assertSame([$column, FieldType::String, false], [$field->column, $field->type, $field->required]);
+            self::assertNotContains($column, $mapping->keepColumns);
         }
         // The driver id is personal data, so the pages never show it. ADR 006 tells why the
         // vehicle and the operator columns are not hidden.

@@ -160,6 +160,9 @@ final readonly class DrivingDataMappingValidateCommand
             $row->cancelledAt?->format('Y-m-d H:i:s'),
             $row->cancellationChannel,
             $row->cancellationCategory,
+            // The driver id is personal data about the driver (ADR 006).
+            null === $row->driverId ? null : self::HIDDEN,
+            $row->driverType,
         ];
     }
 

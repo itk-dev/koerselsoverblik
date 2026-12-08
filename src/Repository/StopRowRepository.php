@@ -42,6 +42,12 @@ class StopRowRepository extends ServiceEntityRepository
         'dropOffOver30',
     ];
 
+    /**
+     * The driver type of a person in the extract. The other type is a driver profile, whose id
+     * many routes share.
+     */
+    private const string DRIVER_PERSON = 'Person';
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly CountedRouteFilter $countedRoutes,
@@ -454,6 +460,50 @@ class StopRowRepository extends ServiceEntityRepository
             'stopType' => $row['stopType'],
             'plannedTime' => $row['plannedTime'],
             'notice' => null === $row['notice'] ? null : (int) $row['notice'],
+        ], $rows);
+    }
+
+    /**
+     * Gives the trips that the driver changes count, for all routes: the pickups that are not
+     * cancelled, with a person id, and with a person as the driver of the route. A pickup with no
+     * registration counts, as for the citizens. A trip with a location at the pickup goes home from
+     * the institution. The rows have the person id and the driver id, so never show them, or write
+     * them to a log. FixedDriverCalculator counts them.
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, person: string, home: bool, driver: string}>
+     */
+    public function findTripsForDriverChanges(DateRangeDto $range): array
+    {
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, person: string, location: ?string, driver: string}> $rows */
+        $rows = $this->createQueryBuilder('row')
+            ->select(
+                'IDENTITY(row.route) AS route',
+                'row.serviceDate AS serviceDate',
+                'row.personId AS person',
+                'row.locationName AS location',
+                'row.driverId AS driver',
+            )
+            ->where('row.serviceDate BETWEEN :first AND :last')
+            ->andWhere('row.stopType = :pickup')
+            ->andWhere('row.stopStatus <> :cancelled')
+            ->andWhere('row.personId IS NOT NULL')
+            ->andWhere('row.driverId IS NOT NULL')
+            ->andWhere('row.driverType = :person')
+            ->setParameter('first', $range->firstDate, Types::DATE_IMMUTABLE)
+            ->setParameter('last', $range->lastDate, Types::DATE_IMMUTABLE)
+            ->setParameter('pickup', StopType::Pickup)
+            ->setParameter('cancelled', StopStatus::Cancelled)
+            ->setParameter('person', self::DRIVER_PERSON)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map(static fn (array $row): array => [
+            // MariaDB can give an id as text.
+            'route' => (int) $row['route'],
+            'serviceDate' => $row['serviceDate'],
+            'person' => $row['person'],
+            'home' => null !== $row['location'],
+            'driver' => $row['driver'],
         ], $rows);
     }
 

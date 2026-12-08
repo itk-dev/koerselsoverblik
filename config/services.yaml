@@ -25,6 +25,9 @@ parameters:
     app.cancellation_notice_minutes: '%env(int:APP_CANCELLATION_NOTICE_MINUTES)%'
     # The minimum of cancelled stops before the activity page names a location. See "Configuration" in the README.
     app.cancellation_location_min: '%env(int:APP_CANCELLATION_LOCATION_MIN)%'
+    # The rule of the fixed driver of a citizen, for the driver changes. See "Configuration" in the README.
+    app.fixed_driver_min_trips: '%env(int:APP_FIXED_DRIVER_MIN_TRIPS)%'
+    app.fixed_driver_min_percent: '%env(int:APP_FIXED_DRIVER_MIN_PERCENT)%'
 
 services:
     # default configuration for services in *this* file

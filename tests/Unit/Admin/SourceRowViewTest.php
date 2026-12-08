@@ -59,7 +59,27 @@ final class SourceRowViewTest extends TestCase
     }
 
     /**
-     * A hidden column of the mapping, for example the driver id, never shows its value.
+     * The driver id is always hidden, also when the mapping does not name its column in
+     * "hidden_columns".
+     */
+    public function testDriverIdIsHidden(): void
+    {
+        $view = SourceRowView::forStopRow([...self::VALUES, 'Driver' => 'D-7'], self::mapping());
+
+        self::assertSame('Driver', $view->columns[5]->column);
+        self::assertHidden($view->columns[5]);
+    }
+
+    public function testEmptyDriverIdThatIsTheCauseIsHidden(): void
+    {
+        $view = SourceRowView::forRejectedRow([], self::mapping(), FieldName::DriverId);
+
+        self::assertTrue($view->columns[0]->cause);
+        self::assertHidden($view->columns[0]);
+    }
+
+    /**
+     * A hidden column of the mapping never shows its value.
      */
     public function testHiddenColumnIsHidden(): void
     {
@@ -185,6 +205,7 @@ final class SourceRowViewTest extends TestCase
             $column = match ($field) {
                 FieldName::Route => 'Route',
                 FieldName::PersonId => 'PersonID',
+                FieldName::DriverId => 'Driver',
                 default => 'Column '.$field->value,
             };
             $fields[$field->value] = new FieldMappingDto($column, FieldType::String, false, null, [], [], []);

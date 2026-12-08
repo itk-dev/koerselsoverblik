@@ -224,6 +224,8 @@ Set these in `.env.local`:
 | `APP_PUNCTUALITY_WARNING_LIMIT` | The limit between the yellow and the red tone of a punctuality measure, in percent. A measure at or above the target is green, below the target and at or above this limit yellow, and below this limit red. It must not be above `APP_PUNCTUALITY_TARGET`, or the pages stop with an error | `70` |
 | `APP_PUNCTUALITY_LOCATION_MIN_STOPS` | The minimum number of measured pickups and drop-offs of a location in the period. A location with fewer stops is not in the list of the worst locations. The "?" help of the list shows the value | `10` |
 | `APP_CANCELLATION_NOTICE_MINUTES` | A cancelled trip is cancelled in time when the cancellation comes more than this number of minutes before the planned departure of the pickup. Else it is cancelled too late. Use a value from 0 to 179, because the notice bands of the activity page have fixed edges at 3 and 12 hours. A higher value stops the import. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
+| `APP_FIXED_DRIVER_MIN_TRIPS` | The minimum number of trips that a citizen must have in one direction in a calendar month to be a regular citizen. Only a regular citizen can have a fixed driver. The value must be 1 or more. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `8` |
+| `APP_FIXED_DRIVER_MIN_PERCENT` | The percent of the trips of a regular citizen in one direction and month that one driver must drive to be the fixed driver. Use 60, 70, 80 or 90: the help texts write the value as "6 af 10", and a value of more than 50 gives at most one fixed driver. Another value stops the import. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
 | `APP_CANCELLATION_LOCATION_MIN` | The minimum number of cancelled stops of a location in the period. The panel "Hvor og hvornår kommer aflysningerne?" does not name a location with fewer stops, so that a location with few cancellations does not point to a citizen. The foot of the panel tells how many locations are left out. The value counts stops, not citizens, so one citizen who is away for some days gives many stops. A value of 0 or 1 names all locations and removes the protection. The application does not check the value | `5` |
 | `APP_DATA_START_DATE` | The first date of the driving data, as `YYYY-MM-DD`. A period starts at this date at the earliest. A comparison period that starts before it is a partial period, and a comparison period that ends before it has no data. Set it on the server, for example to the go-live date of the planning system. A value that is not a date as `YYYY-MM-DD` gives an error on the pages | Empty (no limit) |
 | `APP_DRIVING_DATA_MAPPING` | Name of the [import mapping](#import-mappings) used for uploads | `default` |
@@ -454,10 +456,11 @@ A mapping defines:
   names, addresses, labels or comments
   ([ADR 006](docs/adr/006-keep-a-copy-of-each-imported-row.md)). A kept column that is not in a
   file is not an error.
-- **Hidden columns (optional, `hidden_columns`):** the kept columns with personal data that the
-  copy must keep, for example the driver id. The detail pages of a stop row and a rejected row
-  show `(skjult)` in place of the value, as for the person id. A hidden column must be a kept
-  column, so that a misspelt name does not leave the real column visible.
+- **Hidden columns (optional, `hidden_columns`):** the kept columns and the field columns with
+  personal data. The detail pages of a stop row and a rejected row show `(skjult)` in place of the
+  value. The pages always hide the columns of `person_id` and `driver_id`, also when the list does
+  not name them. A hidden column must be a kept column or a field column, so that a misspelt name
+  does not leave the real column visible.
 - **Excluded columns (optional, `exclude_columns`):** the columns that the mapping leaves out on
   purpose, for example the personal data. The copy never keeps them, and the validate command
   does not show them as not read. An excluded column cannot also be a field column, a row id
@@ -504,6 +507,8 @@ required, because each stop row needs them:
 | `cancelled_at` | `datetime` | Optional |
 | `cancellation_channel` | `string` | Optional |
 | `cancellation_category` | `string` | Optional |
+| `driver_id` | `string` | Optional |
+| `driver_type` | `string` | Optional |
 
 A mapping with a `time` field must have a `service_date` with the type `date`.
 
@@ -522,7 +527,7 @@ sheet: 0
 header_row: 1
 row_id: [<ROW_ID_COLUMN>]   # optional
 keep_columns: [<COLUMN_NAME>, <COLUMN_NAME>]   # optional
-hidden_columns: [<COLUMN_NAME>]   # optional, kept columns only
+hidden_columns: [<COLUMN_NAME>]   # optional, kept columns and field columns
 exclude_columns: [<COLUMN_NAME>, <COLUMN_NAME>]   # optional
 fields:
   route:             { column: <COLUMN_NAME>, type: string, required: true }
@@ -541,6 +546,8 @@ fields:
   cancelled_at:      { column: <COLUMN_NAME>, type: datetime, format: excel }
   cancellation_channel:  { column: <COLUMN_NAME>, type: string }
   cancellation_category: { column: <COLUMN_NAME>, type: string }
+  driver_id:             { column: <COLUMN_NAME>, type: string }
+  driver_type:           { column: <COLUMN_NAME>, type: string }
 ```
 
 The parser reads the rows of an extract through the mapping. It rejects a row with a value that
@@ -938,8 +945,8 @@ runs the cron jobs in `crontab` in the phpfpm container:
   hold personal data.
 
 Each import builds the totals of each route and day of its range, the totals of each location
-and day, the cancelled trips of each channel and category, and the citizens of its months. Build
-them for all dates again in these cases:
+and day, the cancelled trips of each channel and category, and the citizens and the driver
+changes of its months. Build them for all dates again in these cases:
 
 - After the first deploy of the totals (#136), of the citizens of each month (#138) and of the
   totals of each location (#87). Until then, the pages show no figures for the dates that were
@@ -947,9 +954,9 @@ them for all dates again in these cases:
   locations.
 - After the first deploy of the runs that are not cancelled (#163). Until then, the totals of
   the dates that were imported before have 0 runs that are not cancelled.
-- After a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES` or `APP_CANCELLATION_NOTICE_MINUTES`.
-  Until then, the pages fail with a message that tells to run
-  `app:driving-data:rebuild-totals`.
+- After a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`, `APP_CANCELLATION_NOTICE_MINUTES`,
+  `APP_FIXED_DRIVER_MIN_TRIPS` or `APP_FIXED_DRIVER_MIN_PERCENT`. Until then, the pages fail with
+  a message that tells to run `app:driving-data:rebuild-totals`.
 
 ```shell
 itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-totals --no-debug
@@ -957,8 +964,7 @@ itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-to
 
 Each deploy to staging and production runs this command after the migrations
 (`.woodpecker/stg.yml` and `.woodpecker/prod.yml`). Thus a release that changes the totals needs no
-manual build. Run the command manually after a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES` or
-`APP_CANCELLATION_NOTICE_MINUTES`.
+manual build. Run the command manually after a change of one of the four settings above.
 
 The late cancellations of each cancellation cause (#193) need only this build. The migration
 gives the stored totals of the causes the notice limit -1, so the activity page asks for the
@@ -986,6 +992,10 @@ In these cases, a build is not enough. Read the stored copies again with
   `app:driving-data:read-copies`. `app:driving-data:rebuild-totals` builds nothing until then,
   also in the deploy, and shows a warning with the same message. A build alone would show all old
   cancellations as "Aflyst, varsel ukendt".
+- After the deploy of the driver changes (#216), and its migrations. The stop rows that were
+  imported before have no driver id and no driver type. Until then, the tiles "Kørt af anden
+  chauffør" and "Fast chauffør" show "–" for their dates. The read fills the fields, and builds
+  the driver changes of each month.
 - After the deploy of the channel and the category of a cancellation (#186), and its migration.
   The stop rows that were imported before have no channel and no category. Until then, the panel
   "Hvem aflyser, og hvorfor?" shows their cancelled trips as "Ukendt" and "Ingen kategori". On a

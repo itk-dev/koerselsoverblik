@@ -39,6 +39,8 @@ tells only the rules that the figure does not share with the other figures.
   - [Goal panel](#goal-panel)
   - [Late drop-offs tile](#late-drop-offs-tile)
   - [More than 30 minutes tile](#more-than-30-minutes-tile)
+  - [Driver changes](#driver-changes)
+  - [Driver changes tile](#driver-changes-tile)
   - [Punctuality month by month](#punctuality-month-by-month)
   - [Drop-offs per run](#drop-offs-per-run)
   - [Drop-offs per citizen](#drop-offs-per-citizen)
@@ -92,9 +94,10 @@ tells only the rules that the figure does not share with the other figures.
   notice. It is neither in time nor late.
 - **Totals:** the import counts the stop rows and the route runs of each route and day
   (`RouteDayTotals`), of each location and day (`LocationDayTotals`), of each cancellation cause and
-  day (`CancellationDayTotals`), and the citizens of each month (`MonthCitizens`). The pages add the
-  stored totals. After a change of the tolerance or the notice limit, run
-  `app:driving-data:rebuild-totals`.
+  day (`CancellationDayTotals`), the driver changes of each route and day
+  (`DriverChangeDayTotals`), and the citizens of each month (`MonthCitizens`). The pages add the
+  stored totals. After a change of the tolerance, the notice limit or the rule of the fixed driver,
+  run `app:driving-data:rebuild-totals`.
 
 ### Common filters
 
@@ -222,7 +225,8 @@ partials as on the punctuality page: see [Goal panel](#goal-panel) and
 ## Punctuality page
 
 The page is `/punctuality` (`PunctualityController`). `PunctualityPageBuilder::build()` makes the
-figures of the page.
+figures of the page. `DriverChangeCalculator::calculate()` makes the driver changes, because the
+overview does not show them.
 
 ### Goal panel
 
@@ -268,6 +272,52 @@ figures of the page.
 - **No value:** with no measured runs, the tile shows "–" and has no tone.
 - **Tone:** green at 0, and red at 1 or more, because each run of more than 30 minutes is a serious
   event. The change is green when the share falls.
+
+### Driver changes
+
+The driver changes tile and the column "Anden chauffør" use one rule. The rule is temporary (see
+"Driver changes" in the [open decisions](architecture.md#open-decisions)). `FixedDriverCalculator`
+holds it, and `DriverChangeDayTotalsBuilder` counts it at import into `DriverChangeDayTotals`.
+
+- **Counted trip:** a pickup that is not cancelled, with a person id, on a route whose driver has the
+  type `Person` on that day. A pickup with no registration counts. The driver of a trip is the driver
+  of its route on that day.
+- **Direction:** a trip with a location at the pickup is "Hjem fra institution". The other trips
+  are "Ud til institution".
+- **Regular citizen:** a citizen with at least `APP_FIXED_DRIVER_MIN_TRIPS` (8) counted trips in
+  one direction in a calendar month.
+- **Fixed driver:** the person who drives at least `APP_FIXED_DRIVER_MIN_PERCENT` (60) % of these
+  trips. The limit is 60, 70, 80 or 90, so a citizen has at most one fixed driver, and the help
+  texts write it as "6 af 10".
+- **Driver change:** a counted trip of a citizen with a fixed driver that another person drove.
+- **Period:** the rule uses calendar months. A period that is not a month counts its trips against
+  the fixed driver of the month of each date. A month that has not ended has fewer trips, so fewer
+  citizens are regular. Early in a month, the tile can show "–" or a share of few trips, and the
+  value of the month changes until the month ends. This also applies to the last point of the
+  sparkline and to the change against the month before (see "Partial month" in the
+  [open decisions](architecture.md#open-decisions)).
+- **Filters:** the fixed driver comes from the trips on all routes, also of an ignored
+  sub-agreement. The [common filters](#common-filters) apply to the counted trips.
+- **Settings:** each row stores the two settings. After a change of a setting, the page shows the
+  error page until `app:driving-data:rebuild-totals` runs.
+
+### Driver changes tile
+
+- **Shows:** the tile "Kørt af anden chauffør". The note is "af {count} ture for borgere med fast
+  chauffør · {share} af de faste brugeres ture har fast chauffør".
+- **Source:** `DriverChangesDto::changes()`, from `DriverChangeCalculator::calculate()`. The share
+  in the note is `DriverChangeCountDto::fixedDriverPercent()` of the selected period.
+- **Counts:** the driver changes ÷ the trips of the citizens with a fixed driver × 100. The share is
+  at most 100 minus the limit, because the fixed driver drives at least the limit. The help text
+  tells it. The share in the note is the trips of the citizens with a fixed driver ÷ the trips of
+  the regular citizens × 100. A low share makes the driver changes look better, because fewer trips
+  count. Thus the note shows it, but with no change and no sparkline.
+- **Leaves out:** the trips of the citizens who are not regular or have no fixed driver, and the
+  trips with a driver profile or with no driver.
+- **No value:** with no citizen with a fixed driver, the tile shows "–". The note then shows "0 %"
+  if the period has regular citizens. With no regular citizen, the tile has no note.
+- **Tone:** the value has no tone, because there is no target. The change is green when the share
+  falls.
 
 ### Punctuality month by month
 
@@ -329,16 +379,21 @@ figures of the page.
 
 ### Punctuality for each supplier
 
-- **Shows:** the table "Rettidighed pr. leverandør": "Vognløb", the four measures, and the columns
-  "5–10 min. forsinket", "10–30 min. forsinket" and "Over 30 min. forsinket".
-- **Source:** `PunctualityCalculator::calculate()`, the figures of each supplier.
+- **Shows:** the table "Rettidighed pr. leverandør": "Vognløb", the four measures, the columns
+  "5–10 min. forsinket", "10–30 min. forsinket" and "Over 30 min. forsinket", and "Anden chauffør".
+- **Source:** `PunctualityCalculator::calculate()`, the figures of each supplier. "Anden chauffør"
+  comes from `DriverChangesDto::supplierChanges()`.
 - **Counts:** the measures of the routes of each supplier, as in the goal panel. The column "Vognløb"
   is the runs with a measured last drop-off, not all runs. The band columns count these runs, as in
-  "Afsætning pr. vognløb". Thus "Vognløb" is the runs on time plus the three band columns.
+  "Afsætning pr. vognløb". Thus "Vognløb" is the runs on time plus the three band columns. "Anden
+  chauffør" is the share of the [driver changes tile](#driver-changes-tile) for the trips on the
+  routes of the supplier. The fixed driver of a citizen comes from all routes, so a citizen can have
+  driver changes on the routes of one supplier and none on the routes of another.
 - **Leaves out:** the supplier filter does not apply. The table shows all suppliers, in the Danish
   order with "Ukendt" last, and highlights the row of the selected supplier.
 - **No value:** with no suppliers in the period, the panel shows "Ingen data i perioden." A measure
-  with no measured stops shows "–".
+  with no measured stops shows "–". "Anden chauffør" shows "–" when no citizen on the routes of the
+  supplier has a fixed driver.
 - **Tone:** the four measures have the [tones of the punctuality](#tones-of-the-punctuality). The
   column "Over 30 min. forsinket" is red if the count is more than 0, and green if it is 0. The
   columns "5–10" and "10–30" have no tone.

@@ -30,10 +30,13 @@ final class ScenarioLoader
 
         $rows = [];
         foreach (self::map($path, $data['routes'] ?? [], 'routes') as $route => $routeData) {
-            $runs = self::map($path, self::map($path, $routeData, 'route')['runs'] ?? [], 'runs');
+            $routeData = self::map($path, $routeData, 'route');
+            $runs = self::map($path, $routeData['runs'] ?? [], 'runs');
+            // The driver of a route is on each of its stops, unless a stop has its own driver.
+            $crew = array_intersect_key($routeData, ['driver' => true, 'driver_type' => true]);
             foreach ($runs as $run => $stops) {
                 foreach (self::map($path, $stops, 'stops') as $stop) {
-                    $rows[] = self::row($path, $route, $run, $date, self::map($path, $stop, 'stop'));
+                    $rows[] = self::row($path, $route, $run, $date, [...$crew, ...self::map($path, $stop, 'stop')]);
                 }
             }
         }
@@ -59,6 +62,11 @@ final class ScenarioLoader
     {
         $serviceDate = \array_key_exists('date', $stop) ? self::date($path, $stop['date'], 'date') : $date;
         $actual = $stop['actual'] ?? null;
+        $driver = self::optionalString($path, $stop['driver'] ?? null, 'driver');
+        // A driver with no type is a person, the usual type in the extract.
+        $driverType = \array_key_exists('driver_type', $stop)
+            ? self::optionalString($path, $stop['driver_type'], 'driver_type')
+            : (null === $driver ? null : 'Person');
 
         return new ExtractRow(
             values: [
@@ -80,6 +88,8 @@ final class ScenarioLoader
                 'cancelled_at' => \array_key_exists('cancelled_at', $stop) ? self::dateTime($path, $stop['cancelled_at'], 'cancelled_at') : null,
                 'cancellation_channel' => self::optionalString($path, $stop['channel'] ?? null, 'channel'),
                 'cancellation_category' => self::optionalString($path, $stop['category'] ?? null, 'category'),
+                'driver_id' => $driver,
+                'driver_type' => $driverType,
             ],
             rowId: \array_key_exists('row_id', $stop) ? self::string($path, $stop['row_id'], 'row_id') : null,
             raw: self::raw($path, $stop['raw'] ?? []),

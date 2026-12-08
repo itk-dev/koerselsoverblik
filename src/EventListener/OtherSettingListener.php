@@ -38,6 +38,7 @@ final readonly class OtherSettingListener
 
         $content = $this->twig->render('error/other_setting.html.twig', [
             'notice' => OtherSettingException::NOTICE === $exception->setting,
+            'fixed_driver' => OtherSettingException::FIXED_DRIVER === $exception->setting,
             'read_copies' => $exception->needsReadOfCopies(),
             'minutes' => $exception->minutes,
             'command' => $exception->command,
