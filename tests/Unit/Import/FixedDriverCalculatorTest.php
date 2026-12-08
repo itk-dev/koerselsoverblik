@@ -52,12 +52,14 @@ final class FixedDriverCalculatorTest extends TestCase
 
     /**
      * A citizen with fewer trips than the minimum in a direction is not regular, so the trips are
-     * not counted. The minimum is included.
+     * not counted. The minimum is included. A citizen who is not regular does not stop the count
+     * of the citizens after them.
      */
     public function testCitizenWithFewerTripsThanTheMinimumIsNotCounted(): void
     {
         self::assertSame([], self::calculator()->count(self::trips('P-1', false, array_fill(0, 7, 'A'))));
         self::assertSame([8, 8, 0], self::sums(self::calculator()->count(self::trips('P-1', false, array_fill(0, 8, 'A')))));
+        self::assertSame([8, 8, 0], self::sums(self::calculator()->count([...self::trips('P-1', false, array_fill(0, 7, 'A')), ...self::trips('P-2', false, array_fill(0, 8, 'B'))])));
     }
 
     /**
@@ -112,6 +114,8 @@ final class FixedDriverCalculatorTest extends TestCase
         $days = self::calculator()->count($trips);
 
         self::assertCount(11, $days);
+        // The result is a list, not keyed by the route and the date.
+        self::assertSame(range(0, 10), array_keys($days));
         $byDay = [];
         foreach ($days as $day) {
             $byDay[$day['route'].' '.$day['serviceDate']->format('Y-m-d')] = [$day['regularTrips'], $day['fixedDriverTrips'], $day['driverChanges']];
