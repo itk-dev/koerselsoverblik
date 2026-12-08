@@ -94,6 +94,18 @@ final class DriverChangeCalculatorTest extends KernelTestCase
         self::assertNull($changes->supplierChanges(null));
     }
 
+    /**
+     * The calculation has no comparison when the comparison period is before the start of the
+     * data.
+     */
+    public function testNoComparisonBeforeTheStartOfTheData(): void
+    {
+        $changes = $this->calculator()->calculate(self::select('month', '2026-01-20', dataStart: '2026-01-01'));
+
+        self::assertNull($changes->comparison);
+        self::assertEquals(new DriverChangeCountDto(50, 50, 6), $changes->selected);
+    }
+
     private function calculator(): DriverChangeCalculator
     {
         $calculator = self::getContainer()->get(DriverChangeCalculator::class);
@@ -102,8 +114,8 @@ final class DriverChangeCalculatorTest extends KernelTestCase
         return $calculator;
     }
 
-    private static function select(string $type, string $date, ?string $supplier = null): PeriodSelectionDto
+    private static function select(string $type, string $date, ?string $supplier = null, string $dataStart = ''): PeriodSelectionDto
     {
-        return new PeriodRangeFactory('')->create(PeriodFilter::fromQuery($type, $date, null, $supplier, new \DateTimeImmutable('2026-11-09')));
+        return new PeriodRangeFactory($dataStart)->create(PeriodFilter::fromQuery($type, $date, null, $supplier, new \DateTimeImmutable('2026-11-09')));
     }
 }
