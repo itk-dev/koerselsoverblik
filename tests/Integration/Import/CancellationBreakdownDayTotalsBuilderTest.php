@@ -42,7 +42,7 @@ final class CancellationBreakdownDayTotalsBuilderTest extends KernelTestCase
     /**
      * The builder counts the cancelled pickups and the cancelled drop-offs, also at a home (no
      * location). A completed stop and a stop with no registration are not counted. Two stops with
-     * the same group are one row.
+     * the same group are one row. The same group on another route is another row.
      */
     public function testEachGroupHasOneRow(): void
     {
@@ -54,14 +54,16 @@ final class CancellationBreakdownDayTotalsBuilderTest extends KernelTestCase
         $this->stop($first, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'Skole A', '14:00');
         $this->stop($first, '2026-01-05', StopType::Pickup, StopStatus::Completed, 'Skole A', '14:00');
         $this->stop($first, '2026-01-05', StopType::Pickup, StopStatus::Pending, 'Skole A', '14:00');
+        $this->stop($second, '2026-01-05', StopType::Pickup, StopStatus::Cancelled, null, '07:00');
         $this->stop($second, '2026-01-06', StopType::DropOff, StopStatus::Cancelled, 'Skole B', '08:00');
 
-        self::assertSame(4, $this->builder()->rebuild(self::range('2026-01-05', '2026-01-06')));
+        self::assertSame(5, $this->builder()->rebuild(self::range('2026-01-05', '2026-01-06')));
 
         self::assertSame([
             'A-01 2026-01-05 - pickup morning unknown' => 2,
             'A-01 2026-01-05 Skole A drop_off morning unknown' => 1,
             'A-01 2026-01-05 Skole A pickup midday unknown' => 1,
+            'B-01 2026-01-05 - pickup morning unknown' => 1,
             'B-01 2026-01-06 Skole B drop_off morning unknown' => 1,
         ], $this->rows());
     }
@@ -116,6 +118,21 @@ final class CancellationBreakdownDayTotalsBuilderTest extends KernelTestCase
             self::assertSame('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not -1.', $exception->getMessage());
         }
         self::assertCount(0, $this->rows());
+    }
+
+    /**
+     * A limit of 0 is the lowest limit that the builder accepts.
+     */
+    public function testZeroLimitIsAccepted(): void
+    {
+        $totals = self::getContainer()->get(CancellationBreakdownDayTotalsRepository::class);
+        $stopRows = self::getContainer()->get(StopRowRepository::class);
+        self::assertInstanceOf(CancellationBreakdownDayTotalsRepository::class, $totals);
+        self::assertInstanceOf(StopRowRepository::class, $stopRows);
+        $this->stop($this->route('A-01'), '2026-01-05', StopType::Pickup, StopStatus::Cancelled, null, '07:00');
+        $this->entityManager->flush();
+
+        self::assertSame(1, new CancellationBreakdownDayTotalsBuilder($totals, $stopRows, $this->entityManager, 0)->rebuild(self::range('2026-01-05', '2026-01-05')));
     }
 
     /**
