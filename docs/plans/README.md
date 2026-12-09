@@ -64,6 +64,24 @@ feature that has an issue or an issue text.
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
 | Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
+| Measure the arrival of the citizens at the institutions within 5 and 10 minutes | Ready | [#224](https://github.com/itk-dev/koerselsoverblik/issues/224) | – | [citizen-arrival-punctuality.md](citizen-arrival-punctuality.md) |
+| Measure the runs at the institutions | Blocked | [#225](https://github.com/itk-dev/koerselsoverblik/issues/225) | The limits and the targets of #224 | [run-institution-punctuality.md](run-institution-punctuality.md) |
+
+### Activity page
+
+| Feature | Status | Issue | Needs | Plan |
+| --- | --- | --- | --- | --- |
+| Show the trips with no registration in the supplier table | Ready | [#219](https://github.com/itk-dev/koerselsoverblik/issues/219) | – | [supplier-table-pending-trips.md](supplier-table-pending-trips.md) |
+| Show the number of cars on the activity page | Ready | [#220](https://github.com/itk-dev/koerselsoverblik/issues/220) | – | [activity-cars.md](activity-cars.md) |
+| Show the hours driven with citizens on the activity page | Ready | [#221](https://github.com/itk-dev/koerselsoverblik/issues/221) | – | [activity-citizen-hours.md](activity-citizen-hours.md) |
+
+### Filters
+
+| Feature | Status | Issue | Needs | Plan |
+| --- | --- | --- | --- | --- |
+| Select many suppliers in the filter bar | Ready | [#222](https://github.com/itk-dev/koerselsoverblik/issues/222) | – | [supplier-multi-select.md](supplier-multi-select.md) |
+| Filter the pages by location | Blocked | [#223](https://github.com/itk-dev/koerselsoverblik/issues/223) | The multi-select of #222 | [location-filter.md](location-filter.md) |
+| Filter the pages by magistrate department | Blocked | – | The department of each route in the driving data | – |
 
 ### Management page
 
