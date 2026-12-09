@@ -71,6 +71,7 @@ feature that has an issue or an issue text.
 | --- | --- | --- | --- | --- |
 | Show the trips with no registration in the supplier table | Ready | [#219](https://github.com/itk-dev/koerselsoverblik/issues/219) | – | [supplier-table-pending-trips.md](supplier-table-pending-trips.md) |
 | Show the number of cars on the activity page | Ready | [#220](https://github.com/itk-dev/koerselsoverblik/issues/220) | – | [activity-cars.md](activity-cars.md) |
+| Show the hours driven with citizens on the activity page | Ready | [#221](https://github.com/itk-dev/koerselsoverblik/issues/221) | – | [activity-citizen-hours.md](activity-citizen-hours.md) |
 
 ### Management page
 
