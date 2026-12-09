@@ -64,6 +64,8 @@ feature that has an issue or an issue text.
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
 | Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
+| Measure the arrival of the citizens at the institutions within 5 and 10 minutes | Ready | [#224](https://github.com/itk-dev/koerselsoverblik/issues/224) | – | [citizen-arrival-punctuality.md](citizen-arrival-punctuality.md) |
+| Measure the runs at the institutions | Blocked | [#225](https://github.com/itk-dev/koerselsoverblik/issues/225) | The limits and the targets of #224 | [run-institution-punctuality.md](run-institution-punctuality.md) |
 
 ### Activity page
 
