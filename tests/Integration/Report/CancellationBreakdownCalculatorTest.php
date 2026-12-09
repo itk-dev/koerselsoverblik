@@ -60,17 +60,19 @@ final class CancellationBreakdownCalculatorTest extends KernelTestCase
 
     /**
      * The database compares the names with no case, so two spellings of a location can come back
-     * as the name of different groups. They are one location, with the first spelling.
+     * as the name of different groups. They are one location, with the first spelling. The
+     * database gives the drop-off first. A Danish letter has a capital letter too.
      */
     public function testSpellingsWithOtherCapitalLettersAreOneLocation(): void
     {
         $route = $this->route('A');
-        $this->totals($route, 'Skole A', StopType::DropOff, 1);
-        $this->totals($route, 'skole a', StopType::Pickup, 1, CancellationTimeBand::Midday);
+        $this->totals($route, 'Skole Æ', StopType::DropOff, 1);
+        $this->totals($route, 'skole æ', StopType::Pickup, 1, CancellationTimeBand::Midday);
 
         $breakdown = $this->calculate();
 
         self::assertCount(1, $breakdown->locations);
+        self::assertSame('Skole Æ', $breakdown->locations[0]->value);
         self::assertSame(2, $breakdown->locations[0]->cancelled);
         self::assertSame(0, $breakdown->leftOut);
     }
@@ -119,27 +121,29 @@ final class CancellationBreakdownCalculatorTest extends KernelTestCase
     {
         $route = $this->route('A');
         $this->totals($route, null, StopType::Pickup, 2, CancellationTimeBand::Morning, CancellationNoticeBand::Late);
+        // Two groups with the same notice band, so that the band is a sum.
+        $this->totals($route, 'Skole A', StopType::Pickup, 1, CancellationTimeBand::Midday, CancellationNoticeBand::Late);
         $this->totals($route, 'Skole A', StopType::Pickup, 1, CancellationTimeBand::Afternoon, CancellationNoticeBand::Unknown);
         $this->totals($route, 'Skole A', StopType::Pickup, 1, CancellationTimeBand::Other, CancellationNoticeBand::AfterPlannedTime);
         $this->totals($route, 'Skole A', StopType::DropOff, 7, CancellationTimeBand::Morning, CancellationNoticeBand::Late);
 
         $breakdown = $this->calculate();
 
-        self::assertSame(4, $breakdown->cancelledTrips);
+        self::assertSame(5, $breakdown->cancelledTrips);
         self::assertSame([
-            ['activity.places.time.morning', 2, 50.0],
+            ['activity.places.time.morning', 2, 40.0],
             ['activity.places.time.forenoon', 0, 0.0],
-            ['activity.places.time.midday', 0, 0.0],
-            ['activity.places.time.afternoon', 1, 25.0],
-            ['activity.places.time.other', 1, 25.0],
+            ['activity.places.time.midday', 1, 20.0],
+            ['activity.places.time.afternoon', 1, 20.0],
+            ['activity.places.time.other', 1, 20.0],
         ], self::keyRows($breakdown->timeBands));
         self::assertSame([
-            ['activity.places.notice.after_planned_time', 1, 25.0],
-            ['activity.places.notice.late', 2, 50.0],
+            ['activity.places.notice.after_planned_time', 1, 20.0],
+            ['activity.places.notice.late', 3, 60.0],
             ['activity.places.notice.up_to_3_hours', 0, 0.0],
             ['activity.places.notice.up_to_12_hours', 0, 0.0],
             ['activity.places.notice.more_than_12_hours', 0, 0.0],
-            ['activity.places.notice.unknown', 1, 25.0],
+            ['activity.places.notice.unknown', 1, 20.0],
         ], self::keyRows($breakdown->noticeBands));
     }
 

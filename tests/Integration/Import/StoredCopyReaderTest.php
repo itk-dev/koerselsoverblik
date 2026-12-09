@@ -128,7 +128,87 @@ final class StoredCopyReaderTest extends KernelTestCase
         self::assertSame([14, 1], [$preview->storedStopRows, $preview->storedRejectedRows]);
         self::assertSame([15, 0], [$preview->summary->stopRows, $preview->summary->rejectedRows]);
         self::assertSame([[], []], [$preview->missingRequiredColumns, $preview->missingOptionalColumns]);
+        // The preview of the stored copies shows no stop rows, only the counts.
+        self::assertSame([], $preview->summary->preview);
         self::assertSame(1, $this->rowsOf(RejectedStopRow::class));
+    }
+
+    /**
+     * The dates are sorted, also when a date with only rejected rows is between two dates with
+     * stop rows. The counts are the sums of all dates.
+     */
+    public function testDatesAreSortedAndTheCountsAreSums(): void
+    {
+        $this->importWithAnUnknownStatus('2026-01-06');
+        $this->importBaseOn('2026-01-07');
+
+        $preview = $this->reader()->preview(self::january(), $this->defaultMapping());
+        $result = $this->reader()->read(self::january(), $this->defaultMapping());
+
+        self::assertSame(['2026-01-05', '2026-01-06', '2026-01-07'], $preview->dates);
+        self::assertSame([28, 1], [$preview->storedStopRows, $preview->storedRejectedRows]);
+        self::assertSame([3, 28, 1], [$result->dates, $result->stopRows, $result->rejectedRows]);
+    }
+
+    /**
+     * The read builds the route runs, the totals, the citizens and the driver changes of the date
+     * again. The driver changes need 8 dates, so that the citizens of the base scenario are
+     * regular.
+     */
+    public function testReadBuildsTheDerivedDataAgain(): void
+    {
+        foreach (range(5, 12) as $day) {
+            $this->importBaseOn(\sprintf('2026-01-%02d', $day));
+        }
+        $tables = ['route_run', 'route_day_totals', 'location_day_totals', 'cancellation_day_totals', 'cancellation_breakdown_day_totals', 'month_citizens', 'driver_change_day_totals'];
+        foreach ($tables as $table) {
+            $this->entityManager->getConnection()->executeStatement('DELETE FROM '.$table);
+        }
+
+        $this->reader()->read(DateRangeDto::create(new \DateTimeImmutable('2026-01-12'), new \DateTimeImmutable('2026-01-12')), $this->defaultMapping());
+
+        foreach ($tables as $table) {
+            $rows = $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM '.$table);
+            self::assertIsNumeric($rows);
+            self::assertGreaterThan(0, (int) $rows, $table);
+        }
+    }
+
+    /**
+     * A stop row that was imported before the row number was stored gets its place on the date.
+     * The last of the 14 copies is row 14.
+     */
+    public function testStopRowWithNoRowNumberGetsItsPlace(): void
+    {
+        $this->importBaseOn('2026-01-05');
+        $this->entityManager->getConnection()->executeStatement('UPDATE stop_row SET sheet_row_number = NULL');
+        $this->setInLastCopyOf('2026-01-05', 'Date', '2026-01-07');
+
+        $this->expectExceptionObject(StoredCopyException::otherDate('2026-01-05', 14));
+
+        $this->reader()->read(self::january(), $this->defaultMapping());
+    }
+
+    /**
+     * A missing column is named one time. A column of a required field and an optional field is
+     * only named as required.
+     */
+    public function testMissingColumnsAreNamedOneTime(): void
+    {
+        $this->importBaseOn('2026-01-05');
+        $mapping = $this->mappingWithColumns([
+            FieldName::Route->value => 'NoA',
+            FieldName::PersonId->value => 'NoA',
+            FieldName::ServiceDate->value => 'NoB',
+            FieldName::NextDistanceKm->value => 'NoA',
+            FieldName::NextDurationMin->value => 'NoC',
+            FieldName::ActualTime->value => 'NoC',
+        ]);
+
+        $preview = $this->reader()->preview(self::january(), $mapping);
+
+        self::assertSame(['NoA', 'NoB'], $preview->missingRequiredColumns);
+        self::assertSame(['NoC'], $preview->missingOptionalColumns);
     }
 
     /**
@@ -337,7 +417,10 @@ final class StoredCopyReaderTest extends KernelTestCase
             self::assertCount(1, $records);
             self::assertSame(Level::Warning, $records[0]->level);
             self::assertStringEndsWith(': 1 dates, 14 stop rows and 0 rejected rows. The read stopped at 2026-01-06', $records[0]->message);
-            self::assertSame('2026-01-06', $records[0]->context['failed_date']);
+            self::assertSame(
+                ['user' => 'console', 'first_date' => '2026-01-01', 'last_date' => '2026-01-31', 'mapping' => 'default', 'dates' => 1, 'stop_rows' => 14, 'rejected_rows' => 0, 'failed_date' => '2026-01-06'],
+                $records[0]->context,
+            );
         }
     }
 

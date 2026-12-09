@@ -81,18 +81,19 @@ final readonly class StoredCopyReader
                 [$copies, $rejectedCopies] = $this->copiesOf($day);
                 $storedRejectedRows += $rejectedCopies;
                 foreach ($copies as [, $copy]) {
-                    $columns += array_flip(array_map(strval(...), array_keys($copy)));
+                    $columns += $copy;
                 }
-                $found = 0;
+                $found = false;
                 foreach ($this->parse($copies, $mapping, $day) as $row) {
                     if ($row instanceof StopRowDto) {
-                        ++$found;
+                        $found = true;
                     } elseif (RejectionReason::OutsideRange === $row->reason) {
                         $rowsWithAnotherDate[] = [$date, $row->rowNumber];
                     }
                     yield $row;
                 }
-                if (0 === $found && ($stopRows[$date] ?? 0) > 0) {
+                // The counts have only the dates with stop rows.
+                if (!$found && isset($stopRows[$date])) {
                     $datesWithNoStopRows[] = $date;
                 }
             }
@@ -131,7 +132,7 @@ final readonly class StoredCopyReader
         $deletedRows = 0;
         try {
             foreach ($preview->dates as $date) {
-                $batch = $this->readDate(self::day($date), $mapping, ($stopRows[$date] ?? 0) > 0);
+                $batch = $this->readDate(self::day($date), $mapping, isset($stopRows[$date]));
                 ++$read;
                 $insertedRows += $batch->getRowsInserted();
                 $rejectedRows += $batch->getRowsRejected();
@@ -259,17 +260,17 @@ final readonly class StoredCopyReader
     /**
      * Finds the field columns and the row id columns that no copy has.
      *
-     * @param array<array-key, int> $columns the columns of the copies as keys
+     * @param array<array-key, mixed> $columns the columns of the copies as keys, with a value of one of the copies
      *
      * @return array{list<string>, list<string>} the columns of the required fields and the row id, and the columns of the optional fields
      */
     private static function missingColumns(array $columns, MappingDto $mapping): array
     {
-        $required = array_values(array_filter($mapping->rowId, static fn (string $column): bool => !isset($columns[$column])));
+        $required = array_filter($mapping->rowId, static fn (string $column): bool => !\array_key_exists($column, $columns));
         $optional = [];
         foreach (FieldName::cases() as $name) {
             $field = $mapping->field($name);
-            if (isset($columns[$field->column])) {
+            if (\array_key_exists($field->column, $columns)) {
                 continue;
             }
             if ($field->required) {
@@ -317,7 +318,7 @@ final readonly class StoredCopyReader
      */
     private static function dates(array $stopRows, array $rejectedRows): array
     {
-        $dates = array_map(strval(...), array_keys($stopRows + $rejectedRows));
+        $dates = array_keys($stopRows + $rejectedRows);
         sort($dates);
 
         return $dates;

@@ -66,7 +66,7 @@ final readonly class FixedDriverCalculator
             }
             $fixedDriver = $this->fixedDriver($citizenTrips);
             foreach ($citizenTrips as $trip) {
-                $key = $trip['route'].' '.$trip['serviceDate']->format('Y-m-d');
+                $key = json_encode([$trip['route'], $trip['serviceDate']->format('Y-m-d')], \JSON_THROW_ON_ERROR);
                 $days[$key] ??= ['route' => $trip['route'], 'serviceDate' => $trip['serviceDate'], 'regularTrips' => 0, 'fixedDriverTrips' => 0, 'driverChanges' => 0];
                 ++$days[$key]['regularTrips'];
                 if (null === $fixedDriver) {

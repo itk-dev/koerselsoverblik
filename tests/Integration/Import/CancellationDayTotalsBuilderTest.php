@@ -136,6 +136,21 @@ final class CancellationDayTotalsBuilderTest extends KernelTestCase
     }
 
     /**
+     * A limit of 0 is the lowest limit that the builder accepts.
+     */
+    public function testZeroLimitIsAccepted(): void
+    {
+        $totals = self::getContainer()->get(CancellationDayTotalsRepository::class);
+        $stopRows = self::getContainer()->get(StopRowRepository::class);
+        self::assertInstanceOf(CancellationDayTotalsRepository::class, $totals);
+        self::assertInstanceOf(StopRowRepository::class, $stopRows);
+        $this->stop($this->route('A-01'), '2026-01-05', StopType::Pickup, StopStatus::Cancelled, 'System', null);
+        $this->entityManager->flush();
+
+        self::assertSame(1, new CancellationDayTotalsBuilder($totals, $stopRows, $this->entityManager, 0)->rebuild(self::range('2026-01-05', '2026-01-05')));
+    }
+
+    /**
      * A rebuild deletes and builds the rows of its range only. A date with no cancelled trips
      * gets no row.
      */

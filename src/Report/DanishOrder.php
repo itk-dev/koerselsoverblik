@@ -21,8 +21,9 @@ final class DanishOrder
      */
     public static function names(array $names): array
     {
-        $names = array_map(strval(...), array_values($names));
-        $known = array_values(array_filter($names, static fn (string $name): bool => '' !== $name));
+        $names = array_map(strval(...), $names);
+        // usort() gives a list, so the keys of the filter do not stay.
+        $known = array_filter($names, static fn (string $name): bool => '' !== $name);
         usort($known, self::compare(...));
 
         return \count($known) === \count($names) ? $known : [...$known, ''];
@@ -31,12 +32,13 @@ final class DanishOrder
     /**
      * Compares two names in the Danish order. The digits are compared as text, so "10" comes
      * before "9". The collator gives 0 for some names that are not the same bytes, for example
-     * with a soft hyphen. Then the bytes decide, so that the order is always the same.
+     * with a soft hyphen. Then the bytes decide, so that the order is always the same. The
+     * collator gives false only on an error, and then the bytes decide too.
      */
     public static function compare(string $a, string $b): int
     {
         self::$collator ??= new \Collator('da_DK');
 
-        return (int) self::$collator->compare($a, $b) ?: strcmp($a, $b);
+        return self::$collator->compare($a, $b) ?: strcmp($a, $b);
     }
 }

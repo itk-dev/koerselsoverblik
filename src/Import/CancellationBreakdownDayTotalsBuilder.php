@@ -80,7 +80,7 @@ final readonly class CancellationBreakdownDayTotalsBuilder
      *
      * @param list<array{route: int, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, plannedTime: \DateTimeImmutable, notice: ?int}> $stops
      *
-     * @return list<array{route: int, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, timeBand: CancellationTimeBand, noticeBand: CancellationNoticeBand, cancelledStops: int}>
+     * @return array<string, array{route: int, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, timeBand: CancellationTimeBand, noticeBand: CancellationNoticeBand, cancelledStops: int}> keyed by the group
      */
     private function groups(array $stops): array
     {
@@ -103,7 +103,7 @@ final readonly class CancellationBreakdownDayTotalsBuilder
             ++$groups[$key]['cancelledStops'];
         }
 
-        return array_values($groups);
+        return $groups;
     }
 
     /**

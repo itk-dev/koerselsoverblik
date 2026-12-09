@@ -24,7 +24,9 @@ vars:
   # timeout in src/Import and src/Report.
   # "--only-covering-test-cases" runs only the tests that cover the mutated line, not all tests
   # of their classes. The database tests are slow, so the full classes made mutants time out.
-  INFECTION: '{{ .DOCKER_COMPOSE }} run --rm --env PHP_XDEBUG_MODE=coverage phpfpm php vendor/bin/infection --threads={{ .INFECTION_THREADS }} --ignore-msi-with-no-mutations --only-covering-test-cases'
+  # The main process of Infection needs more than the 512M of the image to write the HTML report
+  # of the run on all code.
+  INFECTION: '{{ .DOCKER_COMPOSE }} run --rm --env PHP_XDEBUG_MODE=coverage phpfpm php -d memory_limit=2G vendor/bin/infection --threads={{ .INFECTION_THREADS }} --ignore-msi-with-no-mutations --only-covering-test-cases'
   MUTATION_LOG: var/infection/infection.json
   MUTATION_TEXT_LOG: var/infection/infection.log
   # The changed-lines run compares with this git reference.

@@ -52,12 +52,14 @@ final class FixedDriverCalculatorTest extends TestCase
 
     /**
      * A citizen with fewer trips than the minimum in a direction is not regular, so the trips are
-     * not counted. The minimum is included.
+     * not counted. The minimum is included. A citizen who is not regular does not stop the count
+     * of the citizens after them.
      */
     public function testCitizenWithFewerTripsThanTheMinimumIsNotCounted(): void
     {
         self::assertSame([], self::calculator()->count(self::trips('P-1', false, array_fill(0, 7, 'A'))));
         self::assertSame([8, 8, 0], self::sums(self::calculator()->count(self::trips('P-1', false, array_fill(0, 8, 'A')))));
+        self::assertSame([8, 8, 0], self::sums(self::calculator()->count([...self::trips('P-1', false, array_fill(0, 7, 'A')), ...self::trips('P-2', false, array_fill(0, 8, 'B'))])));
     }
 
     /**
@@ -97,12 +99,13 @@ final class FixedDriverCalculatorTest extends TestCase
 
     /**
      * The counts are for each route and date. A citizen who moves to another route with another
-     * driver gets the driver changes on the dates of that route.
+     * driver gets the driver changes on the dates of that route. On 7 January, the citizen has a
+     * trip on each route, so the date has one item for each route.
      */
     public function testCountsAreForEachRouteAndDate(): void
     {
         $trips = self::trips('P-1', false, array_fill(0, 7, 'A'));
-        foreach (self::trips('P-1', false, ['B', 'B', 'B'], 20) as $trip) {
+        foreach (self::trips('P-1', false, ['B', 'B', 'B'], 7) as $trip) {
             $trips[] = ['route' => 2] + $trip;
         }
         // Two regular citizens on the same route and date give one item.
@@ -111,14 +114,28 @@ final class FixedDriverCalculatorTest extends TestCase
         $days = self::calculator()->count($trips);
 
         self::assertCount(11, $days);
+        // The result is a list, not keyed by the route and the date.
+        self::assertSame(range(0, 10), array_keys($days));
         $byDay = [];
         foreach ($days as $day) {
             $byDay[$day['route'].' '.$day['serviceDate']->format('Y-m-d')] = [$day['regularTrips'], $day['fixedDriverTrips'], $day['driverChanges']];
         }
         self::assertSame([2, 2, 0], $byDay['1 2026-01-01']);
+        self::assertSame([2, 2, 0], $byDay['1 2026-01-07']);
         self::assertSame([1, 1, 0], $byDay['1 2026-01-08']);
-        self::assertSame([1, 1, 1], $byDay['2 2026-01-20']);
-        self::assertSame([1, 1, 1], $byDay['2 2026-01-22']);
+        self::assertSame([1, 1, 1], $byDay['2 2026-01-07']);
+        self::assertSame([1, 1, 1], $byDay['2 2026-01-09']);
+    }
+
+    /**
+     * A driver just below the limit is not the fixed driver: 16 of 23 trips is 69.6 %, which is
+     * less than 70 %.
+     */
+    public function testDriverJustBelowTheLimitIsNotTheFixedDriver(): void
+    {
+        $trips = self::trips('P-1', false, [...array_fill(0, 16, 'A'), ...array_fill(0, 7, 'B')]);
+
+        self::assertSame([23, 0, 0], self::sums(new FixedDriverCalculator(8, 70)->count($trips)));
     }
 
     /**

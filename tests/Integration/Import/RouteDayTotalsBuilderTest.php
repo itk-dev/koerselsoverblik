@@ -122,6 +122,23 @@ final class RouteDayTotalsBuilderTest extends KernelTestCase
     }
 
     /**
+     * A notice limit of 0 is the lowest limit that the builder accepts.
+     */
+    public function testZeroNoticeLimitIsAccepted(): void
+    {
+        $this->importBase();
+        $container = self::getContainer();
+        $totals = $container->get(RouteDayTotalsRepository::class);
+        $stopRows = $container->get(StopRowRepository::class);
+        $routeRuns = $container->get(RouteRunRepository::class);
+        self::assertInstanceOf(RouteDayTotalsRepository::class, $totals);
+        self::assertInstanceOf(StopRowRepository::class, $stopRows);
+        self::assertInstanceOf(RouteRunRepository::class, $routeRuns);
+
+        self::assertSame(3, new RouteDayTotalsBuilder($totals, $stopRows, $routeRuns, $this->entityManager, 5, 0)->rebuild(self::range('2026-01-05', '2026-01-05')));
+    }
+
+    /**
      * The builder writes the rows in groups, so the memory use does not grow with the range.
      */
     public function testMoreRowsThanOneGroupAreAllStored(): void

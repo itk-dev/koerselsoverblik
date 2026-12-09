@@ -44,6 +44,6 @@ final class StoredCopyException extends \RuntimeException
      */
     public static function unreadableCopy(string $date, \Throwable $previous): self
     {
-        return new self(\sprintf('A copy of %s has a value of an unknown type. The date keeps its rows.', $date), 0, $previous);
+        return new self(\sprintf('A copy of %s has a value of an unknown type. The date keeps its rows.', $date), previous: $previous);
     }
 }

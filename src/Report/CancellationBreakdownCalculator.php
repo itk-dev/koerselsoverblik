@@ -40,9 +40,9 @@ final readonly class CancellationBreakdownCalculator
      */
     public function calculate(DateRangeDto $range, ?int $supplierId): CancellationBreakdownDto
     {
-        /** @var array<string, int> $locations keyed by the name in lower case */
+        /** @var array<array-key, int> $locations keyed by the name in lower case. PHP gives an int key for a name with only digits */
         $locations = [];
-        /** @var array<string, string> $names the first spelling of each name, keyed by the name in lower case */
+        /** @var array<array-key, string> $names the first spelling of each name, keyed by the name in lower case */
         $names = [];
         /** @var array<string, int> $directions keyed by the value of the stop type */
         $directions = [StopType::Pickup->value => 0, StopType::DropOff->value => 0];
@@ -51,9 +51,8 @@ final readonly class CancellationBreakdownCalculator
         foreach ($this->totals->sumOfEachGroup($range, $supplierId) as $count) {
             if (null !== $count->location) {
                 // The database groups the names with no case, so each group can give another
-                // spelling. A key in lower case keeps them one location. The prefix keeps a name
-                // with only digits a string key.
-                $key = 'l:'.mb_strtolower($count->location);
+                // spelling. A key in lower case keeps them one location.
+                $key = mb_strtolower($count->location);
                 $names[$key] ??= $count->location;
                 $locations[$key] = ($locations[$key] ?? 0) + $count->cancelledStops;
                 $directions[$count->stopType->value] += $count->cancelledStops;

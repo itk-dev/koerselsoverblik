@@ -79,6 +79,8 @@ final class DriverChangeDayTotalsBuilderTest extends KernelTestCase
     {
         $this->builder()->rebuild(self::range('2026-01-05', '2026-01-05'));
 
+        // The entity manager forgets the built rows, so that the memory use does not grow.
+        self::assertCount(0, $this->entityManager->getUnitOfWork()->getIdentityMap()[DriverChangeDayTotals::class] ?? []);
         self::assertEquals(new DriverChangeCountDto(10, 10, 3), $this->repository()->sum(self::january()));
         self::assertEquals(new DriverChangeCountDto(7, 7, 0), $this->repository()->sum(self::january(), $this->supplierA->getId()));
         self::assertEquals(new DriverChangeCountDto(3, 3, 3), $this->repository()->sum(self::january(), $this->supplierB->getId()));
@@ -101,7 +103,8 @@ final class DriverChangeDayTotalsBuilderTest extends KernelTestCase
      */
     public function testEachMonthHasItsOwnFixedDriver(): void
     {
-        $this->builder()->rebuildAll();
+        // January has 18 rows with the ignored route, and February has 8.
+        self::assertSame(18 + 8, $this->builder()->rebuildAll());
 
         $months = $this->repository()->sumByMonth(self::range('2026-01-01', '2026-02-28'));
 
@@ -183,6 +186,18 @@ final class DriverChangeDayTotalsBuilderTest extends KernelTestCase
         $this->builder()->rebuildAll();
 
         self::assertSame(['2026-01'], array_keys($this->repository()->sumByMonth(self::range('2026-01-01', '2026-02-28'))));
+    }
+
+    /**
+     * A build of all dates with no stop rows deletes all rows and builds none.
+     */
+    public function testRebuildAllWithNoStopRowsBuildsNoRows(): void
+    {
+        $this->builder()->rebuildAll();
+        $this->entityManager->createQuery('DELETE FROM '.StopRow::class.' row')->execute();
+
+        self::assertSame(0, $this->builder()->rebuildAll());
+        self::assertSame([], $this->repository()->sumByMonth(self::range('2026-01-01', '2026-02-28')));
     }
 
     public function testSumOfEachRoute(): void

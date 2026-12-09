@@ -90,6 +90,8 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
         $causes = $this->calculate();
 
         self::assertSame(['Office portal', 'Driver app', 'System', null], array_column(self::rows($causes->channels), 0));
+        // No value has a share of all cancelled trips too.
+        self::assertSame([null, 2, 2 / 9 * 100], self::rows($causes->channels)[3]);
         self::assertSame(['C', '101', 'A', 'B'], array_column(self::rows($causes->categories), 0));
     }
 
@@ -156,7 +158,8 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
 
     /**
      * Each row has the sum of its late cancellations, also a row with none. A row with only
-     * cancellations with no notice has 0, because other rows of the period have a notice.
+     * cancellations with no notice has 0, because other rows of the period have a notice. The
+     * query sorts the groups by the channel, so the last group ("Telefon") has no notice.
      */
     public function testLateCancellationsOfEachRow(): void
     {
@@ -166,15 +169,16 @@ final class CancellationCauseCalculatorTest extends KernelTestCase
         $this->totals($second, '2026-01-06', 'Driver app', 'Sick', 2, 0, 1);
         $this->totals($first, '2026-01-05', 'System', 'NoShow', 3, 3, 0);
         $this->totals($first, '2026-01-05', 'Office portal', null, 1);
+        $this->totals($first, '2026-01-05', 'Telefon', null, 1);
 
         $causes = $this->calculate();
 
         self::assertSame(
-            [['Driver app', 6, 3], ['System', 3, 0], ['Office portal', 1, 0]],
+            [['Driver app', 6, 3], ['System', 3, 0], ['Office portal', 1, 0], ['Telefon', 1, 0]],
             array_map(static fn (CancellationCauseRowDto $row): array => [$row->value, $row->cancelledTrips, $row->cancelledLateTrips], $causes->channels),
         );
         self::assertSame(
-            [['NoShow', 7, 2], ['Sick', 2, 1], [null, 1, 0]],
+            [['NoShow', 7, 2], ['Sick', 2, 1], [null, 2, 0]],
             array_map(static fn (CancellationCauseRowDto $row): array => [$row->value, $row->cancelledTrips, $row->cancelledLateTrips], $causes->categories),
         );
     }

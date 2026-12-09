@@ -91,7 +91,7 @@ final readonly class DriverChangeDayTotalsBuilder
     private function write(FixedDriverCalculator $calculator, DateRangeDto $months): int
     {
         $built = 0;
-        for ($first = $months->firstDate; $first <= $months->lastDate; $first = $first->modify('first day of next month')) {
+        foreach (new \DatePeriod($months->firstDate, new \DateInterval('P1M'), $months->lastDate) as $first) {
             $month = DateRangeDto::create($first, $first->modify('last day of this month'));
             $days = $calculator->count($this->stopRows->findTripsForDriverChanges($month));
             foreach (array_chunk($days, self::GROUP_SIZE) as $group) {

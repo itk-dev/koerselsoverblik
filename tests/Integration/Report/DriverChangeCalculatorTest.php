@@ -94,6 +94,42 @@ final class DriverChangeCalculatorTest extends KernelTestCase
         self::assertNull($changes->supplierChanges(null));
     }
 
+    /**
+     * The table has a row for each supplier. R-01 has the 6 driver changes, and R-02 has none.
+     */
+    public function testTableHasARowForEachSupplier(): void
+    {
+        $first = new Supplier()->setName('Vognmand A');
+        $second = new Supplier()->setName('Vognmand B');
+        $other = new SubAgreement()->setReference('S')->setSupplier($second);
+        $this->entityManager->persist($first);
+        $this->entityManager->persist($second);
+        $this->entityManager->persist($other);
+        $subAgreement = $this->entityManager->getRepository(SubAgreement::class)->findOneBy(['reference' => 'R']);
+        self::assertInstanceOf(SubAgreement::class, $subAgreement);
+        $subAgreement->setSupplier($first);
+        $this->entityManager->flush();
+        // The route entity has no setter of the sub-agreement.
+        $this->entityManager->getConnection()->executeStatement("UPDATE route SET sub_agreement_id = :id WHERE source_key = 'R-02'", ['id' => $other->getId()]);
+        $this->entityManager->clear();
+
+        $changes = $this->calculator()->calculate(self::select('month', '2026-01-20'));
+
+        self::assertEquals(['Vognmand A' => new DriverChangeCountDto(30, 30, 6), 'Vognmand B' => new DriverChangeCountDto(20, 20, 0)], $changes->suppliers);
+    }
+
+    /**
+     * The calculation has no comparison when the comparison period is before the start of the
+     * data.
+     */
+    public function testNoComparisonBeforeTheStartOfTheData(): void
+    {
+        $changes = $this->calculator()->calculate(self::select('month', '2026-01-20', dataStart: '2026-01-01'));
+
+        self::assertNull($changes->comparison);
+        self::assertEquals(new DriverChangeCountDto(50, 50, 6), $changes->selected);
+    }
+
     private function calculator(): DriverChangeCalculator
     {
         $calculator = self::getContainer()->get(DriverChangeCalculator::class);
@@ -102,8 +138,8 @@ final class DriverChangeCalculatorTest extends KernelTestCase
         return $calculator;
     }
 
-    private static function select(string $type, string $date, ?string $supplier = null): PeriodSelectionDto
+    private static function select(string $type, string $date, ?string $supplier = null, string $dataStart = ''): PeriodSelectionDto
     {
-        return new PeriodRangeFactory('')->create(PeriodFilter::fromQuery($type, $date, null, $supplier, new \DateTimeImmutable('2026-11-09')));
+        return new PeriodRangeFactory($dataStart)->create(PeriodFilter::fromQuery($type, $date, null, $supplier, new \DateTimeImmutable('2026-11-09')));
     }
 }
