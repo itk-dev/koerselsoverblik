@@ -161,7 +161,7 @@ flowchart TB
         parser["StopRowParser"]
         replacer["StopRowReplacer<br/>StopRowRangeDeleter"]
         builder["RouteBuilder"]
-        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder"]
+        aggregator["RouteDayTotalsBuilder<br/>LocationDayTotalsBuilder<br/>CancellationDayTotalsBuilder<br/>CancellationBreakdownDayTotalsBuilder<br/>DriverChangeDayTotalsBuilder"]
         clearer["DrivingDataClearer"]
     end
 
@@ -291,8 +291,12 @@ erDiagram
         int delay_seconds "actual_time minus planned_time, null = no actual time"
         bool planned_solo
         string location_name "the institution, never shown with person_id"
-        bool cancelled_in_time "null = not known"
+        int cancellation_notice_seconds "planned_time minus the time of the cancellation, null = not known"
+        string cancellation_channel "who cancelled, as in the extract"
+        string cancellation_category "why, as in the extract"
         string person_id "from the extract (ADR 004)"
+        string driver_id "the driver of the route on the day, never shown (ADR 006)"
+        string driver_type "Person or Profile, as in the extract"
         int source_row_id FK "unique, the copy of the row (ADR 006)"
         int import_batch_id FK
     }
@@ -349,9 +353,10 @@ erDiagram
     }
 ```
 
-**Terms:**
+**Terms:** the Danish word in brackets is the word of the user interface. Each word has one
+meaning: "rute" is always the route, and "vognløb" is always the route run.
 
-- **Route (vognløb):** a vehicle schedule in the planning system, identified by its name in the
+- **Route (rute):** a vehicle schedule in the planning system, identified by its name in the
   extract, for example `AB-CD-01`.
 - **Sub-agreement (delaftale):** the part of a route name before the last `-` or `_` and the
   digits after it, for example `AB-CD` in `AB-CD-01`, or `TEST` in `TEST_01`. A name without such
@@ -362,10 +367,11 @@ erDiagram
   dates. The routes of a sub-agreement with no supplier count as "Unknown". An administrator can
   ignore a sub-agreement whose routes are not route runs, for example "Turbestilling". The
   figures leave out its routes.
-- **Route run:** one chain of pickups and drop-offs on a route, from the first citizen getting in
-  until the vehicle is empty again. A route can have several runs a day. The extract gives each
-  run a block number. Punctuality and solo routes are measured per run.
-- **Trip:** one citizen's journey from pickup to drop-off.
+- **Route run (vognløb):** one chain of pickups and drop-offs on a route, from the first citizen
+  getting in until the vehicle is empty again. A route can have several runs a day. The extract
+  gives each run a block number. Punctuality and solo routes are measured per run.
+- **Trip (tur):** one citizen's journey from pickup to drop-off. All booked trips are "Bestilte
+  ture", also the cancelled trips.
 
 | Entity | Purpose |
 | --- | --- |
@@ -378,8 +384,11 @@ erDiagram
 | `RejectedStopRow` | A rejected row in the range of its upload, with the row number, the reason and the copy of the row. A later read through a corrected mapping can import it |
 | `SourceRow` | The copy of one row of the extract, for one `StopRow` or one `RejectedStopRow`. See [Keep a copy of each imported row](#keep-a-copy-of-each-imported-row) |
 | `RouteRun` | Derived: one route run with its first pickup and its last drop-off, each with the planned time, the actual time and the delay, and the peak passengers. A later feature adds the distances and the durations. See [open decisions](#open-decisions) |
-| `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
+| `RouteDayTotals` | Derived: the counters for one route and date that the driving figures are summed from, and the tolerance and the notice limit of the build. It has all routes, also the routes of an ignored sub-agreement. It has no citizens and no person ids |
 | `LocationDayTotals` | Derived: the measured pickups and drop-offs, and those of them that are on time, for one location, route and date, and the tolerance of the build. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `CancellationDayTotals` | Derived: the cancelled trips of one route, date, channel and category, and of them the trips cancelled in time and too late, with the notice limit of the build. An empty channel or category is `NULL`. It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `CancellationBreakdownDayTotals` | Derived: the cancelled stops of one route, date, location, stop type, time band and notice band, with the notice limit of the build. A stop at a home has no location (`NULL`). It has all routes, also the routes of an ignored sub-agreement. It has no person ids |
+| `DriverChangeDayTotals` | Derived: the trips of the regular citizens on one route and date, of them the trips of the citizens with a fixed driver, and of these the driver changes, with the two settings of the rule of the build. The rule uses the whole calendar month. It has all routes, also the routes of an ignored sub-agreement. It has no person ids and no driver ids |
 | `MonthCitizens` | Derived: the number of citizens in one calendar month, for all suppliers (no supplier) or for one supplier. It has no person ids |
 | `DailyCount` | Manually entered mails, complaints and phone calls for one date |
 
@@ -405,20 +414,52 @@ the request can become old when the flag changes. With all suppliers, the list h
 routes. This is sufficient for some hundreds of routes. Check it again if the routes become
 thousands.
 
-**Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals` and `LocationDayTotals`
-are rebuilt from `StopRow` for the dates an import touched, and `MonthCitizens` for the full
-months of those dates. The derived tables hold no information that can't be recalculated.
+**Derived tables are always rebuildable.** `RouteRun`, `RouteDayTotals`, `LocationDayTotals`,
+`CancellationDayTotals` and `CancellationBreakdownDayTotals` are rebuilt from `StopRow` for the
+dates an import touched, and `MonthCitizens` and `DriverChangeDayTotals` for the full months of
+those dates. The derived tables hold no information that can't be recalculated.
 
 - A change of the supplier or the ignored flag of a sub-agreement needs no rebuild of
-  `RouteDayTotals` and `LocationDayTotals`, because the queries apply them with
-  `CountedRouteFilter`.
+  `RouteDayTotals`, `LocationDayTotals` and `CancellationDayTotals`, because the queries apply
+  them with `CountedRouteFilter`.
 - The counts on time of `RouteDayTotals` and `LocationDayTotals` depend on
-  `APP_PUNCTUALITY_TOLERANCE_MINUTES`. Each row stores the tolerance of its build. A sum fails
-  with `OtherToleranceException` if a row has another tolerance. Then run
-  `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the three derived tables
-  of the figures again in one transaction.
-- `LocationDayTotals` keeps the location name of the stop rows, because the figures group by it.
-  It has no person id, so a location is only a group of stops.
+  `APP_PUNCTUALITY_TOLERANCE_MINUTES`, and the cancellations in time and too late of
+  `RouteDayTotals` and `CancellationDayTotals`, and the notice bands of
+  `CancellationBreakdownDayTotals`, depend on `APP_CANCELLATION_NOTICE_MINUTES`. Each row stores
+  the settings of its build. A sum fails with `OtherSettingException` if a row has another value of
+  a setting. Then run `app:driving-data:rebuild-totals --no-debug`. It builds all dates of the six
+  derived tables of the figures again in one transaction.
+- The driver changes of `DriverChangeDayTotals` depend on `APP_FIXED_DRIVER_MIN_TRIPS` and
+  `APP_FIXED_DRIVER_MIN_PERCENT`. Each row stores both, and a sum fails in the same way if a row
+  has another value. The minimum must be 1 or more, and the percent must be 60, 70, 80 or 90.
+  `FixedDriverCalculator` stops an import, a clear or a read of the copies with another value.
+  `app:driving-data:rebuild-totals` stops before it changes data.
+- `DriverChangeDayTotalsBuilder` finds the fixed driver of a citizen from all trips of a calendar
+  month (see "Driver changes" in [open decisions](#open-decisions)). Thus an import, a clear and
+  a read of the copies build the full months of their dates again. A read of the copies builds the
+  month for each date, so that each date stays one transaction. The builder reads the counted
+  trips of one month at a time with `StopRowRepository::findTripsForDriverChanges()`, and counts
+  them in PHP. The trips have the person id and the driver id, but the rows of the table have
+  neither.
+- The totals that were built before the stop rows had a notice have the limit
+  `RouteDayTotals::NOTICE_NOT_CALCULATED` (-1). A build does not give their stop rows a notice,
+  so the sum fails with a message to run `app:driving-data:read-copies`. This check comes before
+  the check of the settings, because those ask for a build. A build would remove the mark, and the
+  cancellations would then show as "unknown" with no error. Thus `app:driving-data:rebuild-totals`
+  builds nothing while a row has the mark. It shows a warning and succeeds, because each deploy
+  runs it after the migrations, and the deploy must continue.
+- The `CancellationDayTotals` rows from before the counters of the notice (#193) also have the
+  limit -1. Their stop rows already have a notice, so a build is sufficient. The sum fails with
+  the message to run `app:driving-data:rebuild-totals`, as for another limit.
+- The notice limit must be 0 or more. `app:driving-data:rebuild-totals` stops before it changes
+  data, and `RouteDayTotalsBuilder` and `CancellationDayTotalsBuilder` stop in an import or a
+  read of the copies.
+- `LocationDayTotals` and `CancellationBreakdownDayTotals` keep the location name of the stop
+  rows, because the figures group by it. They have no person id, so a location is only a group of
+  stops.
+- `CancellationBreakdownDayTotalsBuilder` reads the cancelled stops of the range, and calculates
+  the bands in PHP (`CancellationTimeBand`, `CancellationNoticeBand`), because the time band needs
+  the hour of the planned time.
 - The citizens are distinct person ids, so the citizens of two days or two months cannot be
   added. `MonthCitizens` holds the count of each calendar month, for all suppliers and for each
   supplier, with no person ids. A period that is not a calendar month is counted on `StopRow`.
@@ -440,8 +481,8 @@ months of those dates. The derived tables hold no information that can't be reca
   thus deletes the counts of those months. Decide this before the job is built.
 - `DayTotalsDto::fromRow()` fails if a query row has no value for a counter that the query must
   give. Thus a wrong alias in a query does not give zeros with no error.
-- `OtherToleranceListener` shows `OtherToleranceException` as a page with the status 503. The
-  page names the command, so that the admin does not have to read the log first.
+- `OtherSettingListener` shows `OtherSettingException` as a page with the status 503. The page
+  names the setting and the command, so that the admin does not have to read the log first.
 
 ## Importing driving data
 
@@ -487,7 +528,10 @@ sequenceDiagram
     C->>A: rebuild(range)
     A->>DB: replace RouteDayTotals rows in the range
     C->>DB: replace LocationDayTotals rows in the range
+    C->>DB: replace CancellationDayTotals rows in the range
+    C->>DB: replace CancellationBreakdownDayTotals rows in the range
     C->>DB: replace MonthCitizens rows of the months of the range
+    C->>DB: replace DriverChangeDayTotals rows of the months of the range
     C->>DB: update ImportBatch counts, commit
     C->>C: delete the file
     C-->>Admin: result page
@@ -537,8 +581,8 @@ for all the uploaded dates. Thus the parser keeps a copy of each row
 ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md), proposed):
 
 - The copy holds the field columns, the row id columns and the kept columns of the mapping, keyed
-  by the column name. A later task can read the copies again through a changed mapping, with no
-  new upload.
+  by the column name. The command `app:driving-data:read-copies` reads the copies again through a
+  changed mapping, with no new upload (see [Read the stored copies again](#read-the-stored-copies-again)).
 - `SourceCells` makes the copy, and the cells again from a copy. The copy keeps the type of each
   cell: text, numbers and booleans are JSON values, and a duration, a date and time and an Excel
   error are objects with one key, for example `{"duration": "P0DT25H10M0S"}`. An empty cell is
@@ -567,6 +611,47 @@ for all the uploaded dates. Thus the parser keeps a copy of each row
   Thus two imports of the same dates that overlap can leave copies with no row. The command
   `app:driving-data:delete-orphan-copies` deletes them with `SourceRowRepository::deleteOrphans()`.
   A cron job runs it each night. The import does not call it, because it reads all copies.
+
+### Read the stored copies again
+
+After go-live an upload deletes the file, so the copies are the only source of the dates that
+were imported before. `app:driving-data:read-copies <FIRST_DATE> <LAST_DATE>` reads the copies of
+a range again through the current mapping (#61). Use it after a new field from a kept column, a
+changed rule of the mapping, or a mapping error that rejected rows.
+
+- `StopRowParser::parseCopies()` reads copies with the same rules as the rows of a file. It makes
+  a row from each copy, with the columns of the copy and the columns of the mapping as the header.
+  A column of the mapping that is not in a copy is an empty cell.
+- The new copy of a row has all the columns of the old copy, also a column that the mapping no
+  longer keeps. Thus a read loses no data.
+- `StoredCopyReader` works through the range one date at a time, as an import of one day. The
+  replacement deletes the copies of the date, so the reader reads them first. The copies of one
+  day fit in the memory, and a range of any length does not. Each date is one transaction, with
+  its own batch (`StoredCopyReader::FILE_NAME`), and builds the route runs, the totals and the
+  citizens of its month again.
+- A date with no stored rows is not changed, so the read does not empty a date.
+- The read reads the same rejected rows that the replacement of the date deletes
+  (`RejectedStopRowRepository::copiesInRange()`): the rows of the date, and the rows with no date
+  of a batch of that date only. A rejected row with no date of a larger batch belongs to no single
+  date, so the read neither reads nor deletes it.
+- Each row keeps the number of its row in the file. `StopRow` stores the number since #61. A stop
+  row that was imported before has no number, so the read gives it its place on the date.
+- The rows get the name of the mapping of the read, also the rows that another mapping imported.
+- The read makes the preview first, and changes no data. The preview reads all copies of the
+  range through the mapping, and collects the columns of the copies on the way. The read does not
+  start if the preview finds one of these problems:
+  - no copy of the range has a column of a required field or of the row id, as a file with a
+    missing column. A missing column of an optional field gives no value, and a warning.
+  - a copy gives another date than the date of its row. The replacement of one date would lose
+    that row.
+  - a date has stop rows, but its copies give none. A date with only rejected rows can give no
+    stop rows.
+  - a copy has a value of an unknown type.
+- If a date fails during the read, for example with a row id that is stored on another date, that
+  date keeps its rows, and the dates before it are read again. After the exception, Doctrine has
+  closed the entity manager.
+- The audit log records each read with the range, the mapping and the counts of the dates that are
+  read, also when a date fails. Then the record is a warning with the failed date.
 
 ### The reference extract
 
@@ -599,30 +684,43 @@ permitted, for example "7 of 80 runs".
 | `actual_time` | `StatusUpdateTime` | Excel date and time | Empty when the stop has no registration. |
 | `planned_solo` | `kørselstype` | text code | Two codes: solo and shared. |
 | `location_name` | `Placename` | text | The institution of a trip. Empty in the reference extract. Never shown with a person id, or written to a log or to the output of a command. |
-| `cancelled_in_time` | `RettidigAflysningsvarsel` | text code | "yes" when the trip is cancelled on an earlier date, or more than 60 minutes before the planned arrival. "no" in all other rows, also when the stop is not cancelled. Optional. See "Cancellation notice" in [open decisions](#open-decisions). |
+| `cancelled_at` | `aflysningstidspunkt` | Excel date and time | The date and the time of the cancellation. Empty when the stop is not cancelled. The import calculates the notice from it (see [Times](#times)). Optional. |
+| `cancellation_channel` | `afbestillingskanal` | text | Who gave the cancellation, for example `Driver app`. Empty when the stop is not cancelled. Optional. |
+| `cancellation_category` | `aflysningskategori` | text | Why the trip was cancelled. The list of categories is not fixed, and the institution portal often gives no category. Optional. |
+| `driver_id` | `chauffør` | text | The id of the driver of the route on the day, for the driver changes. It is personal data about the driver ([ADR 006](adr/006-keep-a-copy-of-each-imported-row.md)). Never shown, or written to a log or to the output of a command. The detail pages of a row always show `(skjult)`, as for the person id, also when a mapping does not name the column in `hidden_columns`. Optional. |
+| `driver_type` | `chaufførtype` | text | `Person`, or `Profile` for a driver profile that many routes share. Empty when the route has no driver. Optional. |
 
-**Why the planned time comes from `PlannedDeparture`:** the extract has a planned arrival
-(`PlannedArrival`) and a planned departure (`PlannedDeparture`) for each stop. The departure is
-some minutes after the arrival. The transport office measures punctuality against the planned
-departure, because the driver registers the stop when the citizen is in or out of the car.
+**Why the planned time comes from `PlannedDeparture`:** the planning system has a planned arrival
+(`PlannedArrival`) and a planned departure (`PlannedDeparture`) for each stop. The current report
+exports only the departure. The departure is some minutes after the arrival. The transport office
+measures punctuality against the planned departure, because the driver registers the stop when
+the citizen is in or out of the car.
 `StatusUpdateTime` is that registration.
 
 **Why the run comes from `blocknumber`:** the extract also has a column for the start and a column
 for the end of a block. In the reference extract, one run has a start but no end. A split on the
 end flag joins that run with the next run. The block number gives each run directly.
 
-**Columns in the copy only:** the `default` mapping keeps all the other columns in the copy of a
-row, but not the personal data. For example:
+**Columns in the copy only:** the `default` mapping keeps the other columns of the current
+report in the copy of a row, but not the personal data. A column that the report does not export
+is not in the mapping. If a feature needs such a column, the transport office adds it to the
+report first. The kept columns are:
 
-- the ids of trips, trip requests, routes, addresses, locations, places and paths
-- the requested times, the service times, the planned arrival and the planned activity times
-- the cancellation columns: the cancellation id, the time of the cancellation, and the notice in
-  minutes (`aflysningsvarsel`). The notice uses only the time of day of the cancellation, so it is
-  not correct for a cancellation on an earlier day (see "Cancellation notice" in
-  [open decisions](#open-decisions))
+- the ids of trips, addresses, locations and places
+- the cancellation columns: the cancellation id, the notice in minutes (`aflysningsvarsel`), and
+  the code "in time" (`RettidigAflysningsvarsel`). The report calculates the notice from the date
+  and the time of the cancellation to the planned arrival of the pickup, and the code with a
+  fixed limit of 60 minutes. The application does not use them. They are in the copy, so that
+  the notice of the report and the notice of the application can be compared (see "Cancellation
+  notice" in [open decisions](#open-decisions))
+- the type of a cancellation (`aflysningstype`). It is empty when the stop is not cancelled, and
+  it follows from the channel
 - `prisprminut`, the price per minute, for the cost of empty running
 - `passengers`, the passengers after the stop before the cancellations are removed
 - `blokstart` and `blokslut`
+- `vogn`, `vogntype` and `operatør`, for the number of vehicles. A vehicle
+  profile (`vogntype` is `Profile`) is on many routes at the same time, so its `vogn` is not one
+  vehicle (see "Number of vehicles" in [open decisions](#open-decisions))
 
 No feature uses these columns yet. A later feature can add typed fields for them, and fill the
 fields from the copies.
@@ -656,6 +754,11 @@ MariaDB must use the same time zone. The import stores the times with no convers
   then correct.
 - Store a delay in seconds. A figure compares it with a tolerance in minutes × 60, so no rounding
   rule is necessary. `StopRowDto` calculates `delay_seconds` at the import.
+- Calculate the notice of a cancellation in the same way: the planned time minus the time of the
+  cancellation, from `getTimestamp()`, in seconds. `StopRowDto` calculates
+  `cancellation_notice_seconds` at the import. A cancellation after the planned time has a
+  negative notice. The notice across a change to or from summer time is correct. The report of
+  the planning system counts a day as 1,440 minutes, so its notice is 60 minutes wrong there.
 
 The browser shows the times as they are stored.
 
@@ -751,10 +854,22 @@ would only delete data. The batch has no user. The command does not delete the f
    - `LocationDayTotalsBuilder` then replaces the `LocationDayTotals` rows for the range, one per
      location, route and date. `StopRowRepository::countLocationDayTotals()` counts the
      completed pickups and drop-offs with a delay and a location name. It also counts all routes.
+   - `CancellationDayTotalsBuilder` then replaces the `CancellationDayTotals` rows for the range,
+     one per route, date, channel and category. `StopRowRepository::countCancellationDayTotals()`
+     counts the cancelled pickups, as the cancelled trips of `countDayTotals()`. Thus a trip that
+     is cancelled at the pickup and at the drop-off counts one time. It counts the trips in time
+     and too late with the same limit and rule as `countDayTotals()`. It also counts all routes.
+   - `CancellationBreakdownDayTotalsBuilder` then replaces the `CancellationBreakdownDayTotals`
+     rows for the range, one per route, date, location, stop type, time band and notice band.
+     `StopRowRepository::findCancelledStopsForBreakdown()` reads the cancelled pickups and
+     drop-offs, and the builder counts them in PHP. It also counts all routes.
    - `MonthCitizensBuilder` then replaces the `MonthCitizens` rows of the full months of the
      range: from the first day of the month of the first date to the last day of the month of the
      last date. It counts each month with `StopRowRepository::countCitizensByMonth()`, for all
      suppliers and for each supplier.
+   - `DriverChangeDayTotalsBuilder` then replaces the `DriverChangeDayTotals` rows of the full
+     months of the range, one per route and date with a trip of a regular citizen.
+     `FixedDriverCalculator` holds the rule. It also counts all routes.
 7. **Clean up.** The uploaded file is deleted, and the `ImportBatch` is updated with the counts,
    the rejection reasons and the warnings (`ImportBatch::complete()`). They never have a field
    value.
@@ -844,8 +959,11 @@ wrong upload.
      `SourceRow` copies. A rejected row with no date belongs to the range when the whole range of
      its batch is in the range, as for an import. The page clears one date, so such a row of a
      batch of more than one date needs the command.
-   - It deletes the `RouteRun`, `RouteDayTotals` and `LocationDayTotals` rows of the date.
+   - It deletes the `RouteRun`, `RouteDayTotals`, `LocationDayTotals`, `CancellationDayTotals` and
+     `CancellationBreakdownDayTotals` rows of the date.
    - `MonthCitizensBuilder` builds the `MonthCitizens` rows of the month again.
+   - `DriverChangeDayTotalsBuilder` builds the `DriverChangeDayTotals` rows of the month again,
+     because the other dates of the month can lose or get a fixed driver.
 4. After the commit, the clearer writes who cleared which range, and the deleted counts, to the
    `driving_data_audit` log channel. The channel has its own file, so the error threshold of the
    other handlers does not discard it. The log has no field values.
@@ -968,11 +1086,14 @@ The parts of the filters:
   the page when a keyboard user moves through the options (WCAG 3.2.2).
 - `PeriodSelector` reads the filters for both controllers. A supplier id that does not exist
   gives all suppliers. The selector also gives the suppliers of the filter bar, from the same
-  query, so the template does not read the database.
+  query, so the template does not read the database. `SupplierRepository::findAllByName()` gives
+  them in the Danish order, as the supplier tables.
 - With a supplier, `CountedRouteFilter` limits the queries of the totals to the routes of the
   sub-agreements of the supplier. `PunctualityCalculator` gives the
   total and the worst routes of the supplier only. The supplier tables always show all
-  suppliers.
+  suppliers, so that the user can compare. The row of the selected supplier has
+  `aria-current="true"`, and a style highlights it. `PeriodSelectionDto::supplierName()` gives
+  the name of the row.
 
 **Calculation:** `KpiCalculator` runs one aggregate query per range and returns a `Kpis` value
 object.
@@ -1009,8 +1130,18 @@ The page is `/punctuality` (`PunctualityController`, `ROLE_VIEW_OVERVIEW`). The 
 the period and the comparison (see "Periods" above). `PunctualityPageBuilder` calculates the
 selected period, the comparison period and the 12 months up to the period, for the sparklines
 and the charts. `PunctualityPageDto` gives the change of each measure from the comparison
-period. The page does not show the driver changes and the no-shows of the prototype, because the
-import does not read their columns.
+period. The page does not show the no-shows of the prototype. The no-shows have a temporary rule,
+which the activity page uses (see "No-shows").
+
+**Driver changes:** the tile "Kørt af anden chauffør" and the column "Anden chauffør" of the
+supplier table use a temporary rule (#216, see "Driver changes" in
+[open decisions](#open-decisions)). `DriverChangeCalculator` sums `DriverChangeDayTotals` for the
+selected period, the comparison period, the 12 months and each route, as the punctuality does.
+The controller calls it, not `PunctualityPageBuilder`, because the overview uses the page builder
+and does not show the driver changes. The tile shows a share, so that months with different
+volumes can be compared. Its note also gives the share of the trips of the regular citizens with a
+fixed driver, because a low share makes the driver changes look better. The issue had a tile of its
+own for this share, but the share is near 100 % in most months, so the note is enough.
 
 The figures do not include the routes of an ignored sub-agreement (see "Data model"). The page
 does not name the ignored sub-agreements. A list of many references made the page difficult to
@@ -1043,7 +1174,11 @@ drop-offs, not as counts.
   `PunctualityPageDto::lateRuns()` and `over30()` give a `LateTrendDto`.
 - The chart "Forsinkelser fordelt på intervaller" shows the share of each late band in each
   month, on a percent axis (`lateBandShares()`). The title of each bar also gives the count
-  (`lateBandCounts()`). A month with no measured runs has no bar.
+  (`lateBandCounts()`). A month with no measured runs has no bar, but a light dashed mark over
+  the plot height, with the title "Ingen data", and the legend shows the mark. A month with
+  measured runs and no late runs stays empty. `ColumnChartGeometry` marks a label when no series
+  has a value there (`NoDataMarkDto`). The columns of the activity page are counts, so they always
+  have a value, and no mark.
 
 **Chart width:** the SVG of a chart scales to the width of its panel, and its text scales too.
 The chart of the delays is in a panel of half the width, so its viewBox has half the width
@@ -1065,53 +1200,41 @@ that a small share does not show as "0 %". A share above 0 that rounds to 0 show
 decimals, for example "1,25 %". The hidden data table of a chart of shares gives the share and
 the count, as the bar titles do.
 
-| Measure (Danish label) | Measured rows |
-| --- | --- |
-| Afhentning pr. borger | All completed pickups with a delay |
-| Afsætning pr. borger | All completed drop-offs with a delay |
-| Afhentning pr. vognløb | The first pickup of each route run, if it is measured |
-| Afsætning pr. vognløb | The last drop-off of each route run, if it is measured |
+**Figures:** [charts.md](charts.md) tells what each figure of the page counts and leaves out: the
+four measures, the delay bands, the worst locations, the worst routes and the tones. This section
+keeps the rules of the queries and the design.
 
-- **On time:** a delay of at most `APP_PUNCTUALITY_TOLERANCE_MINUTES` × 60 seconds. An early stop
-  is on time. Each measure is on time ÷ measured × 100. No measured rows give no value, not 0 %.
 - **No delay in SQL:** the import calculates `delay_seconds` in PHP ([Times](#times)). The queries
   of `RouteDayTotalsBuilder` and `LocationDayTotalsBuilder` only compare it with the limits, and
   count.
 - **Ignored sub-agreements:** the queries do not count the stops and the runs of the routes of an
   ignored sub-agreement.
-- **Delay bands:** on time, more than the tolerance to 10 minutes, more than 10 to 30 minutes, and
-  more than 30 minutes. A delay on the edge is in the lower band. The bands per vognløb count the
-  measured last drop-offs. The bands per borger count all measured drop-offs. See
-  [charts.md](charts.md).
+- **Delay bands:** the import counts the bands with the limits of `RouteDayTotalsBuilder`, so a
+  change of a limit needs a build of the totals.
 - **Supplier:** `RouteDayTotalsRepository::sumOfEachRoute()` adds the rows of each route.
   `RouteRepository::findWithSuppliers()` then gives the supplier of the sub-agreement of each
   route. The routes of a sub-agreement with no supplier count as "Unknown". The suppliers are in
-  the order of the name, with "Unknown" last.
-- **Worst routes:** the 10 routes with the most late runs at the last drop-off. On the same
-  number, the route with the lower punctuality is first, and then the route name decides. Thus a
-  route with one late run (0 %) is not above a route with many late runs. A route with no late
-  run is not in the list. If the period has measured runs, but none is late, the panel tells this,
-  and not "no data". The list has no minimum of runs, because the period can be one day.
-- **Worst locations:** the 10 locations with the lowest punctuality of the pickups and the
-  drop-offs together, with the rule of the measures "pr. borger". On the same punctuality, the
-  location with more measured stops is first, and then the name decides. A stop with no location
-  name is not counted. The panel is after the supplier table and before the worst routes. It
-  shows a location only as a group of stops, never with a person id. The supplier filter applies.
-  - A location needs at least `APP_PUNCTUALITY_LOCATION_MIN_STOPS` measured stops in the period
-    to be ranked. Otherwise a location with one late stop (0 %) is above a location with many
-    late stops. `WorstLocationsDto` gives the ranked locations, the number of left-out locations
-    and the minimum.
-  - The "?" help of the panel gives the rule and the minimum. The panel foot gives the number of
-    left-out locations. If all locations are left out, the panel says that no location has the
-    minimum, not that the period has no data.
-  - The minimum applies when the page reads the totals, so a change needs no rebuild.
-- **Tone:** `PunctualityTone` is ok at or above `APP_PUNCTUALITY_TARGET`, warn at or above 70 %,
-  and danger below.
+  the Danish order of the name (`DanishOrder`), with "Unknown" last. Æ, Ø and Å come after Z, and
+  "Aa" is the same letter as "Å". The three supplier tables use the same order.
+- **Worst routes:** the list ranks by the number of late runs, not by the punctuality, so that a
+  route with one late run (0 %) is not above a route with many late runs. The list has no minimum
+  of runs, because the period can be one day.
+- **Worst locations:** the panel is after the supplier table and before the worst routes. It
+  shows a location only as a group of stops, never with a person id. A location needs at least
+  `APP_PUNCTUALITY_LOCATION_MIN_STOPS` measured stops in the period, because otherwise a location
+  with one late stop (0 %) is above a location with many late stops. `WorstLocationsDto` gives
+  the ranked locations, the number of left-out locations and the minimum. The minimum applies
+  when the page reads the totals, so a change needs no rebuild.
+- **Tone:** `PunctualityExtension` reads `APP_PUNCTUALITY_TARGET` and
+  `APP_PUNCTUALITY_WARNING_LIMIT`, and stops with a `LogicException` if the warning limit is above
+  the target. The status of the goal panel only needs the target
+  (`PunctualityTone::reachesTarget()`).
 
 ### Overview
 
 The overview (`/`, `OverviewController`, `ROLE_VIEW_OVERVIEW`) shows the figures of the selected
 period before `KpiCalculator` above exists. It has the same filter bar as the punctuality page.
+[charts.md](charts.md#overview) tells what each figure of the page counts and leaves out.
 
 - The trips come from `RouteDayTotals`. A trip is a pickup with any status.
 - `StopRowRepository::countCitizens()` counts the citizens who were driven: the distinct person
@@ -1133,8 +1256,10 @@ period before `KpiCalculator` above exists. It has the same filter bar as the pu
   runs that are not cancelled and have a peak of 1 or more, and the real solo runs: the runs with
   a peak of 1. A run with a peak of 0 had no citizen in the car, so it is neither solo nor shared,
   and it does not count. The sums do not count the runs of an ignored sub-agreement.
-- The tile "Reelt solo" shows the share, with no tone, because the share has no target. A month
-  with no counted runs has no share. The tile then shows "–" and has no note.
+- The tile "Reelt solo" shows the share, with no tone, because the share has no target. The
+  change has the tone "lower is better" (`trend_tone(change, false)`), because the conclusion
+  counts a higher share as worse. A month with no counted runs has no share. The tile then shows
+  "–" and has no note.
 - A route run that was imported before the peak existed has no peak until the next import.
 - `SupplierTableCalculator` gives the table "Leverandørerne side om side". It sums the trips,
   the cancelled trips and the real solo runs of each route, and adds the routes of each supplier,
@@ -1168,8 +1293,10 @@ has, so it adds no query.
   trips, it is even more sensitive.
 - The headline (`ConclusionTone`): only better measures give "Servicen er blevet bedre.", only
   worse measures give "Servicen er blevet dårligere.", both give "Blandet billede.", and none give
-  "Stort set uændret.". A selected measure with no value in one of the two periods gives "Ingen
-  sammenligning for denne periode.".
+  "Stort set uændret.". A selected measure with no value in one of the two periods is left out
+  (`ConclusionDto::$missing`). The other measures make the headline and the sentence, and the
+  callout adds "Ingen sammenligning for {measures}." With no measure left, the headline is "Ingen
+  sammenligning for denne periode.", and the callout does not name the measures.
 - The sentence has the two periods and one clause for each measure. The values are escaped before
   they go into the translation, so the translation can put the value of the period in bold.
 - "Tilpas konklusion" is a `<details>` element with a GET form, so it needs no script. The
@@ -1203,8 +1330,9 @@ approximately 15 to 38 seconds.
 The page "Kørselsaktivitet" (`/activity`, `ActivityController`, `ROLE_VIEW_OVERVIEW`) shows the
 volume of the driving and the cancellations. It has the same filter bar as the punctuality page.
 As on the punctuality page, the figures do not include the routes of an ignored sub-agreement.
-The lede tells this for all figures of the page, but it does not name the ignored
-sub-agreements.
+The dialog "Om tallene" tells this for all pages, but it does not name the ignored
+sub-agreements. [charts.md](charts.md#activity-page) tells what each figure of the page counts
+and leaves out.
 
 - `ActivityPageBuilder` reads the totals of the 12 months with
   `RouteDayTotalsRepository::sumByMonth()`. A selected period or a comparison period that has the
@@ -1217,25 +1345,45 @@ sub-agreements.
 - The first row of tiles has the volume, and the second row the cancellations.
 - A period with no trips has no data. The tiles then show "–" and have no note.
 - A change of a count has no tone, because more volume is not better or worse. A lower share of
-  cancelled trips is better.
+  cancelled trips is better. Fewer no-shows are better.
+- The tile "Ture uden fremmøde" (#197) shows the no-shows: the trips that were cancelled too late
+  with the category `NoShow` (`CancellationDayTotalsRepository::NO_SHOW_CATEGORY`). See
+  "No-shows" in [open decisions](#open-decisions).
+  - The no-shows are a part of the late cancellations, so the tile is never more than the late
+    cancellations of the same period. A `NoShow` that is cancelled in time, or with no time of
+    the cancellation, is not counted.
+  - `ActivityPageBuilder` reads them from the cause totals with
+    `CancellationDayTotalsRepository::sumNoShowsByMonth()` and `sumNoShows()`, by the same rule
+    for the months as the other totals. Thus the tile needs no extra column.
+  - The category column has the collation `utf8mb4_bin`, so only the value `NoShow` with these
+    capital letters counts.
+  - A period with no trips shows "–", as the other count tiles, also if the cause totals have
+    rows. A row of the cause totals with another notice limit asks for a build.
+  - A no-show is late. If no cancelled trip of a period or a month has a notice, the late
+    cancellations are not known (`DayTotalsDto::knownCancelledLateTrips()` gives null). Then the
+    no-shows are not known either: the tile shows "–", and the change and the sparkline have no
+    value for that period or month. The help of the tile tells this.
 - A comparison period that starts before the data gives no change of a count. The share is still
   compared, as on the overview.
 - The route runs come from the counter `notCancelledRuns` of `RouteDayTotals`: the runs that are
   not cancelled, also a run with a peak of 0 or no peak. The counter `runs` is different: it is
   the base of the share of the real solo runs, so it counts only the runs with a citizen in the
   car.
-- The late cancellations come from the code `cancelled_in_time` of the stop rows. The counters
-  `cancelledInTimeTrips` and `cancelledLateTrips` of `RouteDayTotals` count only the cancelled
-  pickups, because the extract has "no" also on a stop that is not cancelled. A cancelled pickup
-  with no code counts for neither (`DayTotalsDto::cancelledUnknownTrips()`).
+- The late cancellations come from the notice of the pickup (`cancellation_notice_seconds`). A
+  cancelled pickup is cancelled in time when its notice is more than
+  `APP_CANCELLATION_NOTICE_MINUTES` × 60 seconds, and too late when it is equal or less. A
+  cancellation after the planned time is too late. The counters `cancelledInTimeTrips` and
+  `cancelledLateTrips` of `RouteDayTotals` count only the cancelled pickups, because a trip
+  counts at its pickup. A cancelled pickup with no time of the cancellation counts for neither
+  (`DayTotalsDto::cancelledUnknownTrips()`).
 - The bar of the period and the columns of the months split the trips into completed, cancelled
-  in time, cancelled too late and no registration. The cancelled trips with no code are a part
-  only when the period or a month has some (`ActivityPageDto::hasCancelledWithNoCode()`). The
+  in time, cancelled too late and no registration. The cancelled trips with no notice are a part
+  only when the period or a month has some (`ActivityPageDto::hasCancelledWithNoNotice()`). The
   parts add up to the trips.
 - The line chart has the share of all cancelled trips and the share of the late cancellations.
   The distance between the two lines is the cancellations in time and the cancellations with no
-  code.
-- If no cancelled trip of a period has a code, the share of the late cancellations is not known.
+  notice.
+- If no cancelled trip of a period has a notice, the share of the late cancellations is not known.
   `DayTotalsDto::cancelledLatePercent()` then gives null, and the page shows "–", not 0 %.
 - `ActivityTableCalculator` gives the two tables from one `sumOfEachRoute()` and one
   `RouteRepository::findWithSuppliers()`:
@@ -1246,13 +1394,57 @@ sub-agreements.
     cancelled trips, the late cancellations and their share, the route runs, and the completed
     trips for each run. The order is as in the supplier table of the overview. This table always
     shows all suppliers.
-- The page does not show where and when the cancellations come, who cancels, and the no-shows of
-  the prototype. See the open decisions "Cancellation notice", "Cancellation cause" and
-  "No-shows".
+  - The column "Vognløb" counts `notCancelledRuns`, as the tile. The completed trips for each
+    run divide by `runs`, the runs with a citizen in the car, so that a run with no citizen does
+    not make the value lower (`ActivitySupplierRowDto::completedPerRun()`). A note under the
+    table tells the difference, as the note of the supplier table of the punctuality page.
+  - If no cancelled trip of a supplier has a notice, the late cancellations and their share show
+    "–", not 0.
+- The panel "Hvem aflyser, og hvorfor?" shows who cancels and why (#186).
+  `CancellationCauseCalculator` reads one sum of each channel and category with
+  `CancellationDayTotalsRepository::sumOfEachCause()`, and adds it into two tables:
+  - the cancelled trips of each channel, and of each category
+  - the share of all cancelled trips of the period. The panel counts the trips as the tiles do,
+    so the counts of each table add up to the cancelled trips of the tile
+  - the column "Heraf for sent" (#193): the cancelled trips of the row that were cancelled too
+    late, with the rule and the limit of the tile "For sent aflyst". Thus the column of each
+    table adds up to the late cancellations of the supplier table. If no cancelled trip of the
+    period has a notice, the column shows "–", as the tile. The column has no share, as the
+    prototype
+  - the most cancelled trips first. On the same number, the Danish order of the value decides,
+    and no value is last
+  - the supplier filter applies, and the routes of an ignored sub-agreement are not counted
+  - a period with no cancelled trips shows "Ingen data i perioden."
+- The panel shows the values of the extract, and puts no channels into groups. See
+  "Cancellation cause" in [open decisions](#open-decisions).
+  - `CancellationChannel` has the fixed list of channels, and gives each one a Danish label.
+  - A channel that is not in the list shows its value. A cancelled trip with no channel shows
+    as "Ukendt".
+  - A category always shows its value, because the list is not fixed. A cancelled trip with no
+    category shows as "Ingen kategori".
+  - The channel and the category columns of `stop_row` and `cancellation_day_totals` have the
+    collation `utf8mb4_bin`. Thus SQL groups the values by the bytes, as PHP compares them, and
+    "Driver app" and "driver app" are two rows.
+- The panel "Hvor og hvornår kommer aflysningerne?" shows where and when the cancellations come
+  (#214). `CancellationBreakdownCalculator` reads one sum of each location, stop type, time band
+  and notice band with `CancellationBreakdownDayTotalsRepository::sumOfEachGroup()`. See
+  "Cancellation places" and "Cancellation notice" in [open decisions](#open-decisions), and
+  [charts.md](charts.md#where-and-when-the-cancellations-come) for the rules of the four blocks.
+  - A stop at the home of a citizen has no location, so the stop of a trip at the institution is
+    the stop with a location.
+  - `APP_CANCELLATION_LOCATION_MIN` applies when the page reads the totals, so a change needs no
+    build. A location is only a group of stops, never shown with a person id.
+  - The prototype shows ranked bars. The page shows tables with the count and the share, as the
+    panel of the causes, because the application has no component for ranked bars.
+- The panel has two tables, one for the channels and one for the categories, as the prototype.
+  One table that combines the channel and the category is longer, so #186 did not use it.
+- The page does not show where and when the cancellations come. See the open decisions
+  "Cancellation places" and "Cancellation notice".
 
 **Cost:** a request runs the query of the 12 months, one `sum()` for each period that is not a
-month of the history, the sum of each route, the routes with their suppliers, and the counted
-routes of each sum.
+month of the history, the no-shows of the 12 months, one `sumNoShows()` for each period that is
+not a month of the history, the sum of each route, the routes with their suppliers, the sum of
+each cancellation cause, and the counted routes of each sum.
 
 ## Security
 
@@ -1346,10 +1538,12 @@ flowchart TD
 
 - Forms that change data use CSRF tokens. The range form of the driving data page changes no
   data, so it is a GET form with no token.
-- No page shows the person id. The driving data page shows "(skjult)" in place of the person id,
-  also in the copy of a row and when a row id column is the person id column. The mapping of the
-  upload tells which column has the person id. If the mapping no longer exists, the page shows no
-  copy. The lists cannot be sorted or filtered by a URL parameter.
+- No page shows the person id or the driver id. The driving data page shows "(skjult)" in place of
+  the person id, also in the copy of a row and when a row id column is the person id column. It
+  also shows "(skjult)" in place of the value of a hidden column of the mapping (`hidden_columns`),
+  for example the driver id. The mapping of the upload tells which columns these are. If the
+  mapping no longer exists, the page shows no copy. The lists cannot be sorted or filtered by a URL
+  parameter.
 - Uploads are limited to `.xlsx` and a maximum size. The file is kept in `var/`, outside the
   public folder, until the user confirms or cancels. The scheduled purge deletes a file that is
   older than one hour (see [Pipeline](#pipeline)). The extract can hold health data, so the file
@@ -1426,7 +1620,20 @@ issue adds the header.
   - The Content Security Policy does not allow `style` attributes. A series class, for example
     `series-info`, sets the colour, and the SVG parts use `currentColor`. The distribution bar is
     an SVG with one rectangle for each part, not HTML with a width in a `style` attribute.
+  - The series classes give the colours of the prototype (#195). `series-blue` (`blue-700`) is
+    the drop-off, and `series-info` (`info-500`) is the pickup, on the punctuality page and in
+    its chart on the overview. `series-primary` (`blue-500`) is the completed trips on the
+    activity page. `series-spark` (`blue-400`) is the default of a sparkline with no colour of
+    its own. `series-coral-light` (`coral-300`) is the cancellations in time. It has low contrast
+    against white, so the legend and the data table give the label and the count of each part.
+  - On the overview, the sparkline of the punctuality is green (`series-success`) for all
+    measures, and the sparkline of the real solo runs is coral, as in the prototype.
 - Help texts (**?**) use the native HTML `popover` attribute.
+- The dialog "Om tallene" (`templates/base.html.twig`) tells the rules that apply to all figures,
+  for example the ignored sub-agreements, the tolerance and the tones. A help text tells only the
+  rules of its own figure, and does not repeat a rule of the dialog. The dialog reads the limits
+  with `punctuality_limits()` of `PunctualityExtension`, so the check of the warning limit applies
+  to all pages, also the pages with no tone.
 - Icons are Lucide icons with Symfony UX Icons (`ux_icon('lucide:car')`). The SVG files are in
   `assets/icons/` and in git, so the application makes no calls to the Iconify API. To add an
   icon, run `task console -- ux:icons:import lucide:<NAME>`.
@@ -1455,6 +1662,12 @@ The menu has these items:
 `FormatExtension` formats numbers, percentages, percentage points, deltas and period labels.
 
 **Filters:** all state is in the URL, so every view can be bookmarked and shared.
+
+**Figures:** each chart, tile and table in the user interface has a section in
+[charts.md](charts.md). The section tells what the figure counts and which data it leaves out. A
+pull request that adds or changes a figure, or changes a filter of its data, updates the section
+and the help text of the figure. This document keeps the design: the queries, the cost and the
+format.
 
 ## Testing
 
@@ -1521,7 +1734,7 @@ The tests and the local site use generated extracts. No real extract is committe
 - **Files:** `task fixtures:extracts` writes all files to `var/fixtures/driving_data/`. Upload
   them by hand to test the upload page. `task fixtures:import` also imports each week file with
   `app:driving-data:import --no-debug`, for the dates of its week. With debug, the import of a
-  week uses more memory than the container has (#100).
+  week uses more memory than the container has.
 
 ## Deployment
 
@@ -1566,8 +1779,8 @@ coverage gate and mutation testing on the production code.
 - **Maximum range (answered).** The planning system exports one day at a time. The users upload
   one day or one week, so the default of `APP_DRIVING_DATA_MAX_DAYS` is 7 days.
 - **Route column.** Which column identifies a route: the route name or the route id? The route id
-  can be an id for one day only. The `default` mapping uses the route name until this is
-  confirmed. The product owner in the transport office answers before go-live.
+  can be an id for one day only, and the current report does not export it. The `default` mapping
+  uses the route name until this is confirmed. The product owner in the transport office answers before go-live.
 - **Supplier mapping (answered).** A route belongs to the sub-agreement in its name: the part
   before the last `-nn` or `_nn`. An administrator gives each sub-agreement one supplier. The
   supplier applies to all dates. See the terms in [Data model](#data-model).
@@ -1612,41 +1825,128 @@ coverage gate and mutation testing on the production code.
   office answers before go-live.
 - **Booked time.** Must a pickup be measured against the time that the citizen booked
   (`RequestTimePref`), not the planned departure? In the reference extract, the booked time is in
-  only 70 of 139 pickups. The product owner in the transport office answers before go-live.
-- **Driver changes.** The prototype shows how many times another driver than the fixed driver
-  drove a route run. The extract has no column for the driver. Can the planning system export
-  one? The application must not store data about a driver as a person. The product owner in the
-  transport office answers before the punctuality page can show the driver changes.
-- **No-shows.** The prototype shows, for each supplier, the trips where the car came but the
-  citizen was not there. The extract has the status `Served`, `Cancelled` and `Pending`. Is a
-  no-show one of these, a cancellation code, or a column that the extract does not have? The
-  product owner in the transport office answers before the punctuality page can show the
-  no-shows.
-- **Cancellation notice.** The extract has the notice of a cancellation (`aflysningsvarsel`) and
-  a code that tells if the notice was in time (`RettidigAflysningsvarsel`). The report script of
-  the transport office calculates them:
-  - The notice is in minutes: the planned arrival minus the time of day of the cancellation. The
-    date of the cancellation is not used. Thus the notice is wrong for a cancellation on an
-    earlier day, and it can be negative. For example, a trip at 08:00 that is cancelled at 14:00
-    the day before gets −360 minutes, not 1,080 minutes.
-  - The code is "yes" when the cancellation is on an earlier date than the trip, or more than 60
-    minutes before the planned arrival. Else it is "no", also on a row that is not cancelled.
-    The code checks the date first, so it is correct. The late cancellations on the activity page
-    use the code (#167).
-  - The code checks only for an earlier date. A cancellation that is registered on a later date
-    than the trip, at an earlier time of day, gets "yes", because the notice from the time of day
-    is then more than 60 minutes. For example, a no-show of a trip at 14:00 that is registered at
-    09:00 the next day. The activity page cannot find these rows, because the extract does not
-    have the date of the cancellation.
-  - Open: is it on purpose that the notice uses only the time of day? Can the report calculate
-    the notice from the date and the time, or add the time of the cancellation as a column? Is a
-    limit of 60 minutes before the planned arrival the rule of the contract? Must a cancellation
-    on a later date than the trip be "no"? The product owner in the transport office answers
-    before the activity page can show the notice bands.
-- **Cancellation cause.** The prototype shows who cancelled a trip (for example the citizen, the
-  institution or the supplier), and why. The extract has no columns for this. Can the transport
-  office make an extract with these fields? The product owner in the transport office answers
-  before the activity page can show who cancels and why.
+  only 70 of 139 pickups. The current report does not export the booked time, so the report must
+  add it first. The product owner in the transport office answers before go-live.
+- **Driver changes (temporary rule).** The prototype shows how many times another driver than
+  the fixed driver drove a route run. The extract has the driver id of each route (`chauffør`)
+  and the driver type (`chaufførtype`) (#177, #181). A route has one driver on a day. The type is
+  `Person` for almost all routes. A few routes have a driver profile (`Profile`), whose id is
+  shared by many routes, or no driver. The application never shows a driver id.
+  - The rule for now (#216) finds a fixed driver for each citizen and direction, not for each
+    route. Then a move of a citizen to another route with the same driver is not a change:
+    - A trip with a location at the pickup is "Hjem fra institution". The other trips are "Ud
+      til institution".
+    - A counted trip is not cancelled, and its route has a driver with the type `Person` on that
+      day. A driver profile or no driver is not counted, else the change from a profile to a
+      person looks like a driver change.
+    - A regular citizen has at least `APP_FIXED_DRIVER_MIN_TRIPS` (8) counted trips in one
+      direction in a calendar month.
+    - The fixed driver drives at least `APP_FIXED_DRIVER_MIN_PERCENT` (60) % of these trips.
+    - A driver change is a counted trip of a citizen with a fixed driver that another person
+      drove.
+  - Open: the product owner in the transport office must confirm the rule. Do all citizens get a
+    fixed driver, or only some, for example from their grant? Are 8 trips and 6 of 10 correct? Is
+    a fixed driver for each direction correct? The rule uses the person id across the days of a
+    month, as the citizens of a month do. The data protection adviser accepts this with
+    [ADR 004](adr/004-personal-data-in-driving-data.md).
+- **No-shows (temporary rule).** The prototype shows the trips where the car came but the
+  citizen was not there. The copy of a row keeps the type of a cancellation (#177), and the
+  import reads the category (#186). The category `NoShow` comes from the driver app, the office
+  portal and the institution portal. The type `Passenger did not show up` comes from the driver
+  app, and it also has the category `Afbud ved dør`.
+  - The rule for now (#197): a no-show is a trip that was cancelled too late with the category
+    `NoShow`. The type is not a part of the rule. A no-show stays a part of "For sent aflyst",
+    and is not a group of its own. The activity page shows the no-shows with this rule.
+  - Open: the product owner in the transport office must confirm the rule. Is a cancellation with
+    the category `Afbud ved dør` also a no-show? Is a `NoShow` with a long notice a no-show?
+- **Cancellation notice.** The application calculates the notice of a cancellation itself (#185):
+  - The notice is from the date and the time of the cancellation (`aflysningstidspunkt`) to the
+    date and the planned departure of the stop. A cancellation after the planned time has a
+    negative notice. For example, a trip at 08:00 that is cancelled at 14:00 the day before gets
+    1,080 minutes.
+  - A cancelled trip is cancelled in time when the notice of its pickup is more than
+    `APP_CANCELLATION_NOTICE_MINUTES` (default 60). Else it is cancelled too late. The proposal
+    is that a cancellation after the planned time is too late, as in the report.
+  - The application compares the notice in seconds with the limit × 60. If the time of the
+    cancellation has seconds, a notice of 60 minutes and 30 seconds is in time. The report gives
+    its notice in minutes, so it can put the same cancellation in the other group. Expect such
+    differences when the two notices are compared.
+  - The report of the planning system also gives a notice (`aflysningsvarsel`) and a code
+    (`RettidigAflysningsvarsel`). The copy of a row keeps them, but the application does not use
+    them. The report measures from the planned arrival, counts a day as 1,440 minutes, and has a
+    fixed limit of 60 minutes. The notice of the report is thus some minutes shorter than the
+    notice of the application, and 60 minutes wrong over a change to or from summer time. The
+    planning office can remove the code from the columns of the report later. A kept column that
+    is missing is not an error.
+  - Open: is a limit of 60 minutes the rule of the contract? Is a cancellation after the planned
+    time "too late", a no-show, or a group of its own?
+  - Answered: the bands of the notice are "Efter planlagt tid", "Højst 1 time", "1–3 timer",
+    "3–12 timer", "Over 12 timer" and "Ukendt". The edge of the second band is
+    `APP_CANCELLATION_NOTICE_MINUTES`, so the first two bands are the late cancellations. The
+    bands come from the prototype, with the edge of the rule of "For sent aflyst". The other edges
+    are fixed at 3 and 12 hours, so the limit must be less than 180 minutes.
+    `CancellationBreakdownDayTotalsBuilder` stops an import, a read of the copies or a build with
+    a higher limit. See [charts.md](charts.md#where-and-when-the-cancellations-come).
+- **Cancellation places (answered).** The prototype shows the cancelled trips by the location, by
+  the direction and by the time of day. The copy of a row keeps the location (`Placename`) and the
+  type of the stop. A stop at the home of a citizen has no location, so the stop of a trip at the
+  institution is the stop with a location. A check of two real extracts (#214) confirmed it:
+  `Placename` is filled exactly when `PlaceID` is filled, and almost each trip has it on one of
+  its two stops. A few trips go between two institutions, so both stops count, and a few go
+  between two homes, so no stop counts. The answers:
+  - The counted stop and the direction: each cancelled stop with a location counts at its
+    location. A pickup at a location is "Hjem fra institution", and a drop-off at a location is
+    "Ud til institution". A trip between two homes is not in these blocks.
+  - The time bands: the cancelled trips, counted at the pickup, by the planned time of the pickup:
+    "Morgen, 6–9", "Formiddag, 9–12", "Middag, 12–15", "Eftermiddag, 15–18" and "Før 6 og fra
+    18". A time on an edge is in the later band. The bands add up to the cancelled trips.
+  - The minimum of a location: `APP_CANCELLATION_LOCATION_MIN` (default 5) cancelled stops, so
+    that a location with few cancellations does not identify a citizen. The punctuality page has
+    `APP_PUNCTUALITY_LOCATION_MIN_STOPS` for the same purpose.
+  - Accepted trade-offs (#214): the minimum counts stops, not citizens, as the minimum of the
+    worst locations. One citizen who is away for a week can give 5 stops at a small institution,
+    which is then named. A count of citizens needs the distinct person ids of each location in
+    the derived table. The application does not check the value, so 0 or 1 names all locations.
+    The README tells both.
+
+  See [charts.md](charts.md#where-and-when-the-cancellations-come).
+- **Cancellation cause (answered).** The prototype puts the channels of a cancellation into
+  groups, for example the citizen, the institution, the transport office and the supplier. The
+  map from the channels to the groups is not known. Thus the activity page shows the values of
+  the extract, with no groups (#186):
+  - The channel (`afbestillingskanal`) tells who cancels. The list is fixed: `Passenger app`,
+    `Driver app`, `Office portal`, `Institution portal` and `System`. Each channel has a Danish
+    label. A channel that is not in the list shows its value.
+  - The category (`aflysningskategori`) tells why. The list is not fixed, so the page shows the
+    value.
+  - The type (`aflysningstype`) follows from the channel, so it stays in the copy only.
+
+  See [Activity](#activity). A later issue can put the channels into groups, if the transport
+  office gives the map. Open: is the category a fixed list in the planning system? The report
+  reads it from the category of the cancellation, not from its comment, and the report does not
+  export the comment. If a user can type the category as free text, it can hold personal data,
+  and the page must not show it as it is. The product owner in the transport office answers
+  before go-live.
+- **Number of vehicles.** "Biler" on the management page shows the number of vehicles that drive
+  each day, for each supplier. The sources are `vogn`, `vogntype`, `chauffør`, `chaufførtype` and
+  `operatør` (#177, #181):
+  - `vogn` cannot give the number. Most routes have a vehicle profile (`vogntype` is `Profile`),
+    not a physical vehicle (`Vehicle`). One profile can be on many routes at the same time. A
+    profile has no supplier.
+  - `operatør` is the id of the supplier of the contract of the route (`HaulierID`). It gives the
+    supplier also when the route has a vehicle profile.
+  - The best estimate for each supplier and day: the number of distinct `chauffør` where
+    `chaufførtype` is `Person`, plus the number of routes with a driver profile or with no driver.
+    Such a route counts as one vehicle, because the profile id is shared by many routes. A driver
+    who drives two routes after each other counts one time.
+  - The number of distinct `vogn` where `vogntype` is `Vehicle` is the number of registered
+    physical vehicles. It is lower than the true number for most suppliers.
+  - The booked trips ("Turbestilling") have an operator and a vehicle profile, but the
+    sub-agreement has no supplier in the application, and an administrator ignores it. Thus the
+    figure leaves them out, as the other figures do, also when the operator gives a supplier.
+  - Open: does the transport office accept the estimate? How does `operatør` map to the suppliers
+    of the application? The product owner in the transport office answers before the management
+    page can show "Biler".
 - **Partial month.** The overview and the punctuality page compare the current month, which is
   not complete, with all of the previous month. On 20 January, the trips of 20 days are compared
   with the trips of 31 days, so the change is too negative. The options: compare the same days of

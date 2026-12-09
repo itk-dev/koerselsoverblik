@@ -125,13 +125,25 @@ final class DayTotalsDtoTest extends TestCase
     }
 
     /**
-     * Cancelled trips with no code are not "not late". If no cancelled trip has a code, the share
-     * is not known, so it is null, not 0.
+     * Cancelled trips with no notice are not "not late". If no cancelled trip has a notice, the
+     * share is not known, so it is null, not 0.
      */
-    public function testCancelledLatePercentWithNoCodeIsNotKnown(): void
+    public function testCancelledLatePercentWithNoNoticeIsNotKnown(): void
     {
         self::assertNull(self::cancellations(trips: 8, cancelled: 2, inTime: 0, late: 0)->cancelledLatePercent());
         self::assertNull(self::cancellations(trips: 8, cancelled: 2, inTime: 0, late: 0)->cancelledLateOfCancelledPercent());
+    }
+
+    /**
+     * The late count has the rule of the late share: if no cancelled trip has a notice, the count
+     * is not known, so it is null, not 0. No cancelled trips gives 0, because then no trip is late.
+     */
+    public function testKnownCancelledLateTrips(): void
+    {
+        self::assertSame(1, self::cancellations(trips: 8, cancelled: 2, inTime: 1, late: 1)->knownCancelledLateTrips());
+        self::assertSame(0, self::cancellations(trips: 8, cancelled: 2, inTime: 2, late: 0)->knownCancelledLateTrips());
+        self::assertSame(0, self::cancellations(trips: 8, cancelled: 0, inTime: 0, late: 0)->knownCancelledLateTrips());
+        self::assertNull(self::cancellations(trips: 8, cancelled: 2, inTime: 0, late: 0)->knownCancelledLateTrips());
     }
 
     /**
@@ -145,9 +157,9 @@ final class DayTotalsDtoTest extends TestCase
     }
 
     /**
-     * A cancelled trip with no code was cancelled neither in time nor too late.
+     * A cancelled trip with no notice was cancelled neither in time nor too late.
      */
-    public function testCancelledTripsWithNoCode(): void
+    public function testCancelledTripsWithNoNotice(): void
     {
         $fields = ['cancelledTrips', 'cancelledInTimeTrips', 'cancelledLateTrips'];
 

@@ -6,8 +6,7 @@ namespace App\Form;
 
 use App\Entity\SubAgreement;
 use App\Entity\Supplier;
-use Doctrine\ORM\EntityRepository;
-use Doctrine\ORM\QueryBuilder;
+use App\Repository\SupplierRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -20,6 +19,11 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class SubAgreementType extends AbstractType
 {
+    public function __construct(
+        private readonly SupplierRepository $suppliers,
+    ) {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         // The import finds the sub-agreement of a route by the reference, so the edit page does
@@ -35,7 +39,8 @@ final class SubAgreementType extends AbstractType
             'class' => Supplier::class,
             'choice_label' => 'name',
             'placeholder' => 'sub_agreement.no_supplier',
-            'query_builder' => self::suppliersByName(...),
+            // The Danish order, as the filter bar and the supplier tables.
+            'choices' => $this->suppliers->findAllByName(),
             'required' => false,
         ]);
         $builder->add('ignored', CheckboxType::class, [
@@ -43,14 +48,6 @@ final class SubAgreementType extends AbstractType
             'help' => 'sub_agreement.ignored_help',
             'required' => false,
         ]);
-    }
-
-    /**
-     * @param EntityRepository<Supplier> $repository
-     */
-    private static function suppliersByName(EntityRepository $repository): QueryBuilder
-    {
-        return $repository->createQueryBuilder('supplier')->orderBy('supplier.name');
     }
 
     public function configureOptions(OptionsResolver $resolver): void

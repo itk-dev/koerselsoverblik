@@ -30,10 +30,13 @@ final class ScenarioLoader
 
         $rows = [];
         foreach (self::map($path, $data['routes'] ?? [], 'routes') as $route => $routeData) {
-            $runs = self::map($path, self::map($path, $routeData, 'route')['runs'] ?? [], 'runs');
+            $routeData = self::map($path, $routeData, 'route');
+            $runs = self::map($path, $routeData['runs'] ?? [], 'runs');
+            // The driver of a route is on each of its stops, unless a stop has its own driver.
+            $crew = array_intersect_key($routeData, ['driver' => true, 'driver_type' => true]);
             foreach ($runs as $run => $stops) {
                 foreach (self::map($path, $stops, 'stops') as $stop) {
-                    $rows[] = self::row($path, $route, $run, $date, self::map($path, $stop, 'stop'));
+                    $rows[] = self::row($path, $route, $run, $date, [...$crew, ...self::map($path, $stop, 'stop')]);
                 }
             }
         }
@@ -59,6 +62,11 @@ final class ScenarioLoader
     {
         $serviceDate = \array_key_exists('date', $stop) ? self::date($path, $stop['date'], 'date') : $date;
         $actual = $stop['actual'] ?? null;
+        $driver = self::optionalString($path, $stop['driver'] ?? null, 'driver');
+        // A driver with no type is a person, the usual type in the extract.
+        $driverType = \array_key_exists('driver_type', $stop)
+            ? self::optionalString($path, $stop['driver_type'], 'driver_type')
+            : (null === $driver ? null : 'Person');
 
         return new ExtractRow(
             values: [
@@ -77,8 +85,11 @@ final class ScenarioLoader
                 'actual_time' => null === $actual ? null : $serviceDate->add(self::time($path, $actual)),
                 'planned_solo' => self::bool($path, $stop['solo'] ?? false, 'solo'),
                 'location_name' => self::optionalString($path, $stop['location'] ?? null, 'location'),
-                // The extract has "no" on a row that is not cancelled, so "no" is the default.
-                'cancelled_in_time' => self::bool($path, $stop['in_time'] ?? false, 'in_time'),
+                'cancelled_at' => \array_key_exists('cancelled_at', $stop) ? self::dateTime($path, $stop['cancelled_at'], 'cancelled_at') : null,
+                'cancellation_channel' => self::optionalString($path, $stop['channel'] ?? null, 'channel'),
+                'cancellation_category' => self::optionalString($path, $stop['category'] ?? null, 'category'),
+                'driver_id' => $driver,
+                'driver_type' => $driverType,
             ],
             rowId: \array_key_exists('row_id', $stop) ? self::string($path, $stop['row_id'], 'row_id') : null,
             raw: self::raw($path, $stop['raw'] ?? []),
@@ -146,6 +157,18 @@ final class ScenarioLoader
         return $value instanceof \DateTimeInterface
             ? new \DateTimeImmutable($value->format('Y-m-d'))
             : self::invalid($path, \sprintf('"%s" must be a date.', $name));
+    }
+
+    /**
+     * Reads a date and a time as "YYYY-MM-DD HH:MM", a wall-clock time in the default time zone.
+     * The YAML parser reads a date and a time without a time zone as UTC, so the value must be
+     * text.
+     */
+    private static function dateTime(string $path, mixed $value, string $name): \DateTimeImmutable
+    {
+        return \is_string($value) && 1 === preg_match('/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/', $value)
+            ? new \DateTimeImmutable($value)
+            : self::invalid($path, \sprintf('"%s" must be a date and a time as text, for example "2026-01-04 14:05".', $name));
     }
 
     /**

@@ -52,6 +52,9 @@ final class OverviewPageTest extends WebTestCase
 
         self::assertSame('januar 2026', $crawler->filter('[data-test="period"]')->text());
         self::assertSame('7', self::value($crawler, 'trips'));
+        // The same label as on the activity page, which shows the same number.
+        self::assertSame('Bestilte ture', $crawler->filter('[data-test="trips"] .tile__label')->text());
+        self::assertSame('Bestilte ture', $crawler->filter('#help-trips .help__title')->text());
         self::assertSame('5 gennemført · 1 aflyst · 1 uden registrering', $crawler->filter('[data-test="trips"] .tile__note')->text());
         self::assertSame('6', self::value($crawler, 'citizens'));
         self::assertSame('Forskellige borgere, uanset antal ture', $crawler->filter('[data-test="citizens"] .tile__note')->text());
@@ -69,6 +72,11 @@ final class OverviewPageTest extends WebTestCase
     public function testBaseScenarioSupplierTable(): void
     {
         $crawler = $this->page('viewer', importBase: true);
+
+        self::assertSame(
+            ['Leverandør', 'Bestilte ture', 'Rettidighed', 'Reelt solo', 'Aflyst'],
+            $crawler->filter('[data-test="overview-suppliers"] thead th')->each(static fn (Crawler $cell): string => $cell->text()),
+        );
 
         self::assertSame(
             [['Ukendt', '7', '75 %', '50 %', '14 %']],
@@ -89,6 +97,39 @@ final class OverviewPageTest extends WebTestCase
         self::assertSame('2 vognløb med én borger ad gangen', $crawler->filter('[data-test="real-solo"] .tile__note')->text());
         self::assertSame('ingen sammenligning', $crawler->filter('[data-test="real-solo-change"]')->text());
         self::assertCount(1, $crawler->filter('#help-real-solo'));
+    }
+
+    /**
+     * The sparklines have the colours of the prototype. The punctuality is green for all
+     * measures, and the real solo runs are coral. The lines of the chart keep the colours of the
+     * pickup and the drop-off.
+     */
+    public function testColoursOfThePrototype(): void
+    {
+        // A sparkline needs two months.
+        $crawler = $this->clientWithAComparison()->request('GET', '/');
+
+        self::assertSame(
+            [
+                'trips' => 'spark series-spark',
+                'citizens' => 'spark series-spark',
+                'punctuality' => 'spark series-success',
+                'real-solo' => 'spark series-coral',
+                // The tiles of the four measures keep the colours of the pickup and the drop-off.
+                'measure-pickup_per_citizen' => 'spark series-info',
+                'measure-drop_off_per_citizen' => 'spark series-blue',
+                'measure-pickup_per_run' => 'spark series-info',
+                'measure-drop_off_per_run' => 'spark series-blue',
+            ],
+            array_combine(
+                $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-test')),
+                $crawler->filter('.tiles .tile')->each(static fn (Crawler $tile): string => (string) $tile->filter('svg.spark')->attr('class')),
+            ),
+        );
+        self::assertSame(
+            ['ch-line series-info', 'ch-line series-blue', 'ch-line series-info ch-line--dashed', 'ch-line series-blue ch-line--dashed'],
+            $crawler->filter('[data-test="punctuality-trend"] path.ch-line')->each(static fn (Crawler $path): string => (string) $path->attr('class')),
+        );
     }
 
     /**
@@ -180,6 +221,56 @@ final class OverviewPageTest extends WebTestCase
         self::assertSame('Enhver ændring tæller med.', $crawler->filter('[data-test="conclusion-threshold"]')->text());
         // The value of the selected period is in bold.
         self::assertSame(['75 %', '50 %', '14 %'], $crawler->filter('[data-test="conclusion-text"] strong')->each(static fn (Crawler $value): string => $value->text()));
+        // All measures have values, so no measure is missing.
+        self::assertCount(0, $crawler->filter('[data-test="conclusion-missing"]'));
+    }
+
+    /**
+     * No drop-off in December has a registration, so December has no punctuality. The conclusion
+     * leaves out the punctuality, tells that it is missing, and uses the other measures.
+     */
+    public function testConclusionLeavesOutAMeasureWithNoValue(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $this->importBase(31, 'BOOKED', registeredDropOffs: false);
+
+        $crawler = $client->request('GET', '/?m=punctuality,solo,cancelled&t=0');
+
+        self::assertSame('Blandet billede.', $crawler->filter('[data-test="conclusion-head"]')->text());
+        self::assertSame(
+            'I 1.–20. januar 2026 (til og med i dag) mod 1.–20. december 2025: 50 % af vognløbene kørte med én borger mod 33 %, og 14 % af turene blev aflyst mod 17 %.',
+            $crawler->filter('[data-test="conclusion-text"]')->text(),
+        );
+        self::assertSame('Ingen sammenligning for rettidighed.', $crawler->filter('[data-test="conclusion-missing"]')->text());
+    }
+
+    /**
+     * The sentence names only the missing measures of the selection. With no measure left, the
+     * conclusion has no comparison, and it does not name the measures.
+     */
+    public function testConclusionNamesOnlyTheMissingMeasures(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $this->importBase(31, 'BOOKED', registeredDropOffs: false);
+
+        $crawler = $client->request('GET', '/?m=punctuality,cancelled&t=0');
+        self::assertSame('Ingen sammenligning for rettidighed.', $crawler->filter('[data-test="conclusion-missing"]')->text());
+
+        // The punctuality alone is the default selection, so the query has no "m".
+        $crawler = $client->request('GET', '/?t=0');
+        self::assertSame('Ingen sammenligning for denne periode.', $crawler->filter('[data-test="conclusion-head"]')->text());
+        self::assertCount(0, $crawler->filter('[data-test="conclusion-missing"]'));
+    }
+
+    /**
+     * A higher share of real solo runs is worse in the conclusion, so the change on the tile has
+     * the same tone: 50 % in January against 33 % in December is worse.
+     */
+    public function testRealSoloChangeHasTheToneOfTheConclusion(): void
+    {
+        $crawler = $this->clientWithAComparison()->request('GET', '/');
+
+        self::assertStringContainsString('trend--down', (string) $crawler->filter('[data-test="real-solo"] .trend')->attr('class'));
     }
 
     /**
@@ -277,7 +368,8 @@ final class OverviewPageTest extends WebTestCase
 
     /**
      * The sub-agreement R (R-01 and R-02) has the supplier. BOOKED has no supplier. The tiles
-     * show the supplier only. The supplier table always shows all suppliers.
+     * show the supplier only. The supplier table always shows all suppliers, and highlights the
+     * row of the selected supplier.
      */
     public function testSupplierFilter(): void
     {
@@ -299,6 +391,7 @@ final class OverviewPageTest extends WebTestCase
                 static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()),
             ),
         );
+        self::assertSame(['Vognmand A'], $crawler->filter('[data-test="overview-supplier-row"][aria-current="true"] th')->each(static fn (Crawler $cell): string => $cell->text()));
         // A link of the filter bar keeps the supplier.
         self::assertSame('/?p=week&s='.$supplier->getId(), $crawler->filter('[data-test="period-week"]')->attr('href'));
         // A supplier that does not exist gives all suppliers.
@@ -406,8 +499,49 @@ final class OverviewPageTest extends WebTestCase
         $crawler = $client->request('GET', '/');
 
         self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
-        self::assertStringContainsString('app:driving-data:rebuild-totals', $crawler->filter('[data-test="other-tolerance"]')->text());
-        self::assertStringContainsString('ændret til 5 minutter', $crawler->filter('[data-test="other-tolerance"]')->text());
+        $message = $crawler->filter('[data-test="other-setting"]')->text();
+        self::assertStringContainsString('app:driving-data:rebuild-totals', $message);
+        self::assertStringContainsString('Tolerancen for rettidighed er ændret til 5 minutter', $message);
+    }
+
+    /**
+     * Totals that were built with another notice limit give the same page, with the notice limit.
+     */
+    public function testTotalsWithAnotherNoticeLimitShowTheCommand(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.noticeMinutes = 30')->execute();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        $message = $crawler->filter('[data-test="other-setting"]')->text();
+        self::assertStringContainsString('app:driving-data:rebuild-totals', $message);
+        self::assertStringContainsString('Grænsen for en rettidig aflysning er ændret til 60 minutter', $message);
+    }
+
+    /**
+     * Totals from before the stop rows had a notice give a page that names the read of the
+     * copies, because a build of the totals gives no notice.
+     */
+    public function testTotalsWithNoNoticeShowTheReadOfTheCopies(): void
+    {
+        $client = $this->client('viewer', importBase: true);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->createQuery('UPDATE '.RouteDayTotals::class.' totals SET totals.noticeMinutes = :notCalculated')
+            ->setParameter('notCalculated', RouteDayTotals::NOTICE_NOT_CALCULATED)
+            ->execute();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        $message = $crawler->filter('[data-test="other-setting"]')->text();
+        self::assertStringContainsString('app:driving-data:read-copies', $message);
+        self::assertStringContainsString('Varslet af aflysningerne er ikke beregnet', $message);
+        self::assertStringNotContainsString('ændret til', $message);
     }
 
     private function page(string $user, string $query = '', bool $importBase = false): Crawler
@@ -432,10 +566,11 @@ final class OverviewPageTest extends WebTestCase
     }
 
     /**
-     * @param int     $daysBefore the number of days to move the dates back, for data in a comparison period
-     * @param ?string $leaveOut   a route to leave out, so that the figures are not the same
+     * @param int     $daysBefore         the number of days to move the dates back, for data in a comparison period
+     * @param ?string $leaveOut           a route to leave out, so that the figures are not the same
+     * @param bool    $registeredDropOffs false to give the drop-offs no registration, so that no run has a measured last drop-off
      */
-    private function importBase(int $daysBefore = 0, ?string $leaveOut = null): void
+    private function importBase(int $daysBefore = 0, ?string $leaveOut = null, bool $registeredDropOffs = true): void
     {
         $rows = [];
         foreach (new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows as $row) {
@@ -443,6 +578,9 @@ final class OverviewPageTest extends WebTestCase
                 continue;
             }
             $values = $row->values;
+            if (!$registeredDropOffs && 'drop_off' === $values['stop_type'] && 'completed' === $values['stop_status']) {
+                $values = ['stop_status' => 'pending', 'actual_time' => null] + $values;
+            }
             foreach (['service_date', 'actual_time'] as $field) {
                 if ($values[$field] instanceof \DateTimeImmutable) {
                     $values[$field] = $values[$field]->modify(\sprintf('-%d days', $daysBefore));

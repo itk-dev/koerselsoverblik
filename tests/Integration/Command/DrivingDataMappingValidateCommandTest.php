@@ -79,9 +79,11 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression('/4\s+1\s+R-01\s+\(hidden\)\s+2026-01-05/', $display);
         // The times are wall-clock times, as in the file.
         self::assertMatchesRegularExpression('/2026-01-05 07:00:00\s+2026-01-05 07:02:00/', $display);
-        // The 5 rows of the preview hide their person ids, and the 2 drop-offs hide their location.
-        self::assertSame(7, substr_count($display, '(hidden)'));
+        // The 5 rows of the preview hide their person ids and their driver ids, and the 2 drop-offs
+        // hide their location.
+        self::assertSame(12, substr_count($display, '(hidden)'));
         self::assertStringNotContainsString('P-00', $display);
+        self::assertStringNotContainsString('D-10', $display);
         self::assertStringNotContainsString('Skole', $display);
         self::assertStringContainsString('The file agrees with the mapping.', $display);
     }
@@ -109,7 +111,8 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
     {
         $values = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows[0]->values;
         $values['planned_solo'] = null;
-        $values['cancelled_in_time'] = null;
+        $values['driver_id'] = null;
+        $values['driver_type'] = null;
         new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($values)]);
 
         $result = $this->validate();
@@ -126,7 +129,8 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
     {
         $values = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows[0]->values;
         $values['actual_time'] = null;
-        $values['cancelled_in_time'] = null;
+        $values['driver_id'] = null;
+        $values['driver_type'] = null;
         new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($values)]);
 
         $result = $this->validate();
@@ -138,21 +142,25 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
     }
 
     /**
-     * The preview hides the location name. The code of a late cancellation comes after it, as
-     * "yes" or "no".
+     * The preview hides the location name and the driver id. The time, the channel and the
+     * category of a cancellation come after the location, and the driver and its type come last.
      */
-    public function testPreviewHidesTheLocationName(): void
+    public function testPreviewHidesTheLocationNameAndTheDriver(): void
     {
         $values = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows[0]->values;
         $values['location_name'] = 'Skole 7';
+        $values['cancelled_at'] = new \DateTimeImmutable('2026-01-04 14:05');
+        $values['cancellation_channel'] = 'Office portal';
+        $values['cancellation_category'] = 'Afbestilt tidligt';
         new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($values)]);
 
         $result = $this->validate();
 
         self::assertSame(Command::SUCCESS, $result->getStatusCode(), $result->getDisplay());
         $display = $result->getDisplay();
-        self::assertMatchesRegularExpression('/no\s+\(hidden\)\s+no\s*$/m', $display);
+        self::assertMatchesRegularExpression('/no\s+\(hidden\)\s+2026-01-04 14:05:00\s+Office portal\s+Afbestilt tidligt\s+\(hidden\)\s+Person\s*$/m', $display);
         self::assertStringNotContainsString('Skole 7', $display);
+        self::assertStringNotContainsString('D-101', $display);
     }
 
     /**
@@ -230,8 +238,8 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
     {
         // Each person in the base scenario has one pickup and one drop-off, so the row id is unique.
         $this->customMapping(
-            ['row_id: [RouteStopID]', "    - Tur\n"],
-            ['row_id: [PersonID, StopType]', "    - Tur\n    - Note\n    - Trip\n"],
+            ['row_id: [RouteStopID]', "    - operatør\n"],
+            ['row_id: [PersonID, StopType]', "    - operatør\n    - Note\n    - Trip\n"],
         );
         new ExtractWriter()->write($this->path, self::defaultMapping(), new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml')->rows);
 
@@ -321,15 +329,16 @@ final class DrivingDataMappingValidateCommandTest extends KernelTestCase
     {
         $this->writeScenario('base');
 
+        // Each row of the preview hides its person id and its driver id.
         $result = $this->validate(['--rows' => '2']);
 
         self::assertSame(Command::SUCCESS, $result->getStatusCode());
-        self::assertSame(2, substr_count($result->getDisplay(), '(hidden)'));
+        self::assertSame(4, substr_count($result->getDisplay(), '(hidden)'));
 
         $result = $this->validate(['--rows' => '1']);
 
         self::assertSame(Command::SUCCESS, $result->getStatusCode());
-        self::assertSame(1, substr_count($result->getDisplay(), '(hidden)'));
+        self::assertSame(2, substr_count($result->getDisplay(), '(hidden)'));
     }
 
     public function testRowsBelowOneIsInvalid(): void

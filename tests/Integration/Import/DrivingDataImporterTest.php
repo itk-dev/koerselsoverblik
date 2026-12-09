@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Import;
 use App\DataFixtures\DrivingData\ExtractRow;
 use App\DataFixtures\DrivingData\ExtractWriter;
 use App\DataFixtures\DrivingData\ScenarioLoader;
+use App\Entity\CancellationDayTotals;
 use App\Entity\LocationDayTotals;
 use App\Entity\MonthCitizens;
 use App\Entity\RejectedStopRow;
@@ -16,6 +17,9 @@ use App\Entity\SourceRow;
 use App\Entity\StopRow;
 use App\Entity\User;
 use App\Import\AllRowsRejectedException;
+use App\Import\CancellationBreakdownDayTotalsBuilder;
+use App\Import\CancellationDayTotalsBuilder;
+use App\Import\DriverChangeDayTotalsBuilder;
 use App\Import\DrivingDataImporter;
 use App\Import\Extract\MissingColumnsException;
 use App\Import\Extract\StopRowParser;
@@ -308,6 +312,22 @@ final class DrivingDataImporterTest extends KernelTestCase
     }
 
     /**
+     * The import builds the cancelled trips of each channel and category of the range. The base
+     * scenario has one cancelled trip, from the driver app.
+     */
+    public function testImportBuildsTheCancellationCauses(): void
+    {
+        $this->writeScenario('base');
+
+        $this->importer()->import($this->path, self::range('2026-01-05'), $this->mapping(), null, 'base.xlsx');
+        $this->importer()->import($this->path, self::range('2026-01-05'), $this->mapping(), null, 'base.xlsx');
+
+        $rows = $this->entityManager->getRepository(CancellationDayTotals::class)->findAll();
+        self::assertCount(1, $rows);
+        self::assertSame(['Driver app', 'Afbud ved dør', 1], [$rows[0]->getChannel(), $rows[0]->getCategory(), $rows[0]->getCancelledTrips()]);
+    }
+
+    /**
      * The import builds the citizens of the months of its range. The routes of the base scenario
      * have no supplier, so the month has a count for all suppliers only. The citizens are in the
      * "expected" section of the scenario.
@@ -418,8 +438,14 @@ final class DrivingDataImporterTest extends KernelTestCase
         self::assertInstanceOf(RouteDayTotalsBuilder::class, $totalsBuilder);
         $locationTotalsBuilder = self::getContainer()->get(LocationDayTotalsBuilder::class);
         self::assertInstanceOf(LocationDayTotalsBuilder::class, $locationTotalsBuilder);
+        $cancellationTotalsBuilder = self::getContainer()->get(CancellationDayTotalsBuilder::class);
+        self::assertInstanceOf(CancellationDayTotalsBuilder::class, $cancellationTotalsBuilder);
+        $breakdownBuilder = self::getContainer()->get(CancellationBreakdownDayTotalsBuilder::class);
+        self::assertInstanceOf(CancellationBreakdownDayTotalsBuilder::class, $breakdownBuilder);
         $monthCitizens = self::getContainer()->get(MonthCitizensBuilder::class);
         self::assertInstanceOf(MonthCitizensBuilder::class, $monthCitizens);
+        $driverChanges = self::getContainer()->get(DriverChangeDayTotalsBuilder::class);
+        self::assertInstanceOf(DriverChangeDayTotalsBuilder::class, $driverChanges);
 
         // The container removes a private service that no other service uses yet.
         return new DrivingDataImporter(
@@ -428,7 +454,10 @@ final class DrivingDataImporterTest extends KernelTestCase
             new RouteBuilder($routeRuns, $stopRows, $this->entityManager, new RouteRunCalculator()),
             $totalsBuilder,
             $locationTotalsBuilder,
+            $cancellationTotalsBuilder,
+            $breakdownBuilder,
             $monthCitizens,
+            $driverChanges,
             $stopRows,
             $this->entityManager,
             new MockClock('2026-01-07 10:15:00'),

@@ -45,10 +45,10 @@ final class DrivingDataFixturesCommandTest extends KernelTestCase
         $result = self::runFixturesCommand(['--months' => '2']);
 
         $this->assertCommandIsSuccessful($result);
-        self::assertStringContainsString('14 files', $result->getDisplay());
+        self::assertStringContainsString('16 files', $result->getDisplay());
 
         $directory = self::directory();
-        foreach (['base', 'range_edges', 'bad_values', 'duplicate_row_ids', 'two_weeks'] as $scenario) {
+        foreach (['base', 'range_edges', 'bad_values', 'duplicate_row_ids', 'two_weeks', 'cancellation_causes', 'cancellation_places'] as $scenario) {
             self::assertFileExists($directory.'/'.$scenario.'.xlsx');
         }
         $weeks = array_map(basename(...), glob($directory.'/dev-*.xlsx') ?: []);
@@ -86,10 +86,12 @@ final class DrivingDataFixturesCommandTest extends KernelTestCase
         $rows = self::readRows(self::directory().'/base.xlsx');
 
         self::assertSame(self::DEFAULT_HEADER, array_slice($rows[2], 0, 13));
-        // The 43 kept columns and the 6 excluded columns of the default mapping follow the field
-        // columns.
-        self::assertCount(62, $rows[2]);
-        self::assertSame(['PersonName', 'Adresse', 'Post-nr', 'By', 'Labels', 'Comment'], array_slice($rows[2], 56));
+        // The 16 kept columns and the 6 excluded columns of the default mapping follow the row id
+        // and the 18 field columns. The driver and its type are the last field columns.
+        self::assertCount(41, $rows[2]);
+        self::assertSame(['chauffør', 'chaufførtype'], array_slice($rows[2], 17, 2));
+        self::assertSame(['vogn', 'vogntype', 'operatør'], array_slice($rows[2], 32, 3));
+        self::assertSame(['PersonName', 'Adresse', 'Post-nr', 'By', 'Labels', 'Comment'], array_slice($rows[2], 35));
         self::assertCount(14, array_slice($rows, 3));
     }
 

@@ -12,7 +12,7 @@ use App\Report\DateRangeDto;
 use App\Report\LocationPunctualityDto;
 use App\Report\PunctualityCountDto;
 use App\Repository\LocationDayTotalsRepository;
-use App\Repository\OtherToleranceException;
+use App\Repository\OtherSettingException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -99,7 +99,8 @@ final class LocationDayTotalsRepositoryTest extends KernelTestCase
         try {
             $this->repository()->sumOfEachLocation(self::range('2026-01-01', '2026-01-31'));
             self::fail('The sum did not fail.');
-        } catch (OtherToleranceException $exception) {
+        } catch (OtherSettingException $exception) {
+            self::assertSame(OtherSettingException::TOLERANCE, $exception->setting);
             self::assertStringContainsString('app:driving-data:rebuild-totals', $exception->getMessage());
             self::assertStringNotContainsString('Skole', $exception->getMessage());
         }

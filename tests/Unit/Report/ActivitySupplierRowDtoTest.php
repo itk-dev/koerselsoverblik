@@ -14,23 +14,28 @@ use PHPUnit\Framework\TestCase;
  */
 final class ActivitySupplierRowDtoTest extends TestCase
 {
-    public function testCompletedTripsForEachRun(): void
+    /**
+     * The runs are the runs with a citizen in the car, the base of "Reelt solo". A run with no
+     * citizen does not make the value lower: 6 completed trips ÷ 3 runs, not ÷ 4.
+     */
+    public function testCompletedTripsForEachRunWithACitizen(): void
     {
-        self::assertSame(2.0, self::row(trips: 8, completed: 6, cancelled: 2, runs: 3)->completedPerRun());
+        self::assertSame(2.0, self::row(completed: 6, runs: 3, notCancelledRuns: 4)->completedPerRun());
     }
 
     /**
-     * A zero denominator gives no value, not 0.
+     * No runs with a citizen gives no value, not 0, also when a run with no citizen exists.
      */
     public function testZeroGivesNoValue(): void
     {
-        self::assertNull(self::row(trips: 0, completed: 0, cancelled: 0, runs: 0)->completedPerRun());
+        self::assertNull(self::row(completed: 0, runs: 0, notCancelledRuns: 0)->completedPerRun());
+        self::assertNull(self::row(completed: 0, runs: 0, notCancelledRuns: 1)->completedPerRun());
     }
 
-    private static function row(int $trips, int $completed, int $cancelled, int $runs): ActivitySupplierRowDto
+    private static function row(int $completed, int $runs, int $notCancelledRuns): ActivitySupplierRowDto
     {
-        $fields = ['trips', 'completedTrips', 'cancelledTrips', 'notCancelledRuns'];
+        $fields = ['completedTrips', 'runs', 'notCancelledRuns'];
 
-        return new ActivitySupplierRowDto('Vognmand A', DayTotalsDto::fromRow(array_combine($fields, [$trips, $completed, $cancelled, $runs]), $fields));
+        return new ActivitySupplierRowDto('Vognmand A', DayTotalsDto::fromRow(array_combine($fields, [$completed, $runs, $notCancelledRuns]), $fields));
     }
 }

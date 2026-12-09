@@ -4,52 +4,41 @@ sheet: 0
 header_row: 3
 row_id: [RouteStopID]
 # The other columns that the copy of a row keeps, so that a later task can read them with no new
-# upload. The personal data is never kept (see "exclude_columns" and ADR 006). Add a new column of
-# the extract here only after a check for personal data.
+# upload. The list has only the columns of the current report, in the order of the report. The
+# personal data is never kept (see "exclude_columns" and ADR 006). Add a new column of the extract
+# here only after a check for personal data.
 keep_columns:
-    - RouteGroupID
     - TripID
-    - RouteID
-    - TripRequestID
+    - blokstart
+    - blokslut
+    - IsCancelled
+    - passengers
+    - prisprminut
+    - aflysningsvarsel
+    # The code of the report: "yes" when the notice is more than 60 minutes. The application
+    # calculates the notice itself (see "cancelled_at"), so the code is only for a comparison.
+    - RettidigAflysningsvarsel
+    - CancellationID
     - PlaceID
     - AddressID
     - LocationID
-    - IsCancelled
-    - CancellationID
-    - RequestTimeEarliest
-    - RequestTimePref
-    - RequestTimeLatest
-    - StopService
-    - ServiceTime
-    - ServiceTime2
-    - PlannedArrival
-    - PlannedActivityStart
-    - PlannedActivityStop
-    - MaxDriveTime
-    - RideGroups
-    - ToNextPathID
-    - DirectPathID
-    - MaxInCar
-    - ReplacedByRouteStopID
-    - IsLocked
-    - RunLocationID
-    - StatusClickLocationID
-    - StatusClickDeviation
-    - DirectPathDuration
-    - DirectPathDistance
-    - prisprminut
-    - passengers
-    - aflysningstidspunkt
-    - aflysningsvarsel
-    - rutestartet
-    - blokstart
-    - blokslut
-    - StartTidspunkt
-    - SlutTidspunkt
-    - tidspunkt
-    - Tur
-# The personal data of the extract (ADR 004 and ADR 006). The copy of a row never keeps these
-# columns, and the validate command does not show them as not read.
+    # The type of a cancellation. Empty when the stop is not cancelled. The channel and the
+    # category are fields (see "cancellation_channel" and "cancellation_category").
+    - aflysningstype
+    # The id of the vehicle of the route in the planning system. A vehicle profile is on many
+    # routes at the same time, so it is not one vehicle (see "vogntype").
+    - vogn
+    # For the number of vehicles (#181): "Profile" or "Vehicle", and the id of the supplier of the
+    # contract of the route. The driver and its type are fields (see "driver_id").
+    - vogntype
+    - operatør
+# The kept columns and the field columns with personal data. The pages show "(skjult)" in place of
+# the value. The pages always hide the person id and the driver id, so the driver id is here only
+# to be clear.
+hidden_columns: [chauffør]
+# The personal data of the extract (ADR 004 and ADR 006). The current report does not export these
+# columns. The list stops a mapping that keeps one of them, and the validate command does not show
+# them as not read.
 exclude_columns: [PersonName, Adresse, Post-nr, By, Labels, Comment]
 fields:
     route: { column: RouteName, type: string, required: true }
@@ -88,11 +77,16 @@ fields:
     # The institution of the trip. Never show it with a person id, or write it to a log or to the
     # output of a command.
     location_name: { column: Placename, type: string }
-    # "yes" when the trip is cancelled on an earlier date, or more than 60 minutes before the planned
-    # arrival. "no" in all other rows, also when the stop is not cancelled. Optional, so that a new
-    # code gives a warning and does not reject the row.
-    cancelled_in_time:
-        column: RettidigAflysningsvarsel
-        type: bool
-        true_values: ['yes']
-        false_values: ['no']
+    # The date and the time of the cancellation. Empty when the stop is not cancelled. The import
+    # calculates the notice from it and the planned time.
+    cancelled_at: { column: aflysningstidspunkt, type: datetime, format: excel }
+    # Who gave the cancellation, and why. Empty when the stop is not cancelled. The page shows the
+    # values of the extract. The list of categories is not fixed.
+    cancellation_channel: { column: afbestillingskanal, type: string }
+    cancellation_category: { column: aflysningskategori, type: string }
+    # The id of the driver of the route in the planning system, for the driver changes. Never show
+    # it, or write it to a log or to the output of a command (ADR 006). It is in "hidden_columns".
+    driver_id: { column: chauffør, type: string }
+    # "Person", or "Profile" for a driver profile that many routes share. Empty when the route has
+    # no driver.
+    driver_type: { column: chaufførtype, type: string }

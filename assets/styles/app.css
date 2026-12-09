@@ -270,8 +270,17 @@ body {
   font-size: var(--itkaarhus-text-sm);
   line-height: 1.6;
 }
-.about__body p {
+.about__body p,
+.about__body ul {
   margin: 0 0 var(--itkaarhus-space-4);
+}
+.about__body ul {
+  padding-left: var(--itkaarhus-space-5);
+}
+.about__body h3 {
+  margin: 0 0 var(--itkaarhus-space-2);
+  font-size: var(--itkaarhus-text-sm);
+  font-weight: 600;
 }
 
 /* ----------------------------------------------------------- responsive */
@@ -612,8 +621,17 @@ body {
 .series-info {
   color: var(--itkaarhus-info-500);
 }
+/* The drop-off on the punctuality page. */
 .series-blue {
   color: var(--itkaarhus-blue-700);
+}
+/* The completed trips on the activity page. */
+.series-primary {
+  color: var(--itkaarhus-blue-500);
+}
+/* A sparkline with no colour of its own. */
+.series-spark {
+  color: var(--itkaarhus-blue-400);
 }
 .series-success {
   color: var(--itkaarhus-success-500);
@@ -623,6 +641,11 @@ body {
 }
 .series-coral {
   color: var(--itkaarhus-coral-500);
+}
+/* The cancellations in time on the activity page. The colour has low contrast against white, so
+   the legend and the data table give the label and the count of each part. */
+.series-coral-light {
+  color: var(--itkaarhus-coral-300);
 }
 .series-danger {
   color: var(--itkaarhus-danger-500);
@@ -659,6 +682,11 @@ body {
   display: inline;
   font-size: inherit;
   margin: 0;
+}
+/* The callout is a flex row, so the "?" goes to the right end. */
+.conclusion > .help {
+  flex: none;
+  margin-left: auto;
 }
 /* The settings are close to the conclusion, so the gap of the content is smaller here. */
 .conclusion-settings {
@@ -1210,6 +1238,15 @@ body {
 .ch-bar:hover {
   opacity: 0.82;
 }
+/* A month with no data in a column chart: a light column with a dashed line, so that it does not
+   look as a month with values of 0. The line is gray-500, so that it has a contrast of 3:1 or more
+   against the panel and the fill (WCAG 1.4.11). */
+.ch-nodata {
+  fill: var(--itkaarhus-gray-100);
+  stroke: var(--itkaarhus-gray-500);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
 .ch-target {
   stroke: var(--itkaarhus-success-500);
   stroke-width: 1.5;
@@ -1220,7 +1257,7 @@ body {
   font-size: 11px;
   font-weight: 600;
   fill: var(--itkaarhus-success-700);
-  text-anchor: end;
+  text-anchor: start;
 }
 
 .legend {
@@ -1251,6 +1288,14 @@ body {
   border-radius: 0;
   background: linear-gradient(90deg, currentColor 6px, transparent 6px);
   background-size: 11px 100%;
+}
+/* The mark of no data: a small light box with a dashed line, as the mark in the chart. */
+.legend__swatch--no-data {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--itkaarhus-gray-100);
+  border: 1px dashed var(--itkaarhus-gray-500);
 }
 
 /* Distribution bar */
@@ -1329,6 +1374,24 @@ body {
 .data-table {
   min-width: 560px;
 }
+/* A table with few columns, for example two tables side by side in a .grid-2. */
+.data-table--narrow {
+  min-width: 0;
+}
+/* Tables on top of each other in one column, with a gap, so that each caption stays with its
+   own table. */
+.table-stack {
+  display: grid;
+  gap: var(--itkaarhus-space-5);
+  align-content: start;
+}
+/* A visible title of a table, when a panel has more than one table. */
+.data-table__caption {
+  text-align: left;
+  font-weight: 600;
+  color: var(--itkaarhus-gray-900);
+  padding-bottom: var(--itkaarhus-space-2);
+}
 .data-table th[scope="row"] {
   font-weight: 600;
   color: var(--itkaarhus-gray-900);
@@ -1348,6 +1411,15 @@ body {
 .data-table .t-danger {
   color: var(--itkaarhus-danger-700);
   font-weight: 600;
+}
+/* The row of the supplier in the filter bar. The table shows all suppliers, so that the user can
+   compare. The line at the left is a border, so that it stays in the forced colours mode, which
+   removes the background and the box shadows. */
+.data-table tr[aria-current="true"] > * {
+  background: var(--itkaarhus-blue-50);
+}
+.data-table tr[aria-current="true"] > th {
+  border-left: 4px solid var(--itkaarhus-primary);
 }
 
 @media print {

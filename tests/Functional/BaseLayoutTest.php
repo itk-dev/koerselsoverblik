@@ -107,4 +107,42 @@ final class BaseLayoutTest extends WebTestCase
 
         self::assertSelectorTextContains('[data-test="about-dialog"]', 'Om tallene');
     }
+
+    /**
+     * The dialog tells the rules that apply to all figures, with the values of the configuration.
+     * The help texts of the figures do not repeat them.
+     */
+    public function testAboutDialogTellsTheCommonRules(): void
+    {
+        $client = static::createClient();
+        $this->loginAs($client, 'viewer');
+
+        $dialog = $client->request('GET', '/')->filter('[data-test="about-dialog"]');
+        $text = $dialog->text();
+
+        self::assertStringNotContainsString('Her kommer', $text);
+        self::assertSame(
+            ['Hvilke data indgår', 'Ord', 'Rettidighed', 'Farver', 'Måneder'],
+            $dialog->filter('.about__body h3')->each(static fn ($heading): string => $heading->text()),
+        );
+        // The ignored sub-agreements, the words, the tolerance, early stops, the stops that are not
+        // measured, the target and the warning limit, the months and the real solo runs.
+        foreach ([
+            'ignoreret delaftale',
+            'En rute er',
+            'Et vognløb er',
+            'Én tur er',
+            'højst 5 minutter efter',
+            'før tid',
+            'Aflyste stop og stop uden registrering',
+            '90 %',
+            '70 %',
+            'de 12 måneder',
+            // All figures where a lower value is better: the cancellations, the late runs, the
+            // no-shows and the real solo runs.
+            'aflysninger, forsinkede vognløb, ture uden fremmøde og reelt solo',
+        ] as $rule) {
+            self::assertStringContainsString($rule, $text);
+        }
+    }
 }

@@ -37,16 +37,30 @@ final class PeriodSelectorTest extends KernelTestCase
     }
 
     /**
-     * The filter bar shows the suppliers in the order of the name.
+     * The filter bar shows the suppliers in the Danish order of the name, as the supplier tables.
+     * "Aa" is "Å", so it comes after "Vognmand B". The database puts it first.
      */
-    public function testSuppliersAreInTheOrderOfTheName(): void
+    public function testSuppliersAreInTheDanishOrderOfTheName(): void
     {
         $this->supplier('Vognmand B');
+        $this->supplier('Vognmand Aa');
         $this->supplier('Vognmand A');
 
         $selection = $this->selector()->select(null, null, null, null);
 
-        self::assertSame(['Vognmand A', 'Vognmand B'], array_map(static fn (Supplier $supplier): string => $supplier->getName(), $selection->suppliers));
+        self::assertSame(['Vognmand A', 'Vognmand B', 'Vognmand Aa'], array_map(static fn (Supplier $supplier): string => $supplier->getName(), $selection->suppliers));
+    }
+
+    /**
+     * The tables highlight the row of the selected supplier. They know the supplier by the name.
+     */
+    public function testSelectionGivesTheNameOfTheSelectedSupplier(): void
+    {
+        $this->supplier('Vognmand A');
+        $supplier = $this->supplier('Vognmand B');
+
+        self::assertSame('Vognmand B', $this->selector()->select(null, null, null, (string) $supplier->getId())->supplierName());
+        self::assertNull($this->selector()->select(null, null, null, null)->supplierName());
     }
 
     public function testSupplierThatDoesNotExistGivesAllSuppliers(): void

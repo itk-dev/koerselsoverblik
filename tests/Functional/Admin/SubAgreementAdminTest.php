@@ -12,6 +12,7 @@ use App\Tests\Functional\LoginTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -52,6 +53,25 @@ final class SubAgreementAdminTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Delaftalen er oprettet.');
         self::assertSelectorTextSame('[data-test="supplier"]', 'Vognmand A');
         self::assertSelectorExists('[data-test="route-none"]');
+    }
+
+    /**
+     * The form lists the suppliers in the Danish order, as the filter bar and the supplier tables.
+     * "Aa" is "Å", so it comes after "Vognmand B". The database puts it first.
+     */
+    public function testFormListsTheSuppliersInTheDanishOrder(): void
+    {
+        $this->supplier('Vognmand B');
+        $this->supplier('Vognmand Aa');
+        $this->supplier('Vognmand A');
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin/sub-agreements/new');
+
+        self::assertSame(
+            ['Vognmand A', 'Vognmand B', 'Vognmand Aa'],
+            $crawler->filter('select[name="sub_agreement[supplier]"] option:not([value=""])')->each(static fn (Crawler $option): string => $option->text()),
+        );
     }
 
     public function testAdminCanCreateASubAgreementWithNoSupplier(): void
@@ -106,6 +126,24 @@ final class SubAgreementAdminTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/sub-agreements/'.$subAgreement->getId());
 
         self::assertSame(['AB-CD-01', 'AB-CD-02'], $crawler->filter('[data-test="route-list"] li')->each(static fn ($item): string => $item->text()));
+        // A route is a "rute". A "vognløb" is one run of a route.
+        self::assertContains('Ruter', $crawler->filter('h2')->each(static fn ($heading): string => $heading->text()));
+    }
+
+    /**
+     * The texts of the sub-agreements call a route "rute", not "vognløb".
+     */
+    public function testTextsCallARouteRute(): void
+    {
+        $subAgreement = $this->subAgreement('AB-CD');
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin/sub-agreements/'.$subAgreement->getId());
+        self::assertSame('Der er ingen ruter endnu. Importen af kørselsdata opretter dem.', $crawler->filter('[data-test="route-none"]')->text());
+
+        $crawler = $this->client->request('GET', '/admin/sub-agreements');
+        self::assertStringContainsString('Ruten "AB-CD-01" hører til delaftalen "AB-CD".', $crawler->filter('main')->text());
+        self::assertStringNotContainsString('vognløb', mb_strtolower($crawler->filter('main')->text()));
     }
 
     public function testAdminCanChangeTheSupplier(): void

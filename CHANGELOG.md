@@ -7,6 +7,173 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#216](https://github.com/itk-dev/koerselsoverblik/issues/216)
+  Show the driver changes on the punctuality page. The page gets the tile "Kørt af anden
+  chauffør", whose note also gives the share of the trips of the regular citizens with a fixed
+  driver, and the supplier table gets the column "Anden chauffør". A
+  temporary rule finds a fixed driver for each citizen, direction and calendar month: at least
+  `APP_FIXED_DRIVER_MIN_TRIPS` (default `8`) trips, and one driver of at least
+  `APP_FIXED_DRIVER_MIN_PERCENT` (default `60`, only 60, 70, 80 or 90) % of them. The help texts
+  write the limit as "6 af 10". The stop rows read the driver id (`chauffør`) and the driver type
+  (`chaufførtype`) as fields, and a hidden column can now also be a field column. The driver id
+  never shows. The new derived table `DriverChangeDayTotals` has the counts, and each import
+  builds the full months of its dates. Add the two variables, run the migrations, then
+  `app:driving-data:read-copies` for all stored dates, which fills the driver fields and builds
+  the driver changes.
+- [#214](https://github.com/itk-dev/koerselsoverblik/issues/214)
+  Show where and when the cancellations come. The activity page gets the panel "Hvor og hvornår
+  kommer aflysningerne?" with four tables: the 10 institutions with the most cancelled stops, the
+  direction (to or from the institution), the time of day of the planned pickup, and the notice
+  in bands. A stop at a home has no location, so it is not in the tables of the institution and
+  the direction. The time and the notice count the cancelled trips at the pickup, so each table
+  adds up to the tile "Aflyste ture". The new variable `APP_CANCELLATION_LOCATION_MIN` (default
+  `5`) is the minimum of a named institution. The new derived table
+  `CancellationBreakdownDayTotals` has the counts. Run the migration, and then
+  `app:driving-data:rebuild-totals --no-debug`. The deploy runs both.
+- [#128](https://github.com/itk-dev/koerselsoverblik/issues/128)
+  Explain each figure of the user interface. `docs/charts.md` has a section for each chart, tile
+  and table of the overview, the punctuality page and the activity page, with the common rules
+  first. The dialog "Om tallene" tells the rules that apply to all figures: the data, the words
+  "rute", "vognløb" and "tur", the punctuality, the colours and the months. The help texts of the
+  four measures follow one pattern, and no help text repeats a rule of the dialog. Each chart and
+  table, and the conclusion of the overview, has a help text. The lede of the activity page no
+  longer tells about the ignored sub-agreements, because the dialog tells it. `AGENTS.md` and
+  `docs/architecture.md` have the rule: a pull request that changes a figure updates its section
+  and its help text.
+- [#205](https://github.com/itk-dev/koerselsoverblik/issues/205)
+  Use one word for the run and one for the route in the user interface. "Vognløb" is always the
+  route run, and "rute" is always the route. The worst routes on the punctuality page are "De ti
+  ruter med flest forsinkede sidste afsætninger", with the column "Rute". The admin pages of the
+  sub-agreements and the driving data say "rute". The overview calls the booked trips "Bestilte
+  ture", as the activity page. The bar "Den valgte periode" is now "Afsætning pr. vognløb".
+- [#204](https://github.com/itk-dev/koerselsoverblik/issues/204)
+  Leave a measure with no value out of the conclusion, and give the real solo share a tone. A
+  selected measure with no value in the selected period or in the comparison period no longer
+  stops the conclusion. The other measures make the headline and the sentence, and the callout
+  adds "Ingen sammenligning for {measures}." With no measure left, the conclusion says "Ingen
+  sammenligning", as before. The change on the tile "Reelt solo" has the tone "lower is better",
+  as in the conclusion.
+- [#203](https://github.com/itk-dev/koerselsoverblik/issues/203)
+  Read the warning limit of the punctuality from the configuration. The new variable
+  `APP_PUNCTUALITY_WARNING_LIMIT` (default `70`) is the limit between the yellow and the red tone
+  of a punctuality measure. Before, it was a constant in `PunctualityTone`. A limit above
+  `APP_PUNCTUALITY_TARGET` stops the pages with an error.
+- [#202](https://github.com/itk-dev/koerselsoverblik/issues/202)
+  Mark a month with no data in the chart of the late bands. A month with no measured runs gets a
+  light dashed mark over the plot height, with the title "Ingen data", and the legend shows the
+  mark. A month with measured runs and no late runs stays empty. The data table already showed
+  "–" for no data and "0 %" for no late runs. `ColumnChartGeometry` gives the marks
+  (`NoDataMarkDto`).
+- [#201](https://github.com/itk-dev/koerselsoverblik/issues/201)
+  Show the unknown late cancellations as unknown, and count the trips per run with a citizen. When
+  no cancelled trip of a period has a notice, the tile "Ture uden fremmøde" and the count "For
+  sent aflyst" of the supplier table show "–", not 0, as the tile "For sent aflyst". The change
+  and the sparkline of the no-shows have no value for such a period or month, and the help of the
+  tile tells this. The supplier column "Gennemførte ture pr. vognløb" divides by the runs with a
+  citizen in the car, the base of "Reelt solo". A note under the supplier table tells that the
+  column "Vognløb" counts all runs that are not cancelled.
+- [#200](https://github.com/itk-dev/koerselsoverblik/issues/200)
+  Highlight the selected supplier in the supplier tables, and sort in Danish order. The three
+  supplier tables still show all suppliers, so that the user can compare. The row of the supplier
+  in the filter bar has `aria-current="true"` and a highlight. The tables, the ties of the cause
+  tables, the filter bar, the admin list of the suppliers and the supplier list of the
+  sub-agreement form use the Danish order (`DanishOrder`): Æ, Ø and Å come after Z, and "Aa" is
+  "Å". The application now needs the PHP extension `intl`.
+- [#197](https://github.com/itk-dev/koerselsoverblik/issues/197)
+  Show the no-shows on the activity page. The new tile "Ture uden fremmøde" counts the trips that
+  were cancelled too late with the category `NoShow`. Thus the no-shows are a part of "For sent
+  aflyst". The tile reads the existing cause totals, so no migration and no build are necessary.
+  The help texts of the two tiles do not tell that the transport office has not confirmed the
+  rule. The open decisions in `docs/architecture.md` keep the questions.
+- [#195](https://github.com/itk-dev/koerselsoverblik/issues/195)
+  Use the colours of the prototype in the charts and the sparklines. The completed trips on the
+  activity page are `blue-500`, and the cancellations in time are `coral-300`. A sparkline with no
+  colour of its own is `blue-400`, not `blue-700`. On the overview, the sparkline of the
+  punctuality is green, and the sparkline of the real solo runs is coral. The new classes are
+  `series-primary`, `series-spark` and `series-coral-light`.
+- [#193](https://github.com/itk-dev/koerselsoverblik/issues/193)
+  Show the late cancellations of each cancellation cause. The tables of the panel "Hvem aflyser,
+  og hvorfor?" get the column "Heraf for sent", with the rule and the limit of the tile "For sent
+  aflyst". `CancellationDayTotals` gets the cancelled trips in time and too late, and the notice
+  limit of the build. A sum over rows with another limit fails with `OtherSettingException`, as
+  for `RouteDayTotals`. Run the migration, and then `app:driving-data:rebuild-totals`. The deploy
+  runs both.
+- [#186](https://github.com/itk-dev/koerselsoverblik/issues/186)
+  Show who cancels and why on the activity page. The import reads the channel
+  (`afbestillingskanal`) and the category (`aflysningskategori`) of a cancellation as the optional
+  fields `cancellation_channel` and `cancellation_category`, and the two columns are no longer
+  kept columns. The new derived table `CancellationDayTotals` holds the cancelled trips of each
+  route, date, channel and category. The import, the read of the copies, the clear of a date and
+  `app:driving-data:rebuild-totals` build it. The panel "Hvem aflyser, og hvorfor?" shows the
+  cancelled trips of each channel and of each category, with the share of all cancelled trips. It
+  shows the values of the extract, and a Danish label for each known channel. Run the migration,
+  and then run `app:driving-data:read-copies` for all stored dates. Until then, the stored rows
+  have no channel and no category.
+
+- [#185](https://github.com/itk-dev/koerselsoverblik/issues/185)
+  Calculate the late cancellations with a notice limit from the configuration. The import reads
+  the time of a cancellation (`aflysningstidspunkt`) as the field `cancelled_at`, and calculates
+  the notice from it to the planned departure, correct over a change to or from summer time. A
+  cancelled trip is cancelled in time when the notice of its pickup is more than
+  `APP_CANCELLATION_NOTICE_MINUTES` (default 60). The field `cancelled_in_time` is removed, and
+  the copy of a row keeps the code of the report (`RettidigAflysningsvarsel`) for a comparison.
+  The totals store the limit, and the pages ask for `app:driving-data:rebuild-totals` after a
+  change of it. After the migration, the pages ask for `app:driving-data:read-copies`, because a
+  build gives the stored rows no notice. Until the read, `app:driving-data:rebuild-totals` builds
+  nothing and shows a warning, so that the build of the deploy does not stop the deploy. A
+  negative limit stops the build.
+  `OtherToleranceException` is now `OtherSettingException`. Add the setting, run the migration,
+  and then run `app:driving-data:read-copies` for all stored dates.
+
+- [#181](https://github.com/itk-dev/koerselsoverblik/issues/181)
+  Keep the vehicle type, the driver type and the operator columns of the extract. The `default`
+  mapping keeps `vogntype`, `chaufførtype` and `operatør` in the copy of each row, for the number
+  of vehicles. It now also keeps the vehicle id (`vogn`), because `vogntype` tells which ids are
+  vehicle profiles. The development dataset has the four columns. A vehicle profile is on many
+  routes at the same time, a route keeps its vehicle type on all days, the operator id is text as
+  in the extract, and a route with no driver has no driver id. No figure uses them yet. ADR 006
+  tells why the vehicle and the operator columns are not hidden.
+
+- [#177](https://github.com/itk-dev/koerselsoverblik/issues/177)
+  Keep the new cancellation and driver columns of the extract in the copy of a row: the channel
+  (`afbestillingskanal`), the type (`aflysningstype`) and the category (`aflysningskategori`) of
+  a cancellation, and the driver id (`chauffør`). The copy keeps the time of the cancellation
+  (`aflysningstidspunkt`) as a date and a time. The vehicle id (`vogn`) is not kept until the
+  extract has complete vehicle data. The development dataset has the new columns, a driver for
+  each route and day, a time of each cancellation that follows its cause, and the notice and the
+  code "in time" from that time. ADR 006 keeps the driver id, and the open decisions describe the
+  new columns. The mapping no longer keeps the 29 columns that the current report does not
+  export, for example `RouteID`, `RequestTimePref` and `PlannedArrival`.
+  A mapping can name kept columns with personal data in `hidden_columns`. The detail pages of a
+  row show "(skjult)" in place of their values, as for the person id. The `default` mapping hides
+  the driver id.
+  The copies of the dates that are imported before this change do not have the new columns, and
+  `app:driving-data:read-copies` cannot add them. Upload these dates again to get the columns.
+
+- Moved target label to left side of the punctuality yearly overview.
+
+- [#172](https://github.com/itk-dev/koerselsoverblik/issues/172)
+  Kill the escaped mutants of release 0.2.0 in `src/Import` and `src/Report`.
+  `ExtractSummaryDto::fromRows()` rejects a negative preview size. The history of the activity
+  tiles has floats because of the cast, not because of the return type. The supplier table has no
+  `strval()`, and a test checks a supplier name with only digits.
+
+- Fix the Doctrine deprecations in the deploy log. A migration runs in a transaction, so that a
+  failed data change rolls back. A migration with DDL overrides `isTransactional()` and returns
+  `false`, because MariaDB commits before each DDL statement. `MigrationTransactionTest` checks
+  this rule. The sort directions use `SortDirection`, not the strings `ASC` and `DESC`.
+
+- Update `go-task/setup-task` to `v2` in the GitHub Actions workflows. The `v1` action runs on
+  Node.js 20, which GitHub Actions no longer supports.
+
+- [#61](https://github.com/itk-dev/koerselsoverblik/issues/61)
+  Read the stored copies again through a changed mapping: the command
+  `app:driving-data:read-copies` reads the copies of the rows of a date range again, one date at a
+  time, with a preview and a confirmation. It replaces the rows of each date and builds its
+  figures again, with no new upload. The read does not start if the preview finds a problem. A
+  stop row now stores the number of its row in the file, so that a new read keeps it. Use the
+  command after the deploy of #167 to fill the code of the late cancellations.
+
 ## [0.2.1] - 2026-11-30
 
 - [#188](https://github.com/itk-dev/koerselsoverblik/issues/188)

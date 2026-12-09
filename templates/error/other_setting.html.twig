@@ -1,0 +1,35 @@
+{#
+    Shown by App\EventListener\OtherSettingListener when the totals were built with another value
+    of a setting: the tolerance of the punctuality, the notice limit of a cancellation, or the rule
+    of the fixed driver.
+
+    It does not use the layout: an error page must not depend on more than it needs.
+#}
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tallene skal beregnes igen - Kørselsoverblik</title>
+</head>
+<body>
+<main>
+    <h1>Kørselsoverblik</h1>
+
+    <div data-test="other-setting">
+        <p>Tallene kan <strong>ikke vises</strong> lige nu.</p>
+        {% if read_copies %}
+            <p>Varslet af aflysningerne er ikke beregnet for nogle datoer, så de gemte kopier af rækkerne skal læses igen.</p>
+        {% elseif fixed_driver %}
+            <p>Reglen for en fast chauffør er ændret, men nogle tal er beregnet med en anden regel.</p>
+        {% elseif notice %}
+            <p>Grænsen for en rettidig aflysning er ændret til {{ minutes }} minutter, men nogle tal er beregnet med en anden grænse.</p>
+        {% else %}
+            <p>Tolerancen for rettidighed er ændret til {{ minutes }} minutter, men nogle tal er beregnet med en anden tolerance.</p>
+        {% endif %}
+        <p>En administrator skal køre kommandoen <code>{{ command }}</code>. Derefter virker siden igen.</p>
+    </div>
+</main>
+</body>
+</html>

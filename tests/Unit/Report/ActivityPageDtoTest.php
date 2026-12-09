@@ -24,6 +24,8 @@ final class ActivityPageDtoTest extends TestCase
         self::assertEquals(new CountTrendDto(10, 2, [null, 8.0]), $page->trips());
         self::assertEquals(new CountTrendDto(6, -1, [null, 7.0]), $page->completed());
         self::assertEquals(new CountTrendDto(4, -1, [null, 5.0]), $page->runs());
+        // The sparkline needs floats: equal int values divide by zero in SparklineGeometry.
+        self::assertSame([null, 8.0], $page->trips()->history);
     }
 
     /**
@@ -48,14 +50,14 @@ final class ActivityPageDtoTest extends TestCase
     }
 
     /**
-     * The bar and the columns show the cancelled trips with no code only when the selected period
-     * or a month has some.
+     * The bar and the columns show the cancelled trips with no notice only when the selected
+     * period or a month has some.
      */
-    public function testCancelledTripsWithNoCode(): void
+    public function testCancelledTripsWithNoNotice(): void
     {
-        self::assertFalse(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 2), self::totals(8, 7, 1, 0, 5, late: 1))->hasCancelledWithNoCode());
-        self::assertTrue(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 1), null)->hasCancelledWithNoCode());
-        self::assertTrue(self::page(DayTotalsDto::empty(), self::totals(8, 7, 1, 0, 5))->hasCancelledWithNoCode());
+        self::assertFalse(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 2), self::totals(8, 7, 1, 0, 5, late: 1))->hasCancelledWithNoNotice());
+        self::assertTrue(self::page(self::totals(10, 6, 3, 1, 4, inTime: 1, late: 1), null)->hasCancelledWithNoNotice());
+        self::assertTrue(self::page(DayTotalsDto::empty(), self::totals(8, 7, 1, 0, 5))->hasCancelledWithNoNotice());
     }
 
     /**
@@ -96,9 +98,51 @@ final class ActivityPageDtoTest extends TestCase
     }
 
     /**
-     * The selected period is the last month of the history. The month before it has no data.
+     * The no-shows come from the totals of the causes. They have the change from the comparison
+     * period and the history of the months, as the other counts.
      */
-    private static function page(DayTotalsDto $selected, ?DayTotalsDto $comparison, bool $comparisonIsPartial = false): ActivityPageDto
+    public function testNoShowsHaveTheChangeAndTheHistory(): void
+    {
+        $page = self::page(self::totals(10, 6, 3, 1, 4, late: 3), self::totals(8, 7, 2, 0, 5, late: 2), noShows: [0, 3], selectedNoShows: 1, comparisonNoShows: 3);
+
+        self::assertEquals(new CountTrendDto(1, -2, [null, 3.0]), $page->noShows());
+        self::assertSame([null, 3.0], $page->noShows()->history);
+    }
+
+    /**
+     * A period with no trips has no no-shows, also when the totals of the causes have a value. A
+     * comparison period that starts before the data gives no change.
+     */
+    public function testNoShowsFollowTheRulesOfTheCounts(): void
+    {
+        self::assertEquals(new CountTrendDto(null, null, [null, 3.0]), self::page(DayTotalsDto::empty(), self::totals(8, 7, 2, 0, 5, late: 2), noShows: [2, 3], selectedNoShows: 0, comparisonNoShows: 3)->noShows());
+        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4, late: 3), null, selectedNoShows: 1)->noShows()->change);
+        self::assertNull(self::page(self::totals(10, 6, 3, 1, 4, late: 3), self::totals(8, 7, 2, 0, 5, late: 2), comparisonIsPartial: true, selectedNoShows: 1, comparisonNoShows: 3)->noShows()->change);
+    }
+
+    /**
+     * A no-show is a late cancellation. If no cancelled trip of a period has a notice, the late
+     * cancellations are not known, so the no-shows are not known. Then the period, and a month
+     * of the history, has no value, not 0, and the change has no value.
+     */
+    public function testNoShowsWithNoNoticeAreNotKnown(): void
+    {
+        $noNotice = self::totals(10, 6, 3, 1, 4);
+        $withNotice = self::totals(8, 7, 2, 0, 5, inTime: 2);
+
+        // assertSame and not assertEquals, because assertEquals sees null and 0 as equal.
+        $unknown = self::page($noNotice, $withNotice, noShows: [0, 0], comparisonNoShows: 0)->noShows();
+        self::assertSame([null, null, [null, 0.0]], [$unknown->current, $unknown->change, $unknown->history]);
+        $known = self::page($withNotice, $noNotice, noShows: [0, 0], comparisonNoShows: 0)->noShows();
+        self::assertSame([0, null, [null, null]], [$known->current, $known->change, $known->history]);
+    }
+
+    /**
+     * The selected period is the last month of the history. The month before it has no data.
+     *
+     * @param non-empty-list<int> $noShows the no-shows of each month
+     */
+    private static function page(DayTotalsDto $selected, ?DayTotalsDto $comparison, bool $comparisonIsPartial = false, array $noShows = [0, 0], int $selectedNoShows = 0, ?int $comparisonNoShows = null): ActivityPageDto
     {
         return new ActivityPageDto(
             [MonthDto::of(new \DateTimeImmutable('2025-12-01')), MonthDto::of(new \DateTimeImmutable('2026-01-01'))],
@@ -106,6 +150,9 @@ final class ActivityPageDtoTest extends TestCase
             $selected,
             $comparison,
             $comparisonIsPartial,
+            $noShows,
+            $selectedNoShows,
+            $comparisonNoShows,
         );
     }
 

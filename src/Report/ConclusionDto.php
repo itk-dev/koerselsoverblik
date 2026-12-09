@@ -10,11 +10,13 @@ namespace App\Report;
 final readonly class ConclusionDto
 {
     /**
-     * @param list<ConclusionReadingDto> $readings the selected measures, in the order of the enum. The list is empty if there is no comparison
+     * @param list<ConclusionReadingDto> $readings the selected measures with a value in both periods, in the order of the enum. The list is empty if there is no comparison
+     * @param list<ConclusionMeasure>    $missing  the selected measures with no value in the selected period or in the comparison period, in the order of the enum
      */
     public function __construct(
         public ConclusionTone $tone,
         public array $readings,
+        public array $missing = [],
     ) {
     }
 }

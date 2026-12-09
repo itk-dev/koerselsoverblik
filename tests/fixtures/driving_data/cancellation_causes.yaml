@@ -1,0 +1,71 @@
+# One day of invented cancellations, for the panel "Hvem aflyser, og hvorfor?":
+#
+# - The driver app gives 3 cancelled trips, and the institution portal gives 1, so
+#   the shares are 75 % and 25 %.
+# - P-001 is cancelled at the pickup and at the drop-off. The trip counts one time.
+# - P-003 has no category.
+# - P-005 is driven, so the trip is not cancelled.
+# - With the limit of 60 minutes, two cancellations are too late: P-001 with 10 minutes of
+#   notice, and P-003 after the planned time. P-002 and P-004 cancel the day before or earlier.
+# - P-001 and P-002 have the category NoShow, but only P-001 is cancelled too late. Thus the
+#   period has 1 no-show.
+date: 2026-01-05
+routes:
+  R-01:
+    runs:
+      1:
+        - person: P-001
+          type: pickup
+          status: cancelled
+          planned: "07:00"
+          cancelled_at: "2026-01-05 06:50"
+          passengers_after: 0
+          channel: Driver app
+          category: NoShow
+        - person: P-002
+          type: pickup
+          status: cancelled
+          planned: "07:05"
+          cancelled_at: "2026-01-04 18:00"
+          passengers_after: 0
+          channel: Driver app
+          category: NoShow
+        - person: P-003
+          type: pickup
+          status: cancelled
+          planned: "07:10"
+          cancelled_at: "2026-01-05 07:15"
+          passengers_after: 0
+          channel: Driver app
+        - person: P-004
+          type: pickup
+          status: cancelled
+          planned: "07:15"
+          cancelled_at: "2026-01-03 12:00"
+          passengers_after: 0
+          channel: Institution portal
+          category: Afbestilt tidligt
+        - person: P-005
+          type: pickup
+          planned: "07:20"
+          actual: "07:21"
+          passengers_after: 1
+        - person: P-001
+          type: drop_off
+          status: cancelled
+          planned: "07:40"
+          cancelled_at: "2026-01-05 06:50"
+          passengers_after: 1
+          channel: Driver app
+          category: NoShow
+        - person: P-005
+          type: drop_off
+          planned: "07:45"
+          actual: "07:46"
+          passengers_after: 0
+          location: Skole A
+expected:
+  stop_rows: 7
+  rejected_rows: 0
+  trips: 5
+  cancelled_trips: 4

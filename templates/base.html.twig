@@ -75,8 +75,24 @@
                         {{ ux_icon('lucide:x') }}
                     </button>
                 </header>
+                {# The rules that apply to all figures. A help text of a figure does not repeat them.
+                   The limits come through PunctualityExtension, which checks them. #}
+                {% set limits = punctuality_limits() %}
                 <div class="about__body">
-                    <p>{{ 'about.placeholder'|trans }}</p>
+                    <h3>{{ 'about.data.title'|trans }}</h3>
+                    <p>{{ 'about.data.body'|trans }}</p>
+                    <h3>{{ 'about.words.title'|trans }}</h3>
+                    <ul>
+                        <li>{{ 'about.words.route'|trans }}</li>
+                        <li>{{ 'about.words.run'|trans }}</li>
+                        <li>{{ 'about.words.trip'|trans }}</li>
+                    </ul>
+                    <h3>{{ 'about.punctuality.title'|trans }}</h3>
+                    <p>{{ 'about.punctuality.body'|trans({minutes: limits.tolerance, target: limits.target}) }}</p>
+                    <h3>{{ 'about.colours.title'|trans }}</h3>
+                    <p>{{ 'about.colours.body'|trans({target: limits.target, limit: limits.warning}) }}</p>
+                    <h3>{{ 'about.months.title'|trans }}</h3>
+                    <p>{{ 'about.months.body'|trans }}</p>
                 </div>
             </form>
         </dialog>

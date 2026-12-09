@@ -1,5 +1,10 @@
 {# The four measures for each month, against the target. Needs page, labels and trend_title. #}
 <twig:Panel :title="trend_title" :subtitle="'punctuality.trend.subtitle'|trans" data-test="punctuality-trend">
+    <twig:block name="help">
+        <twig:HelpPopover id="help-trend" :title="'punctuality.trend.help.title'|trans">
+            <p>{{ 'punctuality.trend.help.body'|trans }}</p>
+        </twig:HelpPopover>
+    </twig:block>
     <twig:LineChart
         id="trend"
         :caption="'punctuality.trend.caption'|trans"

@@ -87,21 +87,33 @@ final class ActivityTableCalculatorTest extends KernelTestCase
     }
 
     /**
-     * Each supplier has the counts of its routes. The suppliers are in the order of the name, with
-     * "Ukendt" last.
+     * Each supplier has the counts of its routes. The suppliers are in the Danish order of the
+     * name, with "Ukendt" last. "Aa" is "Å", so "Vognmand Aa" comes after "Vognmand B".
      */
     public function testEachSupplierHasTheCountsOfItsRoutes(): void
     {
-        $this->giveSupplier('R', 'Vognmand B');
-        $this->giveSupplier('BOOKED', 'Vognmand A');
+        $this->giveSupplier('R', 'Vognmand Aa');
+        $this->giveSupplier('BOOKED', 'Vognmand B');
         $this->pickup($this->route('X', null), 'X-1');
 
         $tables = $this->calculate();
 
-        self::assertSame(['Vognmand A', 'Vognmand B', null], array_map(static fn (ActivitySupplierRowDto $row): ?string => $row->supplier, $tables->suppliers));
+        self::assertSame(['Vognmand B', 'Vognmand Aa', null], array_map(static fn (ActivitySupplierRowDto $row): ?string => $row->supplier, $tables->suppliers));
         self::assertSame([[1, 1, 0, 1], [6, 4, 1, 3], [1, 1, 0, 0]], array_map(self::counts(...), $tables->suppliers));
         // BOOKED and X have the same number of trips, so the reference decides.
-        self::assertSame(['Vognmand B', 'Vognmand A', null], array_map(static fn (SubAgreementTripsDto $row): ?string => $row->supplier, $tables->subAgreements));
+        self::assertSame(['Vognmand Aa', 'Vognmand B', null], array_map(static fn (SubAgreementTripsDto $row): ?string => $row->supplier, $tables->subAgreements));
+    }
+
+    /**
+     * A name with only digits is an integer key in PHP. The row still has the name as a string.
+     */
+    public function testSupplierNameWithOnlyDigitsIsAString(): void
+    {
+        $this->giveSupplier('R', '123');
+
+        $tables = $this->calculate();
+
+        self::assertSame(['123', null], array_map(static fn (ActivitySupplierRowDto $row): ?string => $row->supplier, $tables->suppliers));
     }
 
     /**

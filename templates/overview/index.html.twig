@@ -64,25 +64,28 @@
             :changeTone="trend_tone(measure.change)"
             :changeIcon="trend_icon(measure.change)"
             :spark="measure.history"
-            :sparkClass="measure.cssClass"
+            sparkClass="series-success"
             :note="('punctuality.measure.' ~ measure.key)|trans ~ ' · ' ~ 'punctuality.target_note'|trans({target: punctuality.target})"
             test="punctuality"
         >
             <twig:block name="help">
                 <twig:HelpPopover id="help-punctuality" :title="('punctuality.help.' ~ measure.key ~ '.title')|trans">
-                    <p>{{ ('punctuality.help.' ~ measure.key ~ '.body')|trans({minutes: tolerance_minutes}) }}</p>
+                    <p>{{ ('punctuality.help.' ~ measure.key ~ '.body')|trans }}</p>
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
-        {# A real solo run had exactly one citizen in the car at a time. The share has no target.
+        {# A real solo run had exactly one citizen in the car at a time. The share has no target. A
+           higher share is worse, as in the conclusion, so the change has the tone "lower is better".
            A month with no counted runs has no share, so the tile has no note. #}
         {% set solo = page.realSolo %}
         <twig:Tile
             :label="'overview.real_solo.label'|trans"
             :value="solo.current is null ? '–' : (solo.current|round)|number_format ~ ' %'"
             :change="solo.change is null ? null : 'punctuality.points'|trans({change: solo.change|percentage_points})"
+            :changeTone="trend_tone(solo.change, false)"
             :changeIcon="trend_icon(solo.change)"
             :spark="solo.history"
+            sparkClass="series-coral"
             :note="solo.current is null ? null : 'overview.real_solo.note'|trans({count: page.currentSolo.soloRuns})"
             test="real-solo"
         >
@@ -102,6 +105,11 @@
     }, with_context: false) }}
 
     <twig:Panel :title="'overview.suppliers.title'|trans" :subtitle="'overview.suppliers.subtitle'|trans" data-test="overview-suppliers">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-overview-suppliers" :title="'overview.suppliers.help.title'|trans">
+                <p>{{ 'overview.suppliers.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         {% if suppliers is empty %}
             <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
         {% else %}
@@ -118,11 +126,12 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% set selected = selection.supplierName %}
                         {% for row in suppliers %}
                             {% set tone = punctuality_tone(row.dropOffPerRun.percent) %}
                             {% set solo = row.solo.percent %}
                             {% set cancelled = row.cancelledPercent %}
-                            <tr data-test="overview-supplier-row">
+                            <tr data-test="overview-supplier-row"{{ row.supplier is not null and row.supplier is same as(selected) ? ' aria-current="true"' }}>
                                 <th scope="row">{{ row.supplier ?? 'punctuality.suppliers.unknown'|trans }}</th>
                                 <td class="num">{{ row.trips|number_format }}</td>
                                 <td class="num{{ tone ? ' t-' ~ tone }}">{{ row.dropOffPerRun.percent|punctuality_percent }}</td>

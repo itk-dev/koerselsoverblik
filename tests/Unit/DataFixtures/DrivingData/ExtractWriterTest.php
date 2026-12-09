@@ -24,17 +24,17 @@ final class ExtractWriterTest extends TestCase
 {
     private const string MAPPINGS = __DIR__.'/../../../fixtures/mappings';
 
-    private const array HEADER = ['Id', 'Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'InTime', 'Note', 'Trip', 'Name'];
+    private const array HEADER = ['Id', 'Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'CancelledAt', 'Channel', 'Category', 'Driver', 'DriverType', 'Note', 'Trip', 'Name'];
 
     /**
      * The index of the first kept column, "Note".
      */
-    private const int FIRST_KEPT = 15;
+    private const int FIRST_KEPT = 19;
 
     /**
      * The index of the excluded column, "Name".
      */
-    private const int EXCLUDED = 17;
+    private const int EXCLUDED = 21;
 
     private string $path = '';
 
@@ -83,6 +83,21 @@ final class ExtractWriterTest extends TestCase
         $rows = $this->readSheet(1);
         self::assertSame(['first', 7], array_slice($rows[2], self::FIRST_KEPT, 2));
         self::assertSame(['', ''], array_slice($rows[3], self::FIRST_KEPT, 2));
+    }
+
+    /**
+     * The extract has the time of a cancellation as a date cell. A kept date and time reads back
+     * as a date and time, not as a number.
+     */
+    public function testKeptDateTimeIsADateCell(): void
+    {
+        new ExtractWriter()->write($this->path, self::mapping('valid'), [
+            new ExtractRow(self::values(), kept: ['Note' => new \DateTimeImmutable('2026-01-04 14:05:00')]),
+        ]);
+
+        $value = $this->readSheet(1)[2][self::FIRST_KEPT];
+        self::assertInstanceOf(\DateTimeImmutable::class, $value);
+        self::assertSame('2026-01-04 14:05', $value->format('Y-m-d H:i'));
     }
 
     /**

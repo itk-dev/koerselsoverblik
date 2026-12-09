@@ -24,6 +24,19 @@ final class ChartComponentsTest extends KernelTestCase
         self::assertSame('M0.0,29.0 L60.0,3.0 L120.0,16.0', $crawler->filter('path')->attr('d'));
     }
 
+    /**
+     * A sparkline with no colour of its own has the colour of the prototype (blue-400), also in a
+     * tile. The darker blue is for the drop-off on the punctuality page.
+     */
+    public function testSparklineHasTheDefaultColour(): void
+    {
+        $sparkline = $this->renderTwigComponent('Sparkline', ['values' => [1.0, 3.0]])->crawler();
+        $tile = $this->renderTwigComponent('Tile', ['label' => 'Ture', 'value' => '10', 'spark' => [1.0, 3.0]])->crawler();
+
+        self::assertSame('spark series-spark', $sparkline->filter('svg')->attr('class'));
+        self::assertSame('spark series-spark', $tile->filter('svg.spark')->attr('class'));
+    }
+
     public function testSparklineWithOneValueIsNotDrawn(): void
     {
         self::assertSame('', trim((string) $this->renderTwigComponent('Sparkline', ['values' => [1.0], 'cssClass' => 'series-info'])));
@@ -184,9 +197,9 @@ final class ChartComponentsTest extends KernelTestCase
 
     public function testPanel(): void
     {
-        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Den valgte periode', 'subtitle' => 'Sidste afsætning'], 'Indhold', ['foot' => 'Kilde'])->crawler();
+        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Titel', 'subtitle' => 'Sidste afsætning'], 'Indhold', ['foot' => 'Kilde'])->crawler();
 
-        self::assertSame('Den valgte periode', $crawler->filter('h2.panel__title')->text());
+        self::assertSame('Titel', $crawler->filter('h2.panel__title')->text());
         self::assertSame('Sidste afsætning', $crawler->filter('.panel__sub')->text());
         self::assertSame('Indhold', $crawler->filter('.panel__body')->text());
         self::assertSame('Kilde', $crawler->filter('.panel__foot')->text());
@@ -194,7 +207,7 @@ final class ChartComponentsTest extends KernelTestCase
 
     public function testPanelWithNoSubtitleAndNoFoot(): void
     {
-        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Den valgte periode'], 'Indhold')->crawler();
+        $crawler = $this->renderTwigComponent('Panel', ['title' => 'Titel'], 'Indhold')->crawler();
 
         self::assertCount(0, $crawler->filter('.panel__sub'));
         self::assertCount(0, $crawler->filter('.panel__foot'));

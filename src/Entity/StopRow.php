@@ -29,6 +29,15 @@ class StopRow
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * The number of the row in the sheet of the file. A new read of the copy keeps it, so that a
+     * rejected row from the copy has the number of the file. Null for a row that was imported
+     * before the number was stored.
+     */
+    // "row_number" is a reserved word in MariaDB, and Doctrine does not quote it.
+    #[ORM\Column(name: 'sheet_row_number', nullable: true)]
+    private ?int $rowNumber;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $rowKey;
 
@@ -73,15 +82,44 @@ class StopRow
     private ?string $locationName;
 
     /**
-     * True if a cancellation came in time, false if it came too late, or null if not known. The
-     * extract gives the value also for a stop that is not cancelled, so the figures read it only
-     * for a cancelled stop.
+     * The planned time minus the time of the cancellation, or null if the stop has no time of the
+     * cancellation. The import calculates it in PHP, as the delay (ADR 005). The figures read it
+     * only for a cancelled stop.
      */
     #[ORM\Column(nullable: true)]
-    private ?bool $cancelledInTime;
+    private ?int $cancellationNoticeSeconds;
+
+    /**
+     * The channel that gave the cancellation, as in the extract. The figures read it only for a
+     * cancelled stop. The binary collation makes SQL group the values as PHP compares them: by the
+     * bytes, so "Driver app" and "driver app" are two values.
+     */
+    #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
+    private ?string $cancellationChannel;
+
+    /**
+     * The reason of the cancellation, as in the extract. The list of reasons is not fixed. The
+     * collation is binary, as for the channel.
+     */
+    #[ORM\Column(length: 255, nullable: true, options: ['collation' => 'utf8mb4_bin'])]
+    private ?string $cancellationCategory;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $personId;
+
+    /**
+     * The driver of the route on the day, from the planning system. It is personal data about the
+     * driver (ADR 006). Never show it, or write it to a log or to the output of a command.
+     */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $driverId;
+
+    /**
+     * The type of the driver, as in the extract: "Person", or "Profile" for a driver profile that
+     * many routes share.
+     */
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $driverType;
 
     /**
      * The owning side gives a lazy object, so Doctrine does not read the copy with the row. The
@@ -102,6 +140,7 @@ class StopRow
         #[ORM\JoinColumn(nullable: false)]
         private ImportBatch $importBatch,
     ) {
+        $this->rowNumber = $row->rowNumber;
         $this->rowKey = $row->rowKey;
         $this->serviceDate = $row->serviceDate;
         $this->run = $row->run;
@@ -115,8 +154,12 @@ class StopRow
         $this->delaySeconds = $row->delaySeconds;
         $this->plannedSolo = $row->plannedSolo;
         $this->locationName = $row->locationName;
-        $this->cancelledInTime = $row->cancelledInTime;
+        $this->cancellationNoticeSeconds = $row->cancellationNoticeSeconds;
+        $this->cancellationChannel = $row->cancellationChannel;
+        $this->cancellationCategory = $row->cancellationCategory;
         $this->personId = $row->personId;
+        $this->driverId = $row->driverId;
+        $this->driverType = $row->driverType;
         $this->sourceRow = new SourceRow($row->sourceValues);
     }
 
@@ -128,6 +171,11 @@ class StopRow
     public function getMappingName(): string
     {
         return $this->mappingName;
+    }
+
+    public function getRowNumber(): ?int
+    {
+        return $this->rowNumber;
     }
 
     public function getRowKey(): ?string
@@ -200,14 +248,34 @@ class StopRow
         return $this->locationName;
     }
 
-    public function getCancelledInTime(): ?bool
+    public function getCancellationNoticeSeconds(): ?int
     {
-        return $this->cancelledInTime;
+        return $this->cancellationNoticeSeconds;
+    }
+
+    public function getCancellationChannel(): ?string
+    {
+        return $this->cancellationChannel;
+    }
+
+    public function getCancellationCategory(): ?string
+    {
+        return $this->cancellationCategory;
     }
 
     public function getPersonId(): ?string
     {
         return $this->personId;
+    }
+
+    public function getDriverId(): ?string
+    {
+        return $this->driverId;
+    }
+
+    public function getDriverType(): ?string
+    {
+        return $this->driverType;
     }
 
     public function getSourceRow(): SourceRow

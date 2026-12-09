@@ -52,12 +52,14 @@ final class StopRowParserTest extends TestCase
     /**
      * The columns of the simple mapping, in the order of the fields.
      */
-    private const array HEADER = ['Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'InTime'];
+    private const array HEADER = ['Route', 'Person', 'Day', 'Run', 'Kind', 'State', 'Load', 'Km', 'Minutes', 'Planned', 'Actual', 'Solo', 'Place', 'CancelledAt', 'Channel', 'Category', 'Driver', 'DriverType'];
 
     /**
-     * One row for the simple mapping. The dates and times are Excel serial numbers of 5 January 2026.
+     * One row for the simple mapping. The dates and times are Excel serial numbers of 5 January 2026,
+     * and the time of the cancellation is 12:00 on 4 January. A copy has no empty cells, so the
+     * row has a value in each column.
      */
-    private const array ROW = ['R-01', 'P-001', 46027, 1, 'P', 'C', 1, 2.5, 5, 46027.3, 46027.31, 'Y', 'Skole 1', 'N'];
+    private const array ROW = ['R-01', 'P-001', 46027, 1, 'P', 'C', 1, 2.5, 5, 46027.3, 46027.31, 'Y', 'Skole 1', 46026.5, 'Driver app', 'NoShow', 'D-7', 'Person'];
 
     private string $path = '';
 
@@ -236,12 +238,52 @@ final class StopRowParserTest extends TestCase
                 'Actual' => 46027.31,
                 'Solo' => 'Y',
                 'Place' => 'Skole 1',
-                'InTime' => 'N',
+                'CancelledAt' => 46026.5,
+                'Channel' => 'Driver app',
+                'Category' => 'NoShow',
+                'Driver' => 'D-7',
+                'DriverType' => 'Person',
                 // A kept column that is not in the file is not an error.
                 'Note' => ' first ',
             ],
             $rows[0]->sourceValues,
         );
+    }
+
+    /**
+     * The default mapping reads the time, the channel and the category of a cancellation, and the
+     * driver and its type, and keeps the code of the report and the type of a cancellation. The
+     * time is a date cell, so the copy keeps it as a date and a time.
+     */
+    public function testCopyKeepsTheCancellationAndTheDriverColumns(): void
+    {
+        $scenario = new ScenarioLoader()->load(self::SCENARIOS.'/base.yaml');
+        $row = $scenario->rows[0];
+        $values = [
+            'cancelled_at' => new \DateTimeImmutable('2026-01-04 14:05:00'),
+            'cancellation_channel' => 'Office portal',
+            'cancellation_category' => 'Afbestilt tidligt',
+            'driver_id' => '123',
+            'driver_type' => 'Person',
+        ] + $row->values;
+        new ExtractWriter()->write($this->path, self::defaultMapping(), [new ExtractRow($values, $row->rowId, $row->raw, [
+            'RettidigAflysningsvarsel' => 'yes',
+            'aflysningstype' => 'Other reasons',
+        ])]);
+
+        [$rows] = $this->parse(self::defaultMapping(), self::range($scenario));
+
+        self::assertCount(1, $rows);
+        self::assertSame(['datetime' => '2026-01-04 14:05:00.000000'], $rows[0]->sourceValues['aflysningstidspunkt']);
+        self::assertSame('2026-01-04 14:05', $rows[0]->cancelledAt?->format('Y-m-d H:i'));
+        self::assertSame(['Office portal', 'Afbestilt tidligt'], [$rows[0]->cancellationChannel, $rows[0]->cancellationCategory]);
+        self::assertSame('yes', $rows[0]->sourceValues['RettidigAflysningsvarsel']);
+        self::assertSame('Office portal', $rows[0]->sourceValues['afbestillingskanal']);
+        self::assertSame('Other reasons', $rows[0]->sourceValues['aflysningstype']);
+        self::assertSame('Afbestilt tidligt', $rows[0]->sourceValues['aflysningskategori']);
+        self::assertSame(['123', 'Person'], [$rows[0]->driverId, $rows[0]->driverType]);
+        self::assertSame('123', $rows[0]->sourceValues['chauffør']);
+        self::assertSame('Person', $rows[0]->sourceValues['chaufførtype']);
     }
 
     /**
@@ -255,7 +297,7 @@ final class StopRowParserTest extends TestCase
 
         self::assertSame('S-1', $rows[0]->sourceValues['Id']);
         self::assertSame(1, $rows[0]->sourceValues['Run']);
-        self::assertCount(15, $rows[0]->sourceValues);
+        self::assertCount(19, $rows[0]->sourceValues);
     }
 
     public function testRejectedRowHasACopyAndTheServiceDate(): void
@@ -575,19 +617,108 @@ final class StopRowParserTest extends TestCase
     }
 
     /**
-     * The code of a late cancellation is optional. An empty cell gives no value. An unknown code
-     * gives no value and a warning, and the row is imported.
+     * The time of a cancellation is optional. An empty cell gives no value. A value that is not a
+     * date and a time gives no value and a warning, and the row is imported. The notice is from
+     * 12:00 the day before to the planned time 07:12.
      */
-    public function testCodeOfALateCancellation(): void
+    public function testTimeOfACancellation(): void
     {
-        $row = static fn (?string $code): array => [...\array_slice(self::ROW, 0, 13), $code];
-        $this->writeRows([self::HEADER, $row('Y'), $row('N'), $row(null), $row('maybe')]);
+        $row = static fn (float|string|null $cancelledAt): array => [...\array_slice(self::ROW, 0, 13), $cancelledAt];
+        $this->writeRows([self::HEADER, $row(46026.5), $row(null), $row('yesterday')]);
 
         [$rows, $rejected] = $this->parse(self::simpleMapping());
 
         self::assertSame([], $rejected);
-        self::assertSame([true, false, null, null], array_map(static fn (StopRowDto $row): ?bool => $row->cancelledInTime, $rows));
-        self::assertSame([[5, FieldName::CancelledInTime, RejectionReason::UnknownBoolValue]], self::warnings($rows));
+        self::assertSame(['2026-01-04 12:00', null, null], array_map(static fn (StopRowDto $row): ?string => $row->cancelledAt?->format('Y-m-d H:i'), $rows));
+        self::assertSame([19 * 3600 + 12 * 60, null, null], array_map(static fn (StopRowDto $row): ?int => $row->cancellationNoticeSeconds, $rows));
+        self::assertSame([[4, FieldName::CancelledAt, RejectionReason::NotDateTime]], self::warnings($rows));
+    }
+
+    /**
+     * The channel and the category of a cancellation are optional text, as in the extract. An
+     * empty cell gives no value. A decimal number gives no value and a warning, and the row is
+     * imported.
+     */
+    public function testChannelAndCategoryOfACancellation(): void
+    {
+        $row = static fn (string|float|null $channel, ?string $category): array => [...\array_slice(self::ROW, 0, 14), $channel, $category];
+        $this->writeRows([self::HEADER, $row(' Driver app ', 'NoShow'), $row('Institution portal', null), $row(1.5, 'Afbestilt sent')]);
+
+        [$rows, $rejected] = $this->parse(self::simpleMapping());
+
+        self::assertSame([], $rejected);
+        self::assertSame(
+            [['Driver app', 'NoShow'], ['Institution portal', null], [null, 'Afbestilt sent']],
+            array_map(static fn (StopRowDto $row): array => [$row->cancellationChannel, $row->cancellationCategory], $rows),
+        );
+        self::assertSame([[4, FieldName::CancellationChannel, RejectionReason::NotText]], self::warnings($rows));
+    }
+
+    /**
+     * A copy of a row gives the same stop row as the row of the file, with the same copy.
+     */
+    public function testCopyGivesTheSameStopRowAsTheFile(): void
+    {
+        $this->writeRows([[...self::HEADER, 'Note'], [...self::ROW, 'first']]);
+        $mapping = self::simpleMapping(keepColumns: ['Note']);
+        [$rows] = $this->parse($mapping);
+
+        [$fromCopies, $rejected] = $this->parseCopies([2 => $rows[0]->sourceValues], $mapping);
+
+        self::assertSame([], $rejected);
+        self::assertEquals($rows, $fromCopies);
+    }
+
+    /**
+     * The new copy keeps a column that the changed mapping does not read or keep, so that a read
+     * of the copies loses no data.
+     */
+    public function testCopyKeepsTheColumnsThatTheMappingDoesNotKeep(): void
+    {
+        $copy = [...array_combine(self::HEADER, self::ROW), 'Old' => 'x'];
+
+        [$rows] = $this->parseCopies([1 => $copy], self::simpleMapping());
+
+        self::assertSame('x', $rows[0]->sourceValues['Old']);
+        self::assertSame($copy, $rows[0]->sourceValues);
+    }
+
+    /**
+     * A copy has no empty cells. A column of the mapping that is not in the copy is an empty cell:
+     * an optional field has no value, and a required field rejects the row.
+     */
+    public function testColumnThatIsNotInTheCopyIsEmpty(): void
+    {
+        $copy = array_combine(self::HEADER, self::ROW);
+        unset($copy['Place']);
+        $noRoute = array_combine(self::HEADER, self::ROW);
+        unset($noRoute['Route']);
+
+        [$rows, $rejected] = $this->parseCopies([1 => $copy, 2 => $noRoute], self::simpleMapping());
+
+        self::assertCount(1, $rows);
+        self::assertNull($rows[0]->locationName);
+        self::assertSame([], self::warnings($rows));
+        self::assertCount(1, $rejected);
+        self::assertSame([2, RejectionReason::Empty, FieldName::Route], [$rejected[0]->rowNumber, $rejected[0]->reason, $rejected[0]->field]);
+    }
+
+    /**
+     * As in a file, a row key that occurs again gives a rejected row, and a date outside the range
+     * gives a rejected row.
+     */
+    public function testCopiesHaveTheRulesOfTheFile(): void
+    {
+        $copy = ['Id' => 'S-1', ...array_combine(self::HEADER, self::ROW)];
+        $otherDay = ['Id' => 'S-2', ...array_combine(self::HEADER, self::ROW), 'Day' => 46028];
+
+        [$rows, $rejected] = $this->parseCopies([1 => $copy, 2 => $copy, 3 => $otherDay], self::simpleMapping(rowId: ['Id']));
+
+        self::assertCount(1, $rows);
+        self::assertSame(
+            [[2, RejectionReason::DuplicateRowId], [3, RejectionReason::OutsideRange]],
+            array_map(static fn (RejectedRowDto $row): array => [$row->rowNumber, $row->reason], $rejected),
+        );
     }
 
     public function testMissingSheetRejectsTheFile(): void
@@ -680,9 +811,29 @@ final class StopRowParserTest extends TestCase
      */
     private function parse(MappingDto $mapping, ?ImportRangeDto $range = null): array
     {
+        return self::split($this->parser()->parse($this->path, $mapping, $range ?? self::defaultRange()));
+    }
+
+    /**
+     * @param array<int, array<array-key, mixed>> $copies keyed by the row number
+     *
+     * @return array{list<StopRowDto>, list<RejectedRowDto>}
+     */
+    private function parseCopies(array $copies, MappingDto $mapping, ?ImportRangeDto $range = null): array
+    {
+        return self::split($this->parser()->parseCopies($copies, $mapping, $range ?? self::defaultRange()));
+    }
+
+    /**
+     * @param iterable<StopRowDto|RejectedRowDto> $parsed
+     *
+     * @return array{list<StopRowDto>, list<RejectedRowDto>}
+     */
+    private static function split(iterable $parsed): array
+    {
         $rows = [];
         $rejected = [];
-        foreach ($this->parser()->parse($this->path, $mapping, $range ?? self::defaultRange()) as $row) {
+        foreach ($parsed as $row) {
             if ($row instanceof StopRowDto) {
                 $rows[] = $row;
             } else {
@@ -813,7 +964,11 @@ final class StopRowParserTest extends TestCase
                 'actual_time' => self::simpleField(FieldName::ActualTime, FieldType::DateTime, $isRequired(FieldName::ActualTime)),
                 'planned_solo' => self::simpleField(FieldName::PlannedSolo, FieldType::Bool, $isRequired(FieldName::PlannedSolo), [], ['Y'], ['N']),
                 'location_name' => self::simpleField(FieldName::LocationName, FieldType::String, $isRequired(FieldName::LocationName)),
-                'cancelled_in_time' => self::simpleField(FieldName::CancelledInTime, FieldType::Bool, $isRequired(FieldName::CancelledInTime), [], ['Y'], ['N']),
+                'cancelled_at' => self::simpleField(FieldName::CancelledAt, FieldType::DateTime, $isRequired(FieldName::CancelledAt)),
+                'cancellation_channel' => self::simpleField(FieldName::CancellationChannel, FieldType::String, $isRequired(FieldName::CancellationChannel)),
+                'cancellation_category' => self::simpleField(FieldName::CancellationCategory, FieldType::String, $isRequired(FieldName::CancellationCategory)),
+                'driver_id' => self::simpleField(FieldName::DriverId, FieldType::String, $isRequired(FieldName::DriverId)),
+                'driver_type' => self::simpleField(FieldName::DriverType, FieldType::String, $isRequired(FieldName::DriverType)),
             ],
             keepColumns: $keepColumns,
         );

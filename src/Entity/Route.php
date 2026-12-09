@@ -8,8 +8,8 @@ use App\Repository\RouteRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A route (vognløb) from the extract, for example "AB-CD-01". The import of driving data creates
- * it. It is not created by hand.
+ * A route (rute) from the extract, for example "AB-CD-01". One run of it on one date is a route
+ * run (vognløb). The import of driving data creates it. It is not created by hand.
  */
 #[ORM\Entity(repositoryClass: RouteRepository::class)]
 class Route

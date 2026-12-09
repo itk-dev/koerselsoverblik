@@ -32,7 +32,7 @@ The user interface is in Danish.
     values of each measure. The measures are the punctuality, the real solo runs and the cancelled
     trips. Under "Tilpas konklusion", the user selects the measures and the smallest change that
     counts. The settings are in the URL, so a link keeps them.
-  - The trips ("Personture"), with the completed and the cancelled trips, and the trips with no
+  - The trips ("Bestilte ture"), with the completed and the cancelled trips, and the trips with no
     registration. The distinct citizens who were driven ("Unikke borgere"). Each figure has a
     help text.
   - The share of the real solo runs ("Reelt solo"): the runs with exactly one citizen in the car
@@ -56,7 +56,9 @@ The user interface is in Danish.
     too late. Each tile has the change from the comparison period, a 12-month sparkline and a
     help text.
   - The trips of the period by status (completed, cancelled in time, cancelled too late, no
-    registration), and the same parts for each of the 12 months.
+    registration), and the same parts for each of the 12 months. A trip is cancelled in time
+    when the cancellation comes more than `APP_CANCELLATION_NOTICE_MINUTES` before the planned
+    departure of the pickup.
   - The share of all cancelled trips and of the late cancellations for each of the 12 months.
   - The trips of each sub-agreement with their share, and the volume of each supplier.
 - **Filters:** a filter bar at the top of the overview, the punctuality page and the activity
@@ -80,7 +82,7 @@ The user interface is in Danish.
     - The tab "Kørselsdata" lists the uploaded dates. You can clear the driving data for a date,
       for example after a wrong upload.
     - The tab also shows the stored stop rows and rejected rows of a date range, and each row
-      with its row of the extract. The person id never shows.
+      with its row of the extract. The person id and the driver id never show.
     - Columns are read through an [import mapping](#import-mappings), so a changed column name,
       code or format needs no code change.
   - **Suppliers and sub-agreements:** the suppliers, and which supplier drives each
@@ -106,7 +108,7 @@ averages of daily percentages.
 | Empty running (%) | Share of driven kilometres with no citizen in the vehicle | Driving data |
 | Trips | Passenger trips: one citizen's trip from pickup to drop-off. Includes cancelled trips | Driving data |
 | Cancelled trips (%) | Share of all trips that are cancelled | Driving data |
-| Cancelled too late (%) | Share of all trips that the extract marks as cancelled too late: on the same day, 60 minutes or less before the planned arrival. A cancellation on an earlier day is in time. The transport office has not confirmed that this is the rule of the contract. No value when no cancelled trip of the period has a code | Driving data |
+| Cancelled too late (%) | Share of all trips that were cancelled too late: `APP_CANCELLATION_NOTICE_MINUTES` (default 60) or less before the planned departure of the pickup, or after it. The application calculates the notice from the date and the time of the cancellation. The transport office has not confirmed that 60 minutes is the rule of the contract. No value when no cancelled trip of the period has a time of the cancellation | Driving data |
 | Route runs | Route runs that are not cancelled, also a run with no citizen in the vehicle. A run is cancelled when all its stops are cancelled | Driving data |
 | Citizens | Distinct citizens in the period, counted on the person id of the planning system | Driving data |
 | Solo routes | Route runs with exactly one citizen in the vehicle at a time. Shown with the share of the route runs that had a citizen in the vehicle | Driving data |
@@ -219,7 +221,12 @@ Set these in `.env.local`:
 | `TRUSTED_PROXIES` | The proxies whose `X-Forwarded-*` headers are trusted, so that URLs use https behind Traefik | `127.0.0.1,REMOTE_ADDR` |
 | `APP_PUNCTUALITY_TOLERANCE_MINUTES` | Minutes a pickup or a drop-off may be late and still count as on time. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `5` |
 | `APP_PUNCTUALITY_TARGET` | Target for all four punctuality measures, in percent. Drawn as a line on the chart | `90` |
+| `APP_PUNCTUALITY_WARNING_LIMIT` | The limit between the yellow and the red tone of a punctuality measure, in percent. A measure at or above the target is green, below the target and at or above this limit yellow, and below this limit red. It must not be above `APP_PUNCTUALITY_TARGET`, or the pages stop with an error | `70` |
 | `APP_PUNCTUALITY_LOCATION_MIN_STOPS` | The minimum number of measured pickups and drop-offs of a location in the period. A location with fewer stops is not in the list of the worst locations. The "?" help of the list shows the value | `10` |
+| `APP_CANCELLATION_NOTICE_MINUTES` | A cancelled trip is cancelled in time when the cancellation comes more than this number of minutes before the planned departure of the pickup. Else it is cancelled too late. Use a value from 0 to 179, because the notice bands of the activity page have fixed edges at 3 and 12 hours. A higher value stops the import. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
+| `APP_FIXED_DRIVER_MIN_TRIPS` | The minimum number of trips that a citizen must have in one direction in a calendar month to be a regular citizen. Only a regular citizen can have a fixed driver. The value must be 1 or more. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `8` |
+| `APP_FIXED_DRIVER_MIN_PERCENT` | The percent of the trips of a regular citizen in one direction and month that one driver must drive to be the fixed driver. Use 60, 70, 80 or 90: the help texts write the value as "6 af 10", and a value of more than 50 gives at most one fixed driver. Another value stops the import. After a change, run `app:driving-data:rebuild-totals` (see [Deployment](#deployment)) | `60` |
+| `APP_CANCELLATION_LOCATION_MIN` | The minimum number of cancelled stops of a location in the period. The panel "Hvor og hvornår kommer aflysningerne?" does not name a location with fewer stops, so that a location with few cancellations does not point to a citizen. The foot of the panel tells how many locations are left out. The value counts stops, not citizens, so one citizen who is away for some days gives many stops. A value of 0 or 1 names all locations and removes the protection. The application does not check the value | `5` |
 | `APP_DATA_START_DATE` | The first date of the driving data, as `YYYY-MM-DD`. A period starts at this date at the earliest. A comparison period that starts before it is a partial period, and a comparison period that ends before it has no data. Set it on the server, for example to the go-live date of the planning system. A value that is not a date as `YYYY-MM-DD` gives an error on the pages | Empty (no limit) |
 | `APP_DRIVING_DATA_MAPPING` | Name of the [import mapping](#import-mappings) used for uploads | `default` |
 | `APP_DRIVING_DATA_MAX_DAYS` | The maximum number of days in the date range of one upload. The users upload one day or one week | `7` |
@@ -346,6 +353,42 @@ The command shows the counts, and asks for confirmation unless `--no-interaction
 default answer is no. The dates have the format `YYYY-MM-DD`. The range has a maximum of
 `APP_DRIVING_DATA_MAX_DAYS` days.
 
+### Read the stored copies again
+
+The upload deletes the file, but each imported row keeps a copy of its columns
+([ADR 006](docs/adr/006-keep-a-copy-of-each-imported-row.md)). After a change of the mapping, read
+the copies again in place of a new upload, for example:
+
+- a new field that reads a column that the copies keep
+- a changed rule of a field, for example a new code in a value map
+- rows that a mapping error rejected
+
+```shell
+task console -- app:driving-data:read-copies <FIRST_DATE> <LAST_DATE> --no-debug
+```
+
+1. The command reads the copies of each date in the range through the current mapping. Use
+   `--mapping=<NAME>` for another mapping.
+2. It shows a preview: the dates with stored rows, the stored rows that it replaces, and the stop
+   rows, rejected rows and warnings that the copies give.
+3. It asks for confirmation unless `--no-interaction` is given. The default answer is no.
+4. It replaces the rows of each date, and builds the figures of the date again.
+
+The range can be longer than an upload, because the command works through one date at a time. A
+date with no stored rows is not changed. The rows get the name of the mapping of the read.
+
+The command stops before any change when:
+
+- no copy has the column of a required field
+- a copy gives another date than the date of its row
+- a date has stop rows, but its copies give none
+- a copy has a value of an unknown type
+
+If a date fails during the read, that date keeps its rows, and the dates before it are read again.
+The [driving data log](#driving-data-log) records each read, also a read that stopped.
+
+A column that the copies do not keep cannot be read again. Then upload the extracts again.
+
 ### Driving data
 
 The tab **Kørselsdata** shows the stored driving data. It requires `ROLE_MANAGE_DRIVING_DATA`.
@@ -383,9 +426,10 @@ column. On a rejected row, the column that caused the rejection is marked. An em
 stored, so an empty column that caused the rejection shows as "(tom)".
 
 The person id never shows. It shows as "(skjult)", also in the row of the extract and when the
-row id is the person id column. The import mapping tells which column has the person id. If the
-mapping of the upload no longer exists, the page cannot find that column, and it does not show the
-row of the extract.
+row id is the person id column. The values of the hidden columns of the mapping, for example the
+driver id, also show as "(skjult)". The import mapping tells which columns these are. If the
+mapping of the upload no longer exists, the page cannot find these columns, and it does not show
+the row of the extract.
 
 ### Import mappings
 
@@ -412,6 +456,11 @@ A mapping defines:
   names, addresses, labels or comments
   ([ADR 006](docs/adr/006-keep-a-copy-of-each-imported-row.md)). A kept column that is not in a
   file is not an error.
+- **Hidden columns (optional, `hidden_columns`):** the kept columns and the field columns with
+  personal data. The detail pages of a stop row and a rejected row show `(skjult)` in place of the
+  value. The pages always hide the columns of `person_id` and `driver_id`, also when the list does
+  not name them. A hidden column must be a kept column or a field column, so that a misspelt name
+  does not leave the real column visible.
 - **Excluded columns (optional, `exclude_columns`):** the columns that the mapping leaves out on
   purpose, for example the personal data. The copy never keeps them, and the validate command
   does not show them as not read. An excluded column cannot also be a field column, a row id
@@ -455,7 +504,11 @@ required, because each stop row needs them:
 | `actual_time` | `time` or `datetime` | Optional |
 | `planned_solo` | `bool` | Optional |
 | `location_name` | `string` | Optional |
-| `cancelled_in_time` | `bool` | Optional |
+| `cancelled_at` | `datetime` | Optional |
+| `cancellation_channel` | `string` | Optional |
+| `cancellation_category` | `string` | Optional |
+| `driver_id` | `string` | Optional |
+| `driver_type` | `string` | Optional |
 
 A mapping with a `time` field must have a `service_date` with the type `date`.
 
@@ -474,6 +527,7 @@ sheet: 0
 header_row: 1
 row_id: [<ROW_ID_COLUMN>]   # optional
 keep_columns: [<COLUMN_NAME>, <COLUMN_NAME>]   # optional
+hidden_columns: [<COLUMN_NAME>]   # optional, kept columns and field columns
 exclude_columns: [<COLUMN_NAME>, <COLUMN_NAME>]   # optional
 fields:
   route:             { column: <COLUMN_NAME>, type: string, required: true }
@@ -489,7 +543,11 @@ fields:
   actual_time:       { column: <COLUMN_NAME>, type: datetime, format: excel }
   planned_solo:      { column: <COLUMN_NAME>, type: bool, true_values: [<SOLO_VALUE>], false_values: [<SHARED_VALUE>] }
   location_name:     { column: <COLUMN_NAME>, type: string }
-  cancelled_in_time: { column: <COLUMN_NAME>, type: bool, true_values: [<IN_TIME_VALUE>], false_values: [<LATE_VALUE>] }
+  cancelled_at:      { column: <COLUMN_NAME>, type: datetime, format: excel }
+  cancellation_channel:  { column: <COLUMN_NAME>, type: string }
+  cancellation_category: { column: <COLUMN_NAME>, type: string }
+  driver_id:             { column: <COLUMN_NAME>, type: string }
+  driver_type:           { column: <COLUMN_NAME>, type: string }
 ```
 
 The parser reads the rows of an extract through the mapping. It rejects a row with a value that
@@ -613,7 +671,15 @@ For example:
 admin@example.com cleared the driving data from 2026-01-05 to 2026-01-05: 14 stop rows, 4 route runs and 0 rejected rows
 ```
 
-A clear from the command line has the user `console`. The log has no values from the extract.
+Each [read of the stored copies](#read-the-stored-copies-again) is also written to the channel,
+with the date range, the mapping and the counts. For example:
+
+```text
+console read the stored copies from 2026-01-01 to 2026-01-31 again through the mapping "default": 2 dates, 28 stop rows and 0 rejected rows
+```
+
+A clear or a read from the command line has the user `console`. The log has no values from the
+extract.
 It holds the emails of the staff, so its retention follows the same decision as the
 authentication log.
 
@@ -879,7 +945,8 @@ runs the cron jobs in `crontab` in the phpfpm container:
   hold personal data.
 
 Each import builds the totals of each route and day of its range, the totals of each location
-and day, and the citizens of its months. Build them for all dates again in these cases:
+and day, the cancelled trips of each channel and category, and the citizens and the driver
+changes of its months. Build them for all dates again in these cases:
 
 - After the first deploy of the totals (#136), of the citizens of each month (#138) and of the
   totals of each location (#87). Until then, the pages show no figures for the dates that were
@@ -887,14 +954,9 @@ and day, and the citizens of its months. Build them for all dates again in these
   locations.
 - After the first deploy of the runs that are not cancelled (#163). Until then, the totals of
   the dates that were imported before have 0 runs that are not cancelled.
-
-After the first deploy of the late cancellations (#167), import the stored dates again. A build
-is not enough, because the stop rows that were imported before have no code of a late
-cancellation. Until then, the activity page shows their cancelled trips as "Aflyst, varsel
-ukendt", and the share of the late cancellations as "–".
-
-- After a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`. Until then, the pages fail with a
-  message that tells to run the command.
+- After a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`, `APP_CANCELLATION_NOTICE_MINUTES`,
+  `APP_FIXED_DRIVER_MIN_TRIPS` or `APP_FIXED_DRIVER_MIN_PERCENT`. Until then, the pages fail with
+  a message that tells to run `app:driving-data:rebuild-totals`.
 
 ```shell
 itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-totals --no-debug
@@ -902,10 +964,43 @@ itkdev-docker-compose-server exec phpfpm bin/console app:driving-data:rebuild-to
 
 Each deploy to staging and production runs this command after the migrations
 (`.woodpecker/stg.yml` and `.woodpecker/prod.yml`). Thus a release that changes the totals needs no
-manual build. Run the command manually after a change of `APP_PUNCTUALITY_TOLERANCE_MINUTES`.
+manual build. Run the command manually after a change of one of the four settings above.
+
+The late cancellations of each cancellation cause (#193) need only this build. The migration
+gives the stored totals of the causes the notice limit -1, so the activity page asks for the
+build until the deploy has run it.
+
+The panel "Hvor og hvornår kommer aflysningerne?" (#214) has a new table. The migration creates
+it empty, and the build fills it. Until the deploy has run the build, the panel shows "Ingen data
+i perioden." An import fills the table for its own dates. Thus, if the build has not run, or has
+stopped with the warning about the notice, the panel has only the dates of the new imports, while
+the tiles have all dates. Then run the command that the warning names.
 
 Use `--no-debug` also on a local machine. With debug, the build of all dates uses more memory
 than the container has.
+
+In these cases, a build is not enough. Read the stored copies again with
+`app:driving-data:read-copies` for all stored dates (see
+[Read the stored copies again](#read-the-stored-copies-again)). The read also builds the totals:
+
+- After the first deploy of the late cancellations (#167). The stop rows that were imported
+  before have no code of a late cancellation. Until then, the activity page shows their
+  cancelled trips as "Aflyst, varsel ukendt", and the share of the late cancellations as "–".
+- After the deploy of the notice limit (#185), and its migration. The migration removes the code
+  of a late cancellation from the stop rows, and the read calculates the notice from the time of
+  the cancellation. Until then, the pages fail with a message that tells to run
+  `app:driving-data:read-copies`. `app:driving-data:rebuild-totals` builds nothing until then,
+  also in the deploy, and shows a warning with the same message. A build alone would show all old
+  cancellations as "Aflyst, varsel ukendt".
+- After the deploy of the driver changes (#216), and its migrations. The stop rows that were
+  imported before have no driver id and no driver type. Until then, the tiles "Kørt af anden
+  chauffør" and "Fast chauffør" show "–" for their dates. The read fills the fields, and builds
+  the driver changes of each month.
+- After the deploy of the channel and the category of a cancellation (#186), and its migration.
+  The stop rows that were imported before have no channel and no category. Until then, the panel
+  "Hvem aflyser, og hvorfor?" shows their cancelled trips as "Ukendt" and "Ingen kategori". On a
+  server that has not read the copies after #185, the activity page shows the message of #185
+  first. Then one read is enough for both.
 
 To set up a new server:
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Supplier;
+use App\Report\DanishOrder;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -19,17 +20,16 @@ class SupplierRepository extends ServiceEntityRepository
     }
 
     /**
-     * Gives all suppliers in the order of the name.
+     * Gives all suppliers in the Danish order of the name, as the supplier tables. The collation
+     * of the database does not know the Danish order, so PHP sorts the suppliers.
      *
      * @return list<Supplier>
      */
     public function findAllByName(): array
     {
         /** @var list<Supplier> $suppliers */
-        $suppliers = $this->createQueryBuilder('supplier')
-            ->orderBy('supplier.name')
-            ->getQuery()
-            ->getResult();
+        $suppliers = $this->findAll();
+        usort($suppliers, static fn (Supplier $a, Supplier $b): int => DanishOrder::compare($a->getName(), $b->getName()));
 
         return $suppliers;
     }

@@ -1,0 +1,112 @@
+# One day of invented cancellations, for the panel "Hvor og hvornår kommer aflysningerne?":
+#
+# - R-01 drives to "Skole A" in the morning. P-001 to P-005 are cancelled at the pickup (at home,
+#   no location) and at the drop-off (at "Skole A"). Thus "Skole A" has 5 cancelled stops, all "Ud
+#   til institution", and the 5 trips are in the band "Morgen, 6–9".
+# - R-02 drives from "Skole B" at midday. P-006 is cancelled at the pickup (at "Skole B") and at the
+#   drop-off (at home). Thus "Skole B" has 1 cancelled stop, "Hjem fra institution", and the trip
+#   is in the band "Middag, 12–15". With a minimum of 5, the panel does not name "Skole B".
+# - P-007 is driven, so the trip is not cancelled.
+# - The notices of the pickups, with the limit of 60 minutes: P-001 after the planned time, P-002
+#   30 minutes, P-003 2 hours and 10 minutes, P-004 8 hours and 15 minutes, P-005 no time of the
+#   cancellation, and P-006 2 days. Thus each notice band has 1 trip.
+date: 2026-01-05
+routes:
+  R-01:
+    runs:
+      1:
+        - person: P-001
+          type: pickup
+          status: cancelled
+          planned: "07:00"
+          cancelled_at: "2026-01-05 07:05"
+          passengers_after: 0
+        - person: P-002
+          type: pickup
+          status: cancelled
+          planned: "07:05"
+          cancelled_at: "2026-01-05 06:35"
+          passengers_after: 0
+        - person: P-003
+          type: pickup
+          status: cancelled
+          planned: "07:10"
+          cancelled_at: "2026-01-05 05:00"
+          passengers_after: 0
+        - person: P-004
+          type: pickup
+          status: cancelled
+          planned: "07:15"
+          cancelled_at: "2026-01-04 23:00"
+          passengers_after: 0
+        - person: P-005
+          type: pickup
+          status: cancelled
+          planned: "07:20"
+          passengers_after: 0
+        - person: P-001
+          type: drop_off
+          status: cancelled
+          planned: "07:40"
+          cancelled_at: "2026-01-05 07:05"
+          passengers_after: 0
+          location: Skole A
+        - person: P-002
+          type: drop_off
+          status: cancelled
+          planned: "07:40"
+          cancelled_at: "2026-01-05 06:35"
+          passengers_after: 0
+          location: Skole A
+        - person: P-003
+          type: drop_off
+          status: cancelled
+          planned: "07:40"
+          cancelled_at: "2026-01-05 05:00"
+          passengers_after: 0
+          location: Skole A
+        - person: P-004
+          type: drop_off
+          status: cancelled
+          planned: "07:40"
+          cancelled_at: "2026-01-04 23:00"
+          passengers_after: 0
+          location: Skole A
+        - person: P-005
+          type: drop_off
+          status: cancelled
+          planned: "07:40"
+          passengers_after: 0
+          location: Skole A
+  R-02:
+    runs:
+      1:
+        - person: P-006
+          type: pickup
+          status: cancelled
+          planned: "13:00"
+          cancelled_at: "2026-01-03 12:00"
+          passengers_after: 0
+          location: Skole B
+        - person: P-007
+          type: pickup
+          planned: "13:05"
+          actual: "13:06"
+          passengers_after: 1
+          location: Skole B
+        - person: P-006
+          type: drop_off
+          status: cancelled
+          planned: "13:20"
+          cancelled_at: "2026-01-03 12:00"
+          passengers_after: 1
+        - person: P-007
+          type: drop_off
+          planned: "13:25"
+          actual: "13:26"
+          passengers_after: 0
+expected:
+  stop_rows: 14
+  rejected_rows: 0
+  trips: 7
+  cancelled_trips: 6

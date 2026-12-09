@@ -21,7 +21,7 @@ final class Sparkline
     /**
      * The class that gives the colour, for example "series-info".
      */
-    public string $cssClass = 'series-blue';
+    public string $cssClass = 'series-spark';
 
     public function path(): ?string
     {

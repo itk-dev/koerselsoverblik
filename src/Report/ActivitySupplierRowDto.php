@@ -20,11 +20,12 @@ final readonly class ActivitySupplierRowDto
     }
 
     /**
-     * Gives the completed trips for each route run that is not cancelled, or null if there are no
-     * such runs.
+     * Gives the completed trips for each route run with a citizen in the car, the base of "Reelt
+     * solo", or null if there are no such runs. A run with no citizen does not make the value
+     * lower.
      */
     public function completedPerRun(): ?float
     {
-        return 0 === $this->totals->notCancelledRuns ? null : $this->totals->completedTrips / $this->totals->notCancelledRuns;
+        return 0 === $this->totals->runs ? null : $this->totals->completedTrips / $this->totals->runs;
     }
 }

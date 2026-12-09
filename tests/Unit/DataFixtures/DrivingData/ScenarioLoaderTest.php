@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\DataFixtures\DrivingData;
 
+use App\DataFixtures\DrivingData\ExtractRow;
 use App\DataFixtures\DrivingData\Scenario;
 use App\DataFixtures\DrivingData\ScenarioLoader;
 use App\Import\Mapping\FieldName;
@@ -83,6 +84,171 @@ final class ScenarioLoaderTest extends TestCase
         self::assertNull($values['next_distance_km']);
         self::assertNull($values['next_duration_min']);
         self::assertNull($values['location_name']);
+        self::assertNull($values['cancelled_at']);
+        self::assertNull($values['cancellation_channel']);
+        self::assertNull($values['cancellation_category']);
+        self::assertNull($values['driver_id']);
+        self::assertNull($values['driver_type']);
+    }
+
+    /**
+     * The driver of a route is on each of its stops. A stop can have its own driver, for example
+     * on another date. A driver with no type is a person, and a stop can have a driver profile or
+     * no driver.
+     */
+    public function testDriverOfTheRouteOrOfTheStop(): void
+    {
+        $scenario = $this->load(<<<'YAML'
+            date: 2026-01-05
+            routes:
+              R-01:
+                driver: D-1
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, planned: '07:10' }
+                    - { person: P-001, type: pickup, planned: '07:10', date: 2026-01-06, driver: D-2 }
+                    - { person: P-001, type: pickup, planned: '07:10', driver: '999', driver_type: Profile }
+                    - { person: P-001, type: pickup, planned: '07:10', driver: null }
+                    - { person: P-001, type: pickup, planned: '07:10', driver: null, driver_type: Profile }
+            expected: { stop_rows: 5 }
+            YAML);
+
+        self::assertSame(
+            [['D-1', 'Person'], ['D-2', 'Person'], ['999', 'Profile'], [null, null], [null, 'Profile']],
+            array_map(static fn (ExtractRow $row): array => [$row->values['driver_id'], $row->values['driver_type']], $scenario->rows),
+        );
+    }
+
+    /**
+     * @param string $key the key of the route or the stop
+     */
+    #[DataProvider('driverKeys')]
+    public function testDriverThatIsNotTextIsRejected(string $key): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains(\sprintf('"%s" must be text.', $key));
+
+        $this->load(<<<YAML
+            date: 2026-01-05
+            routes:
+              R-01:
+                {$key}: 7
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, planned: '07:10' }
+            expected: { stop_rows: 1 }
+            YAML);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function driverKeys(): iterable
+    {
+        yield 'driver' => ['driver'];
+        yield 'driver type' => ['driver_type'];
+    }
+
+    /**
+     * The channel and the category of a cancellation are the values of the extract.
+     */
+    public function testChannelAndCategoryOfACancellation(): void
+    {
+        $scenario = $this->load(<<<'YAML'
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', channel: Driver app, category: NoShow }
+            expected: { stop_rows: 1 }
+            YAML);
+
+        self::assertSame('Driver app', $scenario->rows[0]->values['cancellation_channel']);
+        self::assertSame('NoShow', $scenario->rows[0]->values['cancellation_category']);
+    }
+
+    /**
+     * @param string $key the key of the stop
+     */
+    #[DataProvider('cancellationTextKeys')]
+    public function testChannelOrCategoryThatIsNotTextIsRejected(string $key): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains(\sprintf('"%s" must be text.', $key));
+
+        $this->load(<<<YAML
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', {$key}: [1, 2] }
+            expected: { stop_rows: 1 }
+            YAML);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function cancellationTextKeys(): iterable
+    {
+        yield 'channel' => ['channel'];
+        yield 'category' => ['category'];
+    }
+
+    /**
+     * The time of a cancellation is a wall-clock time in the default time zone, also on the day
+     * before the trip.
+     */
+    public function testTimeOfACancellationHasTheDate(): void
+    {
+        $scenario = $this->load(<<<'YAML'
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', cancelled_at: '2026-01-04 14:05' }
+            expected: { stop_rows: 1 }
+            YAML);
+
+        $cancelledAt = $scenario->rows[0]->values['cancelled_at'];
+        self::assertInstanceOf(\DateTimeImmutable::class, $cancelledAt);
+        self::assertSame('2026-01-04 14:05', $cancelledAt->format('Y-m-d H:i'));
+        self::assertSame(date_default_timezone_get(), $cancelledAt->getTimezone()->getName());
+    }
+
+    /**
+     * The YAML parser reads a date and a time with no quotes as UTC, so the value must be text.
+     *
+     * @param string $value the YAML value
+     */
+    #[DataProvider('invalidCancellationTimes')]
+    public function testTimeOfACancellationThatIsNotTextIsRejected(string $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('"cancelled_at" must be a date and a time as text');
+
+        $this->load(<<<YAML
+            date: 2026-01-05
+            routes:
+              R-01:
+                runs:
+                  1:
+                    - { person: P-001, type: pickup, status: cancelled, planned: '07:10', cancelled_at: {$value} }
+            expected: { stop_rows: 1 }
+            YAML);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidCancellationTimes(): iterable
+    {
+        yield 'a date and a time with no quotes' => ['2026-01-04 14:05:00'];
+        yield 'a time with no date' => ["'14:05'"];
+        yield 'an hour after 23' => ["'2026-01-04 24:05'"];
     }
 
     public function testLocationThatIsNotTextIsRejected(): void

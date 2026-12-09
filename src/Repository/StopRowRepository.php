@@ -42,6 +42,12 @@ class StopRowRepository extends ServiceEntityRepository
         'dropOffOver30',
     ];
 
+    /**
+     * The driver type of a person in the extract. The other type is a driver profile, whose id
+     * many routes share.
+     */
+    private const string DRIVER_PERSON = 'Person';
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly CountedRouteFilter $countedRoutes,
@@ -106,6 +112,29 @@ class StopRowRepository extends ServiceEntityRepository
         }
 
         return $builder;
+    }
+
+    /**
+     * Gives the copies of the stop rows of the date, with their row numbers, in the order of the
+     * import, for a new read through a mapping (ADR 006).
+     *
+     * @return list<array{rowNumber: ?int, values: array<array-key, mixed>}> the row number of the file, or null for a row that was imported before the number was stored, and the values of the copy keyed by the column name
+     */
+    public function copiesOn(\DateTimeImmutable $date): array
+    {
+        // Doctrine converts the JSON of the copy to an array, with the type of the field.
+        /** @var list<array{rowNumber: int|string|null, values: array<array-key, mixed>}> $rows */
+        $rows = $this->createQueryBuilder('row')
+            ->select('row.rowNumber AS rowNumber', 'copy.values AS values')
+            ->join('row.sourceRow', 'copy')
+            ->where('row.serviceDate = :date')
+            ->orderBy('row.id')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getArrayResult();
+
+        // MariaDB can give a number as text.
+        return array_map(static fn (array $row): array => ['rowNumber' => null === $row['rowNumber'] ? null : (int) $row['rowNumber'], 'values' => $row['values']], $rows);
     }
 
     /**
@@ -248,19 +277,20 @@ class StopRowRepository extends ServiceEntityRepository
      * - A measured stop is completed, and it has a delay (an actual time). It is on time if the
      *   delay is at most the tolerance.
      * - A trip is a pickup, with any status: completed, cancelled or with no registration.
-     * - A cancelled trip was cancelled in time or too late, from the code of the extract. The
-     *   extract gives the code also for a stop that is not cancelled, so only the cancelled
-     *   pickups count. A cancelled pickup with no code counts for neither.
+     * - A cancelled trip was cancelled in time if the notice of its pickup is more than the limit,
+     *   and too late if it is at most the limit. A cancellation after the planned time has a
+     *   negative notice, so it is too late. A cancelled pickup with no notice counts for neither.
      * - A late measured drop-off is in one delay band. A delay on the edge of a band is in the
      *   lower band.
      *
      * @param int $onTimeSeconds the highest delay that is on time
      * @param int $upTo10Seconds the highest delay of the second band
      * @param int $upTo30Seconds the highest delay of the third band
+     * @param int $lateSeconds   the highest notice that is too late
      *
      * @return list<array{route: int, serviceDate: \DateTimeImmutable, totals: DayTotalsDto}>
      */
-    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo10Seconds, int $upTo30Seconds): array
+    public function countDayTotals(ImportRangeDto $range, int $onTimeSeconds, int $upTo10Seconds, int $upTo30Seconds, int $lateSeconds): array
     {
         $measured = 'row.stopType = :%s AND row.stopStatus = :completed AND row.delaySeconds IS NOT NULL';
         $onTime = $measured.' AND row.delaySeconds <= :onTime';
@@ -277,8 +307,9 @@ class StopRowRepository extends ServiceEntityRepository
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :completed THEN 1 ELSE 0 END) AS completedTrips',
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled THEN 1 ELSE 0 END) AS cancelledTrips',
                 'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :pending THEN 1 ELSE 0 END) AS pendingTrips',
-                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancelledInTime = true THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
-                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancelledInTime = false THEN 1 ELSE 0 END) AS cancelledLateTrips',
+                // A comparison with NULL is not true, so a pickup with no notice counts for neither.
+                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancellationNoticeSeconds > :late THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
+                'SUM(CASE WHEN row.stopType = :pickup AND row.stopStatus = :cancelled AND row.cancellationNoticeSeconds <= :late THEN 1 ELSE 0 END) AS cancelledLateTrips',
                 \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :onTime AND row.delaySeconds <= :upTo10 THEN 1 ELSE 0 END) AS dropOffUpTo10', $measuredDropOff),
                 \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :upTo10 AND row.delaySeconds <= :upTo30 THEN 1 ELSE 0 END) AS dropOffUpTo30', $measuredDropOff),
                 \sprintf('SUM(CASE WHEN %s AND row.delaySeconds > :upTo30 THEN 1 ELSE 0 END) AS dropOffOver30', $measuredDropOff),
@@ -291,7 +322,8 @@ class StopRowRepository extends ServiceEntityRepository
             ->setParameter('pending', StopStatus::Pending)
             ->setParameter('onTime', $onTimeSeconds)
             ->setParameter('upTo10', $upTo10Seconds)
-            ->setParameter('upTo30', $upTo30Seconds);
+            ->setParameter('upTo30', $upTo30Seconds)
+            ->setParameter('late', $lateSeconds);
 
         /** @var list<array<string, mixed>&array{route: int|string, serviceDate: \DateTimeImmutable}> $rows */
         $rows = $this->inRange($builder, $range)->getQuery()->getArrayResult();
@@ -343,6 +375,135 @@ class StopRowRepository extends ServiceEntityRepository
             'serviceDate' => $row['serviceDate'],
             'location' => $row['location'],
             'stops' => new PunctualityCountDto((int) $row['onTime'], (int) $row['measured']),
+        ], $rows);
+    }
+
+    /**
+     * Counts the cancelled trips of each route, date, channel and category in the range, for all
+     * routes. CancellationDayTotalsBuilder stores them.
+     *
+     * A cancelled trip is a cancelled pickup, as in countDayTotals(). Thus a trip that is
+     * cancelled at the pickup and at the drop-off counts one time, and the counts add up to the
+     * cancelled trips of the totals. The trips in time and too late have the rules of
+     * countDayTotals(), so they also add up to the counters of the totals.
+     *
+     * @param int $lateSeconds the highest notice that is too late
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int, cancelledInTimeTrips: int, cancelledLateTrips: int}>
+     */
+    public function countCancellationDayTotals(ImportRangeDto $range, int $lateSeconds): array
+    {
+        $builder = $this->createQueryBuilder('row')
+            ->select(
+                'IDENTITY(row.route) AS route',
+                'row.serviceDate AS serviceDate',
+                'row.cancellationChannel AS channel',
+                'row.cancellationCategory AS category',
+                'COUNT(row.id) AS cancelledTrips',
+                // A comparison with NULL is not true, so a pickup with no notice counts for neither.
+                'SUM(CASE WHEN row.cancellationNoticeSeconds > :late THEN 1 ELSE 0 END) AS cancelledInTimeTrips',
+                'SUM(CASE WHEN row.cancellationNoticeSeconds <= :late THEN 1 ELSE 0 END) AS cancelledLateTrips',
+            );
+        $this->inRange($builder, $range)
+            ->andWhere('row.stopType = :pickup')
+            ->andWhere('row.stopStatus = :cancelled')
+            ->groupBy('row.route, row.serviceDate, row.cancellationChannel, row.cancellationCategory')
+            ->setParameter('pickup', StopType::Pickup)
+            ->setParameter('cancelled', StopStatus::Cancelled)
+            ->setParameter('late', $lateSeconds);
+
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, channel: ?string, category: ?string, cancelledTrips: int|string, cancelledInTimeTrips: int|string, cancelledLateTrips: int|string}> $rows */
+        $rows = $builder->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $row): array => [
+            // MariaDB can give an id and a count as text.
+            'route' => (int) $row['route'],
+            'serviceDate' => $row['serviceDate'],
+            'channel' => $row['channel'],
+            'category' => $row['category'],
+            'cancelledTrips' => (int) $row['cancelledTrips'],
+            'cancelledInTimeTrips' => (int) $row['cancelledInTimeTrips'],
+            'cancelledLateTrips' => (int) $row['cancelledLateTrips'],
+        ], $rows);
+    }
+
+    /**
+     * Gives the cancelled pickups and drop-offs of the range, for all routes, with the fields that
+     * CancellationBreakdownDayTotalsBuilder groups by. The builder calculates the bands in PHP,
+     * because the time band needs the hour of the planned time. The rows have no person ids.
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, plannedTime: \DateTimeImmutable, notice: ?int}>
+     */
+    public function findCancelledStopsForBreakdown(ImportRangeDto $range): array
+    {
+        $builder = $this->createQueryBuilder('row')
+            ->select(
+                'IDENTITY(row.route) AS route',
+                'row.serviceDate AS serviceDate',
+                'row.locationName AS location',
+                'row.stopType AS stopType',
+                'row.plannedTime AS plannedTime',
+                'row.cancellationNoticeSeconds AS notice',
+            );
+        $this->inRange($builder, $range)
+            ->andWhere('row.stopStatus = :cancelled')
+            ->setParameter('cancelled', StopStatus::Cancelled);
+
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, location: ?string, stopType: StopType, plannedTime: \DateTimeImmutable, notice: int|string|null}> $rows */
+        $rows = $builder->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $row): array => [
+            // MariaDB can give an id and a number as text.
+            'route' => (int) $row['route'],
+            'serviceDate' => $row['serviceDate'],
+            'location' => $row['location'],
+            'stopType' => $row['stopType'],
+            'plannedTime' => $row['plannedTime'],
+            'notice' => null === $row['notice'] ? null : (int) $row['notice'],
+        ], $rows);
+    }
+
+    /**
+     * Gives the trips that the driver changes count, for all routes: the pickups that are not
+     * cancelled, with a person id, and with a person as the driver of the route. A pickup with no
+     * registration counts, as for the citizens. A trip with a location at the pickup goes home from
+     * the institution. The rows have the person id and the driver id, so never show them, or write
+     * them to a log. FixedDriverCalculator counts them.
+     *
+     * @return list<array{route: int, serviceDate: \DateTimeImmutable, person: string, home: bool, driver: string}>
+     */
+    public function findTripsForDriverChanges(DateRangeDto $range): array
+    {
+        /** @var list<array{route: int|string, serviceDate: \DateTimeImmutable, person: string, location: ?string, driver: string}> $rows */
+        $rows = $this->createQueryBuilder('row')
+            ->select(
+                'IDENTITY(row.route) AS route',
+                'row.serviceDate AS serviceDate',
+                'row.personId AS person',
+                'row.locationName AS location',
+                'row.driverId AS driver',
+            )
+            ->where('row.serviceDate BETWEEN :first AND :last')
+            ->andWhere('row.stopType = :pickup')
+            ->andWhere('row.stopStatus <> :cancelled')
+            ->andWhere('row.personId IS NOT NULL')
+            ->andWhere('row.driverId IS NOT NULL')
+            ->andWhere('row.driverType = :person')
+            ->setParameter('first', $range->firstDate, Types::DATE_IMMUTABLE)
+            ->setParameter('last', $range->lastDate, Types::DATE_IMMUTABLE)
+            ->setParameter('pickup', StopType::Pickup)
+            ->setParameter('cancelled', StopStatus::Cancelled)
+            ->setParameter('person', self::DRIVER_PERSON)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map(static fn (array $row): array => [
+            // MariaDB can give an id as text.
+            'route' => (int) $row['route'],
+            'serviceDate' => $row['serviceDate'],
+            'person' => $row['person'],
+            'home' => null !== $row['location'],
+            'driver' => $row['driver'],
         ], $rows);
     }
 

@@ -16,9 +16,11 @@
 # - locations: the institution of a stop. The drop-offs of R-01 are at "Skole A".
 #   The stops of R-02 are at "Skole B", except P-005's pickup. The drop-off of BOOKED is at
 #   "Skole C", the only stop there. BOOKED's pickup has no location.
+# - drivers: R-01 and R-02 have a person as the driver, and BOOKED has no driver, as in the extract.
 date: 2026-01-05
 routes:
   R-01:
+    driver: D-101
     runs:
       1:
         - person: P-001
@@ -72,6 +74,7 @@ routes:
   # A run that ends after midnight, with a cancelled trip (P-006) and a pickup
   # with no registration from the driver (P-005).
   R-02:
+    driver: D-102
     runs:
       1:
         - person: P-004
@@ -89,10 +92,15 @@ routes:
           passengers_after: 2
           km: 3.0
           min: 7
+        # P-006 cancels 30 minutes before the pickup, so the cancellation
+        # is too late. The driver gives the cancellation, with a category.
         - person: P-006
           type: pickup
           status: cancelled
           planned: "24:05"
+          cancelled_at: "2026-01-05 23:35"
+          channel: Driver app
+          category: Afbud ved dør
           passengers_after: 2
           location: Skole B
         - person: P-004
@@ -107,6 +115,9 @@ routes:
           type: drop_off
           status: cancelled
           planned: "24:25"
+          cancelled_at: "2026-01-05 23:35"
+          channel: Driver app
+          category: Afbud ved dør
           passengers_after: 1
           location: Skole B
         - person: P-005

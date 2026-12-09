@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Report\DateRangeDto;
+use App\Repository\CancellationBreakdownDayTotalsRepository;
+use App\Repository\CancellationDayTotalsRepository;
 use App\Repository\LocationDayTotalsRepository;
 use App\Repository\RejectedStopRowRepository;
 use App\Repository\RouteDayTotalsRepository;
@@ -27,7 +29,10 @@ final readonly class DrivingDataClearer
         private RejectedStopRowRepository $rejectedRows,
         private RouteDayTotalsRepository $routeTotals,
         private LocationDayTotalsRepository $locationTotals,
+        private CancellationDayTotalsRepository $cancellationTotals,
+        private CancellationBreakdownDayTotalsRepository $cancellationBreakdownTotals,
         private MonthCitizensBuilder $monthCitizens,
+        private DriverChangeDayTotalsBuilder $driverChanges,
         private EntityManagerInterface $entityManager,
         #[Autowire(service: 'monolog.logger.driving_data_audit')]
         private LoggerInterface $auditLogger,
@@ -47,8 +52,9 @@ final readonly class DrivingDataClearer
     }
 
     /**
-     * Deletes the stop rows, the rejected rows, their copies, the route runs and the totals of
-     * each route and day of the range, and builds the citizens of the months of the range again.
+     * Deletes the stop rows, the rejected rows, their copies, the route runs and the derived
+     * totals of the range, and builds the citizens and the driver changes of the months of the
+     * range again.
      * All in one transaction, so a failed clear leaves the data as it was. The batches stay.
      * After an exception, Doctrine has closed the entity manager.
      *
@@ -62,7 +68,12 @@ final readonly class DrivingDataClearer
             $routeRuns = $this->routeRuns->deleteInRange($range);
             $this->routeTotals->deleteInRange($range);
             $this->locationTotals->deleteInRange($range);
-            $this->monthCitizens->rebuild(DateRangeDto::create($range->firstDate, $range->lastDate));
+            $this->cancellationTotals->deleteInRange($range);
+            $this->cancellationBreakdownTotals->deleteInRange($range);
+            $months = DateRangeDto::create($range->firstDate, $range->lastDate);
+            $this->monthCitizens->rebuild($months);
+            // The other dates of the months can lose or get a fixed driver.
+            $this->driverChanges->rebuild($months);
 
             return new ClearedRowsDto($deleted->stopRows, $routeRuns, $deleted->rejectedRows);
         });

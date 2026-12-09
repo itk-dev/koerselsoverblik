@@ -74,7 +74,7 @@ final readonly class ActivityTableCalculator
     }
 
     /**
-     * The order of the overview: by the bytes of the name, with "Ukendt" last.
+     * The order of the overview: the Danish order of the name, with "Ukendt" last.
      *
      * @param array<string, DayTotalsDto> $bySupplier
      *
@@ -82,12 +82,9 @@ final readonly class ActivityTableCalculator
      */
     private static function supplierRows(array $bySupplier): array
     {
-        $names = array_diff(array_map(strval(...), array_keys($bySupplier)), ['']);
-        sort($names, \SORT_STRING);
-        if (isset($bySupplier[''])) {
-            $names[] = '';
-        }
-
-        return array_map(static fn (string $name): ActivitySupplierRowDto => new ActivitySupplierRowDto('' === $name ? null : $name, $bySupplier[$name]), $names);
+        return array_map(
+            static fn (string $name): ActivitySupplierRowDto => new ActivitySupplierRowDto('' === $name ? null : $name, $bySupplier[$name]),
+            DanishOrder::names(array_keys($bySupplier)),
+        );
     }
 }

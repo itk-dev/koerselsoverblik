@@ -45,6 +45,21 @@ final readonly class PeriodSelectionDto
     }
 
     /**
+     * Gives the name of the selected supplier, or null if the filter has no supplier. The supplier
+     * tables show all suppliers, and highlight the row with this name.
+     */
+    public function supplierName(): ?string
+    {
+        foreach ($this->suppliers as $supplier) {
+            if ($supplier->getId() === $this->filter->supplier) {
+                return $supplier->getName();
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Gives the dates of the 12 months, from the first date of the oldest month to the last date
      * of the newest month.
      */

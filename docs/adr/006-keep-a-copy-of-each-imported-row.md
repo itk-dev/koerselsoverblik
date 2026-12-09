@@ -27,9 +27,9 @@ upload it again.
 
 - **Functional:** all the views of the prototype, and the later milestones, have data from the
   first upload.
-- **Non-functional:** store no personal data other than the person id
-  ([ADR 004](004-personal-data-in-driving-data.md)). A new column with personal data is not
-  stored by mistake.
+- **Non-functional:** store no personal data about a citizen other than the person id
+  ([ADR 004](004-personal-data-in-driving-data.md)). Store no personal data about a driver other
+  than the driver id. A new column with personal data is not stored by mistake.
 
 ### Options Considered
 
@@ -57,8 +57,23 @@ upload it again.
 - **The person id:** the copy keeps `PersonID`, because a new read needs the required field
   `person_id`. The stop row already stores it ([ADR 004](004-personal-data-in-driving-data.md)),
   so the copy adds no new personal data.
-- **The ids of the planning system** (trips, requests, routes, addresses, locations, places and
-  paths) are kept. They mean nothing outside the planning system.
+- **The driver id:** the copy keeps `chauffør`, the id of the driver of the route in the planning
+  system (#177). The driver changes of a route need it. It identifies a person, so it is personal
+  data about the driver. The extract has no name or other data about the driver. The application
+  never shows the driver id, or writes it to a log or to the output of a command. The mapping
+  names it in `hidden_columns`, so the detail pages of a row show `(skjult)` in place of the
+  value, as for the person id.
+- **The vehicle and the operator:** the copy keeps the vehicle id (`vogn`), the vehicle type
+  (`vogntype`), the driver type (`chaufførtype`) and the operator id (`operatør`) (#181). They
+  are not personal data for the application, so they are not hidden. The vehicle id is an id of
+  the planning system, not the registration number. The operator is the supplier, which the
+  pages already show by name. A supplier with one driver is a person, so a vehicle or an operator
+  can point to that driver. The figures show these columns only as counts for each supplier. The
+  detail pages of a stop row and a rejected row show their values, but the driver id and the
+  person id on these pages show as `(skjult)`.
+- **The ids of the planning system** (trips, addresses, locations, places and cancellations) are
+  kept. They mean nothing outside the planning system. The mapping keeps only the columns of the
+  current report. A column that the report does not export is not in the mapping (#177).
 - **Rejected rows** also get a copy, except a row with a date outside the range of the upload.
   The upload for that date imports it.
 - **Optional fields:** a value that the parser cannot read gives an empty value and a warning, not
@@ -88,7 +103,7 @@ upload it again.
 ### Follow-up Actions
 
 - [x] Store the copies with the stop rows and the rejected rows (task M1-16).
-- [ ] Add a command that reads the stored copies again through a changed mapping. A copy leaves
-  out the empty cells, so it has no header. The command needs its own rule for a column that is
-  in no copy: the column can be empty in all the rows, or not in the extract.
+- [x] Add a command that reads the stored copies again through a changed mapping (#61). A copy
+  leaves out the empty cells, so it has no header. A field column that is in no copy of the range
+  stops the command for a required field, and gives no value for an optional field.
 - [ ] Include the copies in the retention period of the stop rows.

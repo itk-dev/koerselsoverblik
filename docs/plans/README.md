@@ -63,30 +63,20 @@ feature that has an issue or an issue text.
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Show the driver changes | Blocked | – | Open decision "Driver changes" | – |
-| Show the no-shows for each supplier | Blocked | – | Open decision "No-shows" | – |
+| Show the no-shows for each supplier | Blocked | – | The sum of the no-shows of #197 | – |
 
-### Activity page
+### Management page
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Show where and when the cancellations come | Blocked | – | The open questions of "Cancellation notice" for the notice bands | [activity-cancellation-breakdown.md](activity-cancellation-breakdown.md) |
-| Show who cancels and why | Blocked | – | Open decision "Cancellation cause" | – |
+| Show the number of vehicles | Blocked | – | "Number of vehicles" in [Open decisions](../architecture.md#open-decisions) | – |
 
 ### Driving data
 
 | Feature | Status | Issue | Needs | Plan |
 | --- | --- | --- | --- | --- |
-| Read a stop row from its stored copy | Ready | [#61](https://github.com/itk-dev/koerselsoverblik/issues/61) | – | [read-stop-row-copy.md](read-stop-row-copy.md) |
-| Keep the memory of the import flat | Ready | [#100](https://github.com/itk-dev/koerselsoverblik/issues/100) | – | [import-memory.md](import-memory.md) |
 | Serialise the changes of the driving data | Draft | – | – | [driving-data-lock.md](driving-data-lock.md) |
 | Add the distances and the durations to the totals of each route and day | Blocked | – | The open decisions "Stops with no registration" and "Passengers and distances of a run" | [daily-stats.md](daily-stats.md) |
-
-### Documentation
-
-| Feature | Status | Issue | Needs | Plan |
-| --- | --- | --- | --- | --- |
-| Explain each figure of the user interface | In progress | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | – | – |
 
 ### Release
 
@@ -165,4 +155,21 @@ the documentation changes with no issue. [CHANGELOG.md](../../CHANGELOG.md) has 
 | Show the imported stop rows and rejected rows of a date range | [#96](https://github.com/itk-dev/koerselsoverblik/issues/96) | – |
 | Show the driving activity page | [#163](https://github.com/itk-dev/koerselsoverblik/issues/163) | [#164](https://github.com/itk-dev/koerselsoverblik/pull/164) |
 | Review follow-up of the driving activity page | [#165](https://github.com/itk-dev/koerselsoverblik/issues/165) | [#166](https://github.com/itk-dev/koerselsoverblik/pull/166) |
-| Show the late cancellations on the driving activity page | [#167](https://github.com/itk-dev/koerselsoverblik/issues/167) | – |
+| Show the late cancellations on the driving activity page | [#167](https://github.com/itk-dev/koerselsoverblik/issues/167) | [#168](https://github.com/itk-dev/koerselsoverblik/pull/168) |
+| Read the stored copies again through a changed mapping | [#61](https://github.com/itk-dev/koerselsoverblik/issues/61) | – |
+| Add the cancellation, driver and vehicle columns to the extract | [#177](https://github.com/itk-dev/koerselsoverblik/issues/177) | [#183](https://github.com/itk-dev/koerselsoverblik/pull/183) |
+| Keep the vehicle type, driver type and operator columns of the extract | [#181](https://github.com/itk-dev/koerselsoverblik/issues/181) | [#182](https://github.com/itk-dev/koerselsoverblik/pull/182) |
+| Calculate the late cancellations with a notice limit from the configuration | [#185](https://github.com/itk-dev/koerselsoverblik/issues/185) | [#191](https://github.com/itk-dev/koerselsoverblik/pull/191) |
+| Show who cancels and why on the activity page | [#186](https://github.com/itk-dev/koerselsoverblik/issues/186) | [#192](https://github.com/itk-dev/koerselsoverblik/pull/192) |
+| Show the late cancellations of each cancellation cause | [#193](https://github.com/itk-dev/koerselsoverblik/issues/193) | [#194](https://github.com/itk-dev/koerselsoverblik/pull/194) |
+| Use the colours of the prototype in the charts and the sparklines | [#195](https://github.com/itk-dev/koerselsoverblik/issues/195) | [#196](https://github.com/itk-dev/koerselsoverblik/pull/196) |
+| Show the no-shows on the activity page | [#197](https://github.com/itk-dev/koerselsoverblik/issues/197) | [#198](https://github.com/itk-dev/koerselsoverblik/pull/198) |
+| Highlight the selected supplier in the supplier tables, and sort in Danish order | [#200](https://github.com/itk-dev/koerselsoverblik/issues/200) | [#207](https://github.com/itk-dev/koerselsoverblik/pull/207) |
+| Show the unknown late cancellations as unknown, and count the trips per run with a citizen | [#201](https://github.com/itk-dev/koerselsoverblik/issues/201) | [#208](https://github.com/itk-dev/koerselsoverblik/pull/208) |
+| Mark a month with no data in the chart of the late bands | [#202](https://github.com/itk-dev/koerselsoverblik/issues/202) | [#209](https://github.com/itk-dev/koerselsoverblik/pull/209) |
+| Read the warning limit of the punctuality from the configuration | [#203](https://github.com/itk-dev/koerselsoverblik/issues/203) | [#210](https://github.com/itk-dev/koerselsoverblik/pull/210) |
+| Leave a measure with no value out of the conclusion, and give the real solo share a tone | [#204](https://github.com/itk-dev/koerselsoverblik/issues/204) | [#211](https://github.com/itk-dev/koerselsoverblik/pull/211) |
+| Use one word for the run and one for the route in the user interface | [#205](https://github.com/itk-dev/koerselsoverblik/issues/205) | [#212](https://github.com/itk-dev/koerselsoverblik/pull/212) |
+| Explain each figure of the user interface | [#128](https://github.com/itk-dev/koerselsoverblik/issues/128) | [#213](https://github.com/itk-dev/koerselsoverblik/pull/213) |
+| Show where and when the cancellations come | [#214](https://github.com/itk-dev/koerselsoverblik/issues/214) | [#215](https://github.com/itk-dev/koerselsoverblik/pull/215) |
+| Show the driver changes on the punctuality page | [#216](https://github.com/itk-dev/koerselsoverblik/issues/216) | [#217](https://github.com/itk-dev/koerselsoverblik/pull/217) |

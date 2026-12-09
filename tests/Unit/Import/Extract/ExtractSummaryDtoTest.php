@@ -119,6 +119,13 @@ final class ExtractSummaryDtoTest extends TestCase
         self::assertSame([4, 5], array_map(static fn (StopRowDto $row): int => $row->rowNumber, $summary->preview));
     }
 
+    public function testNegativePreviewSizeIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        ExtractSummaryDto::fromRows([self::stopRow(4)], -1);
+    }
+
     public function testDatesOfTheStopRowsAreSortedAndDifferent(): void
     {
         $summary = ExtractSummaryDto::fromRows([
@@ -159,7 +166,11 @@ final class ExtractSummaryDtoTest extends TestCase
             'actual_time' => null,
             'planned_solo' => null,
             'location_name' => null,
-            'cancelled_in_time' => null,
+            'cancelled_at' => null,
+            'cancellation_channel' => null,
+            'cancellation_category' => null,
+            'driver_id' => null,
+            'driver_type' => null,
         ], warnings: $warnings);
     }
 }

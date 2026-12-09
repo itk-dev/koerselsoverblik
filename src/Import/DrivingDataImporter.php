@@ -29,7 +29,10 @@ final readonly class DrivingDataImporter
         private RouteBuilder $routeBuilder,
         private RouteDayTotalsBuilder $totalsBuilder,
         private LocationDayTotalsBuilder $locationTotalsBuilder,
+        private CancellationDayTotalsBuilder $cancellationTotalsBuilder,
+        private CancellationBreakdownDayTotalsBuilder $cancellationBreakdownBuilder,
         private MonthCitizensBuilder $monthCitizens,
+        private DriverChangeDayTotalsBuilder $driverChanges,
         private StopRowRepository $stopRows,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
@@ -91,7 +94,8 @@ final readonly class DrivingDataImporter
 
     /**
      * Replaces the stop rows of the range with the rows of the file, builds the route runs, the
-     * totals of each route and day, and the citizens of the months of the range again, and saves
+     * totals of each route and day, and the citizens and the driver changes of the months of the
+     * range again, and saves
      * the batch. All in one transaction, so a failed import leaves the data as it was. After an
      * exception, Doctrine has closed the entity manager.
      *
@@ -132,7 +136,12 @@ final readonly class DrivingDataImporter
             // The totals read the route runs, so they come after them.
             $this->totalsBuilder->rebuild($range);
             $this->locationTotalsBuilder->rebuild($range);
-            $this->monthCitizens->rebuild(DateRangeDto::create($range->firstDate, $range->lastDate));
+            $this->cancellationTotalsBuilder->rebuild($range);
+            $this->cancellationBreakdownBuilder->rebuild($range);
+            $months = DateRangeDto::create($range->firstDate, $range->lastDate);
+            $this->monthCitizens->rebuild($months);
+            // The fixed driver comes from the whole month, so the builder builds the full months.
+            $this->driverChanges->rebuild($months);
 
             return $batch;
         });

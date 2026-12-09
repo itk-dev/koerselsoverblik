@@ -106,25 +106,49 @@
         >
             <twig:block name="help">
                 <twig:HelpPopover id="help-cancelled-late" :title="'activity.cancelled_late.help.title'|trans">
-                    <p>{{ 'activity.cancelled_late.help.body'|trans }}</p>
+                    <p>{{ 'activity.cancelled_late.help.body'|trans({minutes: notice_minutes}) }}</p>
+                </twig:HelpPopover>
+            </twig:block>
+        </twig:Tile>
+        {# The no-shows are a part of the late cancellations. Fewer no-shows are better. #}
+        {% set no_shows = page.noShows %}
+        <twig:Tile
+            :label="'activity.no_shows.label'|trans"
+            :value="no_shows.current is null ? '–' : no_shows.current|number_format"
+            :change="no_shows.change is null ? null : no_shows.change|signed_number"
+            :changeTone="trend_tone(no_shows.change, false)"
+            :changeIcon="trend_icon(no_shows.change)"
+            :spark="no_shows.history"
+            sparkClass="series-coral"
+            :note="no_shows.current is null ? null : 'activity.no_shows.note'|trans"
+            test="no-shows"
+        >
+            <twig:block name="help">
+                <twig:HelpPopover id="help-no-shows" :title="'activity.no_shows.help.title'|trans">
+                    <p>{{ 'activity.no_shows.help.body'|trans({minutes: notice_minutes}) }}</p>
                 </twig:HelpPopover>
             </twig:block>
         </twig:Tile>
     </div>
 
     {# One colour for each status, the same in the bar and in the columns. A cancelled trip with
-       no code is a part only when the period or a month has one, so that the parts add up to all
-       trips. #}
+       no notice is a part only when the period or a month has one, so that the parts add up to
+       all trips. #}
     {% set outcomes = [
-        {name: 'activity.outcome.completed'|trans, cssClass: 'series-info', field: 'completedTrips'},
-        {name: 'activity.outcome.cancelled_in_time'|trans, cssClass: 'series-coral', field: 'cancelledInTimeTrips'},
+        {name: 'activity.outcome.completed'|trans, cssClass: 'series-primary', field: 'completedTrips'},
+        {name: 'activity.outcome.cancelled_in_time'|trans, cssClass: 'series-coral-light', field: 'cancelledInTimeTrips'},
         {name: 'activity.outcome.cancelled_late'|trans, cssClass: 'series-danger', field: 'cancelledLateTrips'},
     ] %}
-    {% if page.hasCancelledWithNoCode %}
+    {% if page.hasCancelledWithNoNotice %}
         {% set outcomes = outcomes|merge([{name: 'activity.outcome.cancelled_unknown'|trans, cssClass: 'series-warning', field: 'cancelledUnknownTrips'}]) %}
     {% endif %}
     {% set outcomes = outcomes|merge([{name: 'activity.outcome.pending'|trans, cssClass: 'series-gray', field: 'pendingTrips'}]) %}
     <twig:Panel :title="'activity.outcome.title'|trans" :subtitle="'activity.outcome.subtitle'|trans" data-test="outcome">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-outcome" :title="'activity.outcome.help.title'|trans">
+                <p>{{ 'activity.outcome.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         <div data-test="outcome-period">
             <twig:DistributionBar
                 id="outcome"
@@ -144,6 +168,11 @@
     </twig:Panel>
 
     <twig:Panel :title="'activity.cancellations.title'|trans" :subtitle="'activity.cancellations.subtitle'|trans" data-test="cancellations">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-cancellations" :title="'activity.cancellations.help.title'|trans">
+                <p>{{ 'activity.cancellations.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         <twig:LineChart
             id="cancelled-share"
             :caption="'activity.cancellations.caption'|trans"
@@ -157,7 +186,99 @@
         <twig:block name="foot">{{ 'activity.source'|trans }}</twig:block>
     </twig:Panel>
 
+    {# The values of the extract, with no groups. A known channel has a Danish label, and another
+       value shows as it is. #}
+    <twig:Panel :title="'activity.causes.title'|trans" :subtitle="'activity.causes.subtitle'|trans" data-test="cancellation-causes">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-causes" :title="'activity.causes.help.title'|trans">
+                <p>{{ 'activity.causes.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
+        {% if causes.channels is empty %}
+            <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
+        {% else %}
+            <div class="grid-2">
+            {% for table in [
+                {rows: causes.channels, caption: 'activity.causes.channel_caption', head: 'activity.causes.channel_head', test: 'cause-channel-row'},
+                {rows: causes.categories, caption: 'activity.causes.category_caption', head: 'activity.causes.category_head', test: 'cause-category-row'},
+            ] %}
+                <div class="table-wrap">
+                    <table class="itkaarhus-table data-table data-table--narrow">
+                        <caption class="data-table__caption">{{ table.caption|trans }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ table.head|trans }}</th>
+                                <th scope="col" class="num">{{ 'activity.causes.cancelled'|trans }}</th>
+                                <th scope="col" class="num">{{ 'activity.causes.share'|trans }}</th>
+                                <th scope="col" class="num">{{ 'activity.causes.late'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in table.rows %}
+                                <tr data-test="{{ table.test }}">
+                                    <th scope="row">{{ row.labelKey is null ? row.value : row.labelKey|trans }}</th>
+                                    <td class="num">{{ row.cancelledTrips|number_format }}</td>
+                                    <td class="num">{{ row.share|share_percent }}</td>
+                                    {# As the tile: with no notice in the period, the late cancellations are not known. #}
+                                    <td class="num" data-test="cause-late">{{ row.cancelledLateTrips is null ? '–' : row.cancelledLateTrips|number_format }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endfor %}
+            </div>
+        {% endif %}
+        <twig:block name="foot">{{ 'activity.causes.source'|trans({minutes: notice_minutes}) }}</twig:block>
+    </twig:Panel>
+
+    {# Where and when the cancellations come. The locations and the direction count the cancelled
+       stops at a location. The time and the notice count the cancelled trips at the pickup, as
+       the tile. A location is only a group of stops, never shown with a person id. #}
+    {# The notice limit in the labels of the notice bands: whole hours when possible. #}
+    {% set band_params = notice_band_params(notice_minutes) %}
+    <twig:Panel :title="'activity.places.title'|trans" :subtitle="'activity.places.subtitle'|trans" data-test="cancellation-places">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-places" :title="'activity.places.help.title'|trans">
+                <p>{{ 'activity.places.help.body'|trans({minutes: notice_minutes, count: places.minimum}) }}</p>
+            </twig:HelpPopover>
+        </twig:block>
+        {% if places.isEmpty %}
+            <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
+        {% else %}
+            <div class="grid-2">
+                <div>
+                    {% if places.locations is empty %}
+                        <p class="empty" data-test="no-locations">{{ 'activity.places.too_few'|trans({count: places.minimum}) }}</p>
+                    {% else %}
+                        {{ include('activity/_share_table.html.twig', {caption: 'activity.places.location_caption'|trans, head: 'activity.places.location_head'|trans, rows: places.locations, test: 'place-location-row', params: band_params}, with_context: false) }}
+                    {% endif %}
+                </div>
+                <div class="table-stack">
+                    {% for block in [
+                        {key: 'direction', rows: places.directions},
+                        {key: 'time', rows: places.timeBands},
+                        {key: 'notice', rows: places.noticeBands},
+                    ] %}
+                        {{ include('activity/_share_table.html.twig', {caption: ('activity.places.' ~ block.key ~ '_caption')|trans, head: ('activity.places.' ~ block.key ~ '_head')|trans, rows: block.rows, test: 'place-' ~ block.key ~ '-row', params: band_params}, with_context: false) }}
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+        <twig:block name="foot">
+            {% if places.leftOut > 0 %}
+                <span data-test="places-left-out">{{ 'activity.places.left_out'|trans({left: places.leftOut, count: places.minimum}) }}</span>
+            {% endif %}
+            {{ 'activity.places.source'|trans }}
+        </twig:block>
+    </twig:Panel>
+
     <twig:Panel :title="'activity.sub_agreements.title'|trans" :subtitle="'activity.sub_agreements.subtitle'|trans" data-test="sub-agreements">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-sub-agreements" :title="'activity.sub_agreements.help.title'|trans">
+                <p>{{ 'activity.sub_agreements.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         {% if tables.subAgreements is empty %}
             <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
         {% else %}
@@ -189,6 +310,11 @@
     </twig:Panel>
 
     <twig:Panel :title="'activity.suppliers.title'|trans" :subtitle="'activity.suppliers.subtitle'|trans" data-test="activity-suppliers">
+        <twig:block name="help">
+            <twig:HelpPopover id="help-activity-suppliers" :title="'activity.suppliers.help.title'|trans">
+                <p>{{ 'activity.suppliers.help.body'|trans }}</p>
+            </twig:HelpPopover>
+        </twig:block>
         {% if tables.suppliers is empty %}
             <p class="empty" data-test="no-data">{{ 'punctuality.no_data'|trans }}</p>
         {% else %}
@@ -209,15 +335,18 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% set selected = selection.supplierName %}
                         {% for row in tables.suppliers %}
                             {% set per_run = row.completedPerRun %}
-                            <tr data-test="activity-supplier-row">
+                            <tr data-test="activity-supplier-row"{{ row.supplier is not null and row.supplier is same as(selected) ? ' aria-current="true"' }}>
                                 <th scope="row">{{ row.supplier ?? 'punctuality.suppliers.unknown'|trans }}</th>
                                 <td class="num">{{ row.totals.trips|number_format }}</td>
                                 <td class="num">{{ row.totals.completedTrips|number_format }}</td>
                                 <td class="num">{{ row.totals.cancelledTrips|number_format }}</td>
                                 <td class="num">{{ row.totals.cancelledPercent|share_percent }}</td>
-                                <td class="num">{{ row.totals.cancelledLateTrips|number_format }}</td>
+                                {# As the share next to it: with no notice, the late cancellations are not known. #}
+                                {% set late_trips = row.totals.knownCancelledLateTrips %}
+                                <td class="num">{{ late_trips is null ? '–' : late_trips|number_format }}</td>
                                 <td class="num">{{ row.totals.cancelledLatePercent|share_percent }}</td>
                                 <td class="num">{{ row.totals.notCancelledRuns|number_format }}</td>
                                 <td class="num">{{ per_run is null ? '–' : per_run|number_format(1) }}</td>
@@ -227,6 +356,12 @@
                 </table>
             </div>
         {% endif %}
-        <twig:block name="foot">{{ 'activity.source'|trans }}</twig:block>
+        {# As the supplier table of the punctuality page: the note tells how the columns differ. #}
+        <twig:block name="foot">
+            {% if tables.suppliers is not empty %}
+                <span data-test="activity-suppliers-note">{{ 'activity.suppliers.note'|trans }}</span>
+            {% endif %}
+            {{ 'activity.source'|trans }}
+        </twig:block>
     </twig:Panel>
 {% endblock %}

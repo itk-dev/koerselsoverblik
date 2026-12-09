@@ -19,8 +19,18 @@
             comparison: comparison_phrase(selection)|e,
             clauses: sentence,
         })|raw }}</span>
+        {# A selected measure with no value in one of the periods is left out, so the conclusion
+           names it. A list of names has no comma before "og". #}
+        {% if conclusion.missing is not empty %}
+            {% set names = conclusion.missing|map(measure => ('overview.conclusion.measure.' ~ measure.value)|trans|lower) %}
+            <span class="ca-body" data-test="conclusion-missing">{{ 'overview.conclusion.missing'|trans({measures: names|join(', ', ' ' ~ 'overview.conclusion.and'|trans ~ ' ')}) }}</span>
+        {% endif %}
     {% endif %}
     </span>
+    {# The "?" is at the right end of the callout, as in the head of a panel. #}
+    <twig:HelpPopover id="help-conclusion" :title="'overview.conclusion.help.title'|trans">
+        <p>{{ 'overview.conclusion.help.body'|trans }}</p>
+    </twig:HelpPopover>
 </div>
 
 {# The settings are in the query string, so the form needs no script. A details element opens and

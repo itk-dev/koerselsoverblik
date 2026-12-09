@@ -40,6 +40,7 @@ final readonly class RouteDayTotalsBuilder
 
     /**
      * @param int $toleranceMinutes the value of APP_PUNCTUALITY_TOLERANCE_MINUTES
+     * @param int $noticeMinutes    the value of APP_CANCELLATION_NOTICE_MINUTES
      */
     public function __construct(
         private RouteDayTotalsRepository $totals,
@@ -48,6 +49,8 @@ final readonly class RouteDayTotalsBuilder
         private EntityManagerInterface $entityManager,
         #[Autowire(param: 'app.punctuality_tolerance_minutes')]
         private int $toleranceMinutes,
+        #[Autowire(param: 'app.cancellation_notice_minutes')]
+        private int $noticeMinutes,
     ) {
     }
 
@@ -56,16 +59,24 @@ final readonly class RouteDayTotalsBuilder
      * rows or route runs in the range.
      *
      * @return int the number of built rows
+     *
+     * @throws \LogicException if the notice limit is negative
      */
     public function rebuild(ImportRangeDto $range): int
     {
+        // A negative limit makes a cancellation after the planned time count as in time, and -1
+        // is the value of the totals that need a read of the copies.
+        if ($this->noticeMinutes < 0) {
+            throw new \LogicException(\sprintf('APP_CANCELLATION_NOTICE_MINUTES must be 0 or more, not %d.', $this->noticeMinutes));
+        }
+
         $this->totals->deleteInRange($range);
 
         $onTimeSeconds = $this->toleranceMinutes * self::SECONDS_IN_A_MINUTE;
         /** @var array<string, array{route: int, serviceDate: \DateTimeImmutable, totals: DayTotalsDto}> $days keyed by the route id and the date */
         $days = [];
         $parts = array_merge(
-            $this->stopRows->countDayTotals($range, $onTimeSeconds, self::UP_TO_10_SECONDS, self::UP_TO_30_SECONDS),
+            $this->stopRows->countDayTotals($range, $onTimeSeconds, self::UP_TO_10_SECONDS, self::UP_TO_30_SECONDS, $this->noticeMinutes * self::SECONDS_IN_A_MINUTE),
             $this->routeRuns->countDayTotals($range, $onTimeSeconds, self::UP_TO_10_SECONDS, self::UP_TO_30_SECONDS),
         );
         foreach ($parts as $part) {
@@ -98,7 +109,7 @@ final readonly class RouteDayTotalsBuilder
         foreach ($days as $day) {
             /** @var Route $route a stop row or a route run refers to the route, so the route exists */
             $route = $this->entityManager->getReference(Route::class, $day['route']);
-            $row = new RouteDayTotals($route, $day['serviceDate'], $this->toleranceMinutes, $day['totals']);
+            $row = new RouteDayTotals($route, $day['serviceDate'], $this->toleranceMinutes, $this->noticeMinutes, $day['totals']);
             $this->entityManager->persist($row);
             $rows[] = $row;
         }
