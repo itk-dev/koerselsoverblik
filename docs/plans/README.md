@@ -73,6 +73,14 @@ feature that has an issue or an issue text.
 | Show the number of cars on the activity page | Ready | [#220](https://github.com/itk-dev/koerselsoverblik/issues/220) | – | [activity-cars.md](activity-cars.md) |
 | Show the hours driven with citizens on the activity page | Ready | [#221](https://github.com/itk-dev/koerselsoverblik/issues/221) | – | [activity-citizen-hours.md](activity-citizen-hours.md) |
 
+### Filters
+
+| Feature | Status | Issue | Needs | Plan |
+| --- | --- | --- | --- | --- |
+| Select many suppliers in the filter bar | Ready | [#222](https://github.com/itk-dev/koerselsoverblik/issues/222) | – | [supplier-multi-select.md](supplier-multi-select.md) |
+| Filter the pages by location | Blocked | [#223](https://github.com/itk-dev/koerselsoverblik/issues/223) | The multi-select of #222 | [location-filter.md](location-filter.md) |
+| Filter the pages by magistrate department | Blocked | – | The department of each route in the driving data | – |
+
 ### Management page
 
 | Feature | Status | Issue | Needs | Plan |
